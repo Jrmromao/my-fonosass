@@ -1,4 +1,5 @@
 'use client';
+import { LogoutConfirmDialog } from '@/components/layout/LogoutConfirmDialog';
 import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
@@ -50,6 +51,7 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
   const { signOut } = useClerk();
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -118,9 +120,15 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
     setIsMenuOpen(false);
   };
 
-  const handleLogout = async () => {
+  // "Sair" asks first (LogoutConfirmDialog); this runs on confirm.
+  const askToLogout = () => {
     setIsMenuOpen(false);
+    setConfirmingLogout(true);
+  };
+
+  const handleLogout = async () => {
     await signOut();
+    setConfirmingLogout(false);
     router.push('/sign-in');
     router.refresh();
   };
@@ -140,7 +148,7 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
     {
       label: 'Sair',
       icon: <LogOut className="size-4" />,
-      action: handleLogout,
+      action: askToLogout,
       variant: 'danger',
     },
   ];
@@ -305,6 +313,11 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
       {/* Portal: the sidebar clips overflow, which cut the menu off. */}
       {createPortal(Menu, document.body)}
       {AvatarTrigger}
+      <LogoutConfirmDialog
+        open={confirmingLogout}
+        onOpenChange={setConfirmingLogout}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 };
