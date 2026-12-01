@@ -78,6 +78,7 @@ export function UpgradeDialog({
                 <Button
                   className="w-full h-10 bg-coral-700 hover:bg-coral-800 text-white text-sm font-semibold"
                   disabled={loading !== null}
+                  loading={loading === 'yearly'}
                   onClick={() => startCheckout('yearly')}
                 >
                   {loading === 'yearly'
@@ -88,6 +89,7 @@ export function UpgradeDialog({
                   variant="outline"
                   className="w-full h-10 border-neutral-300 text-sm font-semibold"
                   disabled={loading !== null}
+                  loading={loading === 'monthly'}
                   onClick={() => startCheckout('monthly')}
                 >
                   {loading === 'monthly'
@@ -100,6 +102,7 @@ export function UpgradeDialog({
                 <Button
                   className="w-full h-10 bg-coral-700 hover:bg-coral-800 text-white text-sm font-semibold"
                   disabled={loading !== null}
+                  loading={loading === 'monthly'}
                   onClick={() => startCheckout('monthly')}
                 >
                   {loading === 'monthly'
@@ -110,6 +113,7 @@ export function UpgradeDialog({
                   variant="outline"
                   className="w-full h-10 border-neutral-300 text-sm font-semibold"
                   disabled={loading !== null}
+                  loading={loading === 'yearly'}
                   onClick={() => startCheckout('yearly')}
                 >
                   {loading === 'yearly'

@@ -274,7 +274,8 @@ export function ActivityReviewPanel() {
                   <Button
                     size="sm"
                     onClick={() => handleCorrectWithAI(selected.id)}
-                    disabled={!feedback.trim() || correcting}
+                    disabled={!feedback.trim()}
+                    loading={correcting}
                   >
                     {correcting ? 'Corrigindo...' : 'Enviar para correcao'}
                   </Button>

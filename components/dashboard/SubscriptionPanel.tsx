@@ -138,7 +138,7 @@ export function SubscriptionPanel() {
                 <Button
                   className="h-10 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold"
                   onClick={openPortal}
-                  disabled={portalLoading}
+                  loading={portalLoading}
                 >
                   {portalLoading ? 'Abrindo...' : 'Gerenciar assinatura'}
                 </Button>

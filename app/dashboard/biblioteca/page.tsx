@@ -165,6 +165,7 @@ export default function LibraryIndexPage() {
           </h2>
           <ActivityBrowser
             filter={{ search }}
+            keepPreviousResults
             showSubject
             emptyText="Nenhuma atividade encontrada. Tente outra palavra ou navegue pelos fonemas."
           />

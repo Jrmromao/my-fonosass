@@ -100,9 +100,11 @@ export function ActivityCard({
               size="sm"
               className="h-9 w-full border-neutral-300 text-sm font-semibold"
               onClick={onDownload}
-              disabled={downloading}
+              loading={downloading}
             >
-              <Download className="mr-2 h-4 w-4" aria-hidden />
+              {!downloading && (
+                <Download className="mr-2 h-4 w-4" aria-hidden />
+              )}
               {downloading ? 'Baixando...' : 'Baixar'}
             </Button>
           ) : (
@@ -185,10 +187,12 @@ export function ActivityRow({
             size="sm"
             className="h-9 shrink-0 border-neutral-300 text-sm font-semibold"
             onClick={onDownload}
-            disabled={downloading}
+            loading={downloading}
             aria-label={`Baixar ${activity.name}`}
           >
-            <Download className="h-4 w-4 sm:mr-2" aria-hidden />
+            {!downloading && (
+              <Download className="h-4 w-4 sm:mr-2" aria-hidden />
+            )}
             <span className="hidden sm:inline">
               {downloading ? 'Baixando...' : 'Baixar'}
             </span>

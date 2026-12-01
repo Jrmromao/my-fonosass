@@ -7,6 +7,7 @@ import { ActivityManagerPanel } from '@/components/dashboard/ActivityManagerPane
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LoadingBlock } from '@/components/ui/spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -366,12 +367,7 @@ export default function AdminResourcesPage() {
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-foreground mx-auto mb-4"></div>
-          <p className="text-neutral-600 dark:text-neutral-300">
-            Carregando...
-          </p>
-        </div>
+        <LoadingBlock />
       </div>
     );
   }
@@ -514,12 +510,7 @@ export default function AdminResourcesPage() {
             {/* Resources List */}
             <div className="grid gap-6">
               {loading ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground mx-auto mb-4"></div>
-                  <p className="text-neutral-600 dark:text-neutral-300">
-                    Carregando recursos...
-                  </p>
-                </div>
+                <LoadingBlock label="Carregando recursos..." className="py-8" />
               ) : filteredResources.length === 0 ? (
                 <Card>
                   <CardContent className="text-center py-8">

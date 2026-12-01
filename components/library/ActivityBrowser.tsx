@@ -17,7 +17,7 @@ import { TONES, type ToneClasses } from '@/components/library/tones';
 import { useActivityDownload } from '@/hooks/useActivityDownload';
 import { label, subjectLabel } from '@/lib/activityLabels';
 import type { LibraryActivity, LibraryResponse } from '@/lib/activityLibrary';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Download, Eye, FileText, Lock, Printer } from 'lucide-react';
 import { useState } from 'react';
 
@@ -37,6 +37,8 @@ export interface ActivityBrowserProps {
   showSubject?: boolean;
   /** Group color of the topic: frames the thumbnails. Default: sky. */
   tone?: ToneClasses;
+  /** Keep showing the old results (dimmed) while a new filter loads. */
+  keepPreviousResults?: boolean;
 }
 
 export function ActivityBrowser({
@@ -44,6 +46,7 @@ export function ActivityBrowser({
   emptyText,
   showSubject = false,
   tone = TONES.sky,
+  keepPreviousResults = false,
 }: ActivityBrowserProps) {
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [details, setDetails] = useState<LibraryActivity | null>(null);
@@ -61,6 +64,7 @@ export function ActivityBrowser({
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    isPlaceholderData,
     refetch,
   } = useInfiniteQuery<LibraryResponse>({
     queryKey: ['activities', 'browse', query],
@@ -75,6 +79,7 @@ export function ActivityBrowser({
       if (!res.ok) throw new Error('Falha ao carregar atividades');
       return res.json();
     },
+    placeholderData: keepPreviousResults ? keepPreviousData : undefined,
     getNextPageParam: (last) =>
       last.pagination.page < last.pagination.totalPages
         ? last.pagination.page + 1
@@ -162,7 +167,7 @@ export function ActivityBrowser({
           <p>{emptyText}</p>
         </div>
       ) : (
-        <Grid>
+        <Grid stale={isPlaceholderData}>
           {activities.map((activity) => (
             <li key={activity.id}>
               <ActivityThumb
@@ -184,7 +189,7 @@ export function ActivityBrowser({
           <Button
             variant="outline"
             onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
+            loading={isFetchingNextPage}
           >
             {isFetchingNextPage ? 'Carregando…' : 'Mostrar mais'}
           </Button>
@@ -219,9 +224,11 @@ export function ActivityBrowser({
                       <Button
                         className="h-10 flex-1 bg-neutral-900 text-sm text-white hover:bg-neutral-800"
                         onClick={() => start(details)}
-                        disabled={downloadingId === details.files[0].id}
+                        loading={downloadingId === details.files[0].id}
                       >
-                        <Download className="mr-2 h-4 w-4" aria-hidden />
+                        {downloadingId !== details.files[0].id && (
+                          <Download className="mr-2 h-4 w-4" aria-hidden />
+                        )}
                         {downloadingId === details.files[0].id
                           ? 'Baixando…'
                           : details.files.length > 1
@@ -261,9 +268,19 @@ export function ActivityBrowser({
   );
 }
 
-function Grid({ children }: { children: React.ReactNode }) {
+function Grid({
+  children,
+  stale = false,
+}: {
+  children: React.ReactNode;
+  /** Old results still on screen while new ones load. */
+  stale?: boolean;
+}) {
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <ul
+      aria-busy={stale || undefined}
+      className={`grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${stale ? 'opacity-50' : ''}`}
+    >
       {children}
     </ul>
   );

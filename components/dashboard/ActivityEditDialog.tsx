@@ -149,13 +149,9 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
           <Button
             type="button"
             disabled={
-              !activity ||
-              !csrfToken ||
-              !dirty ||
-              !nameOk ||
-              !descriptionOk ||
-              save.isPending
+              !activity || !csrfToken || !dirty || !nameOk || !descriptionOk
             }
+            loading={save.isPending}
             onClick={() =>
               activity &&
               save.mutate({

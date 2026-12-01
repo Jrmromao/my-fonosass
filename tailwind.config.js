@@ -128,6 +128,14 @@ module.exports = {
         '5xl': ['3rem', { lineHeight: '1.1', letterSpacing: '-0.03em' }],
         '6xl': ['3.75rem', { lineHeight: '1.05', letterSpacing: '-0.03em' }],
       },
+      keyframes: {
+        'skeleton-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+      },
+      animation: {
+        // Pulse that only appears after 150ms, so fast loads never flash.
+        skeleton:
+          'pulse 2s cubic-bezier(0.4,0,0.6,1) 0.15s infinite, skeleton-in 0.2s ease-out 0.15s backwards',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',

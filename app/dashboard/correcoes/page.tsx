@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCallback, useEffect, useState } from 'react';
@@ -86,7 +87,14 @@ export default function CorrectionRequestsPage() {
         </p>
       </div>
 
-      {loading && <p className="text-sm text-neutral-600">Carregando...</p>}
+      {loading && (
+        <div role="status" aria-live="polite" className="space-y-4">
+          <span className="sr-only">Carregando...</span>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-lg bg-white" />
+          ))}
+        </div>
+      )}
       {!loading && rows.length === 0 && (
         <p className="text-sm text-neutral-600">Nenhuma solicitação.</p>
       )}
@@ -122,7 +130,7 @@ export default function CorrectionRequestsPage() {
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  disabled={busyId === r.id}
+                  loading={busyId === r.id}
                   onClick={() => answer(r.id, 'RESOLVED')}
                 >
                   Marcar como atendida
@@ -130,7 +138,7 @@ export default function CorrectionRequestsPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={busyId === r.id}
+                  loading={busyId === r.id}
                   onClick={() => answer(r.id, 'REJECTED')}
                 >
                   Recusar

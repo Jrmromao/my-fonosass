@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Select,
   SelectContent,
@@ -164,14 +165,19 @@ export default function AuditTrailPage() {
       {cursor && (
         <Button
           variant="outline"
-          disabled={loading}
+          loading={loading}
           onClick={() => load(false, cursor)}
         >
           {loading ? 'Carregando...' : 'Carregar mais'}
         </Button>
       )}
       {loading && rows.length === 0 && (
-        <p className="text-sm text-neutral-600">Carregando...</p>
+        <div role="status" aria-live="polite" className="space-y-2">
+          <span className="sr-only">Carregando...</span>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-lg bg-white" />
+          ))}
+        </div>
       )}
     </div>
   );
