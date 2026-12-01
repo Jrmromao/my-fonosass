@@ -13,7 +13,8 @@ let container: StartedTestContainer;
 async function main() {
   console.log('🐘 Starting PostgreSQL container...');
 
-  container = await new GenericContainer('postgres:15')
+  // Same major version as production (Supabase: Postgres 17).
+  container = await new GenericContainer('postgres:17')
     .withEnvironment({
       POSTGRES_DB: 'fonosaas',
       POSTGRES_USER: 'postgres',

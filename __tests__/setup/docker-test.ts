@@ -2,61 +2,21 @@ import { PrismaClient } from '@prisma/client';
 
 let prisma: PrismaClient;
 
+// Per test file (jest.setup.db.js): connect to the database that
+// db-global-setup.ts started and migrated, and reset the seed data. The
+// schema itself only ever comes from the migrations (test-database.ts).
 export async function setupDockerTest() {
-  const testDbUrl =
-    process.env.DATABASE_URL ||
-    'postgresql://fonosass:fonosass@localhost:5435/fonosass_test';
-  process.env.DATABASE_URL = testDbUrl;
-  process.env.DIRECT_URL = testDbUrl;
-
-  const isCI = !!process.env.CI || !!process.env.GITHUB_ACTIONS;
-
-  if (!isCI) {
-    const { execSync } = require('child_process');
-    try {
-      console.log('Applying schema...');
-      execSync('npx prisma db push --skip-generate --accept-data-loss', {
-        stdio: 'pipe',
-        env: {
-          ...process.env,
-          DATABASE_URL: testDbUrl,
-          DIRECT_URL: testDbUrl,
-          PATH: process.env.PATH,
-        },
-      });
-    } catch (error: any) {
-      console.error(
-        'Schema push failed:',
-        error.stderr?.toString() || error.message
-      );
-    }
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL unset: run these tests with `yarn test:db`');
   }
-
-  prisma = new PrismaClient({ datasources: { db: { url: testDbUrl } } });
+  prisma = new PrismaClient({ datasources: { db: { url } } });
   await prisma.$connect();
 
   console.log('Seeding test data...');
   await seedTestData();
 
   return prisma;
-}
-
-async function waitForDatabase() {
-  const { execSync } = require('child_process');
-  const maxRetries = 30;
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      execSync(
-        'docker-compose -f docker-compose.test.yml exec -T test-postgres pg_isready -U testuser -d fonosass_test',
-        { stdio: 'pipe' }
-      );
-      console.log('Database ready');
-      return;
-    } catch {
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-  }
-  throw new Error('Database failed to start');
 }
 
 async function seedTestData() {
@@ -127,15 +87,7 @@ export async function teardownDockerTest() {
     await prisma.user.deleteMany({});
     await prisma.$disconnect();
   }
-
-  const isCI = !!process.env.CI || !!process.env.GITHUB_ACTIONS;
-  if (!isCI) {
-    const { execSync } = require('child_process');
-    console.log('Stopping test containers...');
-    execSync('docker-compose -f docker-compose.test.yml down -v', {
-      stdio: 'inherit',
-    });
-  }
+  // The container is stopped once, in db-global-teardown.ts.
 }
 
 export function getTestPrisma() {

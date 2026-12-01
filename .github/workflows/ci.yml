@@ -20,7 +20,8 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        # Same major version as production (Supabase AdF_prod: Postgres 17).
+        image: postgres:17
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -53,19 +54,32 @@ jobs:
       - name: Prisma client
         run: npx prisma generate
 
-      # The migration history cannot be replayed from an empty database (known
-      # issue, see .kiro/rules.md), so the throw-away CI database is created
-      # straight from the schema. Production still only uses migrations.
-      - name: Create schema in the CI database
+      # Same path as the production build: the committed migrations, from an
+      # empty database (0_init is the baseline). Never `db push`.
+      - name: Apply migrations to the CI database
+        run: npx prisma migrate deploy
+
+      # A schema.prisma change without its migration fails here, not in the
+      # production build.
+      - name: Check schema.prisma matches the migrations
         run: |
-          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/schema.sql
-          PGPASSWORD=ci psql -h localhost -U ci -d ci -v ON_ERROR_STOP=1 -q -f /tmp/schema.sql
+          npx prisma migrate diff \
+            --from-schema-datasource prisma/schema.prisma \
+            --to-schema-datamodel prisma/schema.prisma \
+            --script --exit-code
 
       - name: Type check (application code)
         run: npx tsc --noEmit -p tsconfig.ci.json
 
       - name: Unit tests
         run: npx jest --ci --coverage=false
+
+      # Real-database tests on the migrated CI database (the seed wipes it,
+      # so this runs after everything else that uses it).
+      - name: Database tests
+        run: yarn test:db --ci
+        env:
+          TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
       - name: Production build
         run: npx next build

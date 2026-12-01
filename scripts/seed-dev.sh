@@ -1,5 +1,5 @@
 #!/bin/bash
-# Seed the LOCAL FonoSaaS dev database (fonosass on :5434) and, when
+# Seed the LOCAL FonoSaaS dev database (fonosass on :5436, scripts/dev.sh) and, when
 # AWS_S3_ENDPOINT is set, the LocalStack bucket. Idempotent. Logic: seed-dev.ts
 #
 # Optional admin account: set these in .env.local (never commit them).
@@ -11,7 +11,7 @@
 # is created as a normal USER on first sign-in.
 set -e
 
-LOCAL_URL="postgresql://costlens:costlens_dev@localhost:5434/fonosass?schema=public"
+LOCAL_URL="postgresql://fonosass:fonosass_dev@localhost:5436/fonosass?schema=public"
 export DATABASE_URL="${DATABASE_URL:-$LOCAL_URL}"
 export DIRECT_URL="${DIRECT_URL:-$DATABASE_URL}"
 

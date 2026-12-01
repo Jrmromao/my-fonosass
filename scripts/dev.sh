@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start FonoSaaS dev environment: local Postgres + LocalStack S3 + Next.js.
+# Start FonoSaaS dev environment: local Postgres 17 + LocalStack S3 + Next.js.
 # Nothing here reaches real AWS or Supabase: every connection setting below is
 # exported, and exported values win over .env / .env.local.
 set -e
@@ -9,13 +9,6 @@ echo "Starting FonoSaaS dev environment..."
 # Check Colima/Docker
 if ! docker info > /dev/null 2>&1; then
   echo "Docker not running. Start Colima first: colima start"
-  exit 1
-fi
-
-# Check if postgres container exists
-if ! docker ps --format '{{.Names}}' | grep -q "prompt-craft-dev-postgres"; then
-  echo "Postgres container not running. Start it first:"
-  echo "  docker start prompt-craft-dev-postgres-1"
   exit 1
 fi
 
@@ -54,26 +47,51 @@ export AWS_REGION="us-east-1"
 export AWS_S3_BUCKET_NAME="fonosapp"
 
 # --- Postgres ----------------------------------------------------------------
-# Ensure fonosass database exists
-PGPASSWORD=costlens_dev psql -h localhost -p 5434 -U costlens -d costlens_dev -c "SELECT 1 FROM pg_database WHERE datname='fonosass'" | grep -q 1 || \
-  PGPASSWORD=costlens_dev psql -h localhost -p 5434 -U costlens -d costlens_dev -c "CREATE DATABASE fonosass;"
+# Own container, same major version as production (Supabase: Postgres 17).
+# Data lives in a named volume, so it survives container restarts and
+# re-creation. Local dev credentials only.
+PG_NAME="fonosass-postgres"
+PG_IMAGE="postgres:17"
+PG_PORT=5436
+PG_VOLUME="fonosass-postgres-data"
+if ! docker ps --format '{{.Names}}' | grep -qx "$PG_NAME"; then
+  if docker ps -a --format '{{.Names}}' | grep -qx "$PG_NAME"; then
+    echo "Starting Postgres..."
+    docker start "$PG_NAME" > /dev/null
+  else
+    echo "Creating Postgres container ($PG_IMAGE)..."
+    docker run -d --name "$PG_NAME" -p "127.0.0.1:$PG_PORT:5432" \
+      -e POSTGRES_USER=fonosass -e POSTGRES_PASSWORD=fonosass_dev \
+      -e POSTGRES_DB=fonosass \
+      -v "$PG_VOLUME:/var/lib/postgresql/data" "$PG_IMAGE" > /dev/null
+  fi
+fi
+for _ in $(seq 1 30); do
+  if docker exec "$PG_NAME" pg_isready -U fonosass -d fonosass > /dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+if ! docker exec "$PG_NAME" pg_isready -U fonosass -d fonosass > /dev/null 2>&1; then
+  echo "Postgres did not become ready. Logs: docker logs $PG_NAME"
+  exit 1
+fi
 
 # Apply migrations (same path as production; never db push, see .kiro/rules.md)
-export DATABASE_URL="postgresql://costlens:costlens_dev@localhost:5434/fonosass?schema=public"
+export DATABASE_URL="postgresql://fonosass:fonosass_dev@localhost:$PG_PORT/fonosass?schema=public"
 export DIRECT_URL="$DATABASE_URL"
 if ! npx prisma migrate deploy; then
   echo ""
-  echo "Migrations failed on the local database (fonosass on :5434)."
-  echo "If it was created with 'db push' (no migration history), rebuild it:"
+  echo "Migrations failed on the local database (fonosass on :$PG_PORT)."
+  echo "Rebuild it from the migrations (deletes all local data in fonosass):"
   echo "  DATABASE_URL=\"$DATABASE_URL\" DIRECT_URL=\"$DATABASE_URL\" npx prisma migrate reset"
-  echo "This deletes all local data in fonosass."
   exit 1
 fi
 npx prisma generate
 
 # --- Seed --------------------------------------------------------------------
 # When the database is empty, or the bucket is (fresh LocalStack container).
-ACTIVITY_COUNT=$(PGPASSWORD=costlens_dev psql -h localhost -p 5434 -U costlens -d fonosass -tA -c "SELECT COUNT(*) FROM \"Activity\";" 2>/dev/null || echo "0")
+ACTIVITY_COUNT=$(docker exec "$PG_NAME" psql -U fonosass -d fonosass -tA -c 'SELECT COUNT(*) FROM "Activity";' 2>/dev/null || echo "0")
 BUCKET_HAS_FILES=$(curl -s --connect-timeout 2 --max-time 5 "$AWS_S3_ENDPOINT/$AWS_S3_BUCKET_NAME?list-type=2&max-keys=1" | grep -c "<Key>" || true)
 if [ "$ACTIVITY_COUNT" = "0" ] || [ "$BUCKET_HAS_FILES" = "0" ]; then
   echo "Seeding (activities: $ACTIVITY_COUNT, bucket empty: $([ "$BUCKET_HAS_FILES" = "0" ] && echo yes || echo no))..."

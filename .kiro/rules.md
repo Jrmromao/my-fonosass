@@ -42,6 +42,27 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 ### Database
 - ALL schema changes via Prisma migrations only (`yarn prisma migrate dev --name <desc>`)
 - Never use `db push`, never edit migration files, never apply SQL directly
+  — this includes test and CI databases
+- `prisma migrate deploy` is the only way a database gets its schema:
+  production (Vercel build), local dev (`scripts/dev.sh`), CI and the test
+  database. It applies committed migrations; it never creates them.
+
+#### Test and CI databases — replicate production
+- Production is Supabase **Postgres 17** (AdF_prod, AdF_preview). Local dev,
+  test and CI databases use the same major version (`postgres:17`). Local
+  dev: `scripts/dev.sh` runs its own `fonosass-postgres` container on
+  `localhost:5436` (volume `fonosass-postgres-data`).
+- `yarn test:db` starts a throwaway Postgres 17 container (testcontainers,
+  works with Colima/Docker Desktop), runs `prisma migrate deploy` from empty,
+  then fails if `schema.prisma` differs from the migrated database (a schema
+  change without its migration). Setup: `__tests__/setup/test-database.ts`.
+  With `TEST_DATABASE_URL` set it uses that disposable database instead (CI).
+- CI does the same on its service database: migrate deploy, drift check,
+  `yarn test:db`. A missing migration fails CI before it can fail the
+  production build.
+- Test data comes from the Prisma client (seed in
+  `__tests__/setup/docker-test.ts`), never from SQL files.
+- To try Supabase's exact image: `TEST_POSTGRES_IMAGE=supabase/postgres:17.6.1.121 yarn test:db`.
 
 #### Production migrations (automatic) — expand/contract rule
 - Migrations are applied by the Vercel **production** build (`vercel.json` →
