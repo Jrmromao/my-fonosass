@@ -110,22 +110,22 @@ Estes Termos de Uso regulam o uso da plataforma Almanaque da Fala, incluindo:
 
 ## 6. **PLANOS E COBRANÇA**
 
-### 6.1 **Planos disponíveis**
-- **Básico**: R$ 97/mês - Até 50 pacientes
-- **Profissional**: R$ 197/mês - Pacientes ilimitados
-- **Clínica**: R$ 497/mês - Múltiplos profissionais
+> A versão publicada em `/termos` (`app/termos/page.tsx`) é a oficial. Os
+> preços vêm de `lib/pricing.ts`; atualize aqui se eles mudarem.
+
+### 6.1 **Plano disponível**
+- **Profissional**: R$ 29,00/mês ou R$ 299,00/ano - Acesso a todas as atividades da biblioteca
 
 ### 6.2 **Formas de pagamento**
 - Cartão de crédito
-- PIX
-- Boleto bancário
-- Débito automático
+- Pix (Pix Automático)
+- Processamento pelo Stripe
 
 ### 6.3 **Política de cobrança**
-- Cobrança antecipada
-- Renovação automática
-- Cancelamento com 30 dias de antecedência
-- Reembolso conforme política específica
+- Cobrança antecipada, com renovação automática no fim de cada período
+- Cancelamento a qualquer momento, sem multa; o acesso continua até o fim do período pago
+- Direito de arrependimento em até 7 dias da contratação (art. 49 do CDC), com reembolso integral
+- Mudança de preço avisada por email antes da renovação seguinte
 
 ---
 
