@@ -1,6 +1,13 @@
 // Jest setup file for global test configuration
 import '@testing-library/jest-dom';
 import 'whatwg-fetch';
+import { TextDecoder, TextEncoder } from 'util';
+
+// jsdom lacks these; newer @aws-sdk/@smithy builds use them at import time.
+if (typeof global.TextEncoder === 'undefined') {
+  global.TextEncoder = TextEncoder;
+  global.TextDecoder = TextDecoder;
+}
 
 // Mock console methods to reduce noise in tests
 global.console = {

@@ -6,7 +6,7 @@ import {
   clearAnalyticsCookies,
   useAnalyticsConsent,
 } from '@/lib/cookieConsent';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, type JSX } from 'react';
 
 interface GoogleAnalyticsProps {
   GA_MEASUREMENT_ID: string;

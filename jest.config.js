@@ -31,7 +31,7 @@ module.exports = {
     ],
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(.*\\.mjs$|@clerk|json2csv|@radix-ui|@tanstack|framer-motion|react-beautiful-dnd|@react-pdf|@aws-sdk))',
+    'node_modules/(?!(.*\\.mjs$|@clerk|json2csv|@radix-ui|@tanstack|framer-motion|react-beautiful-dnd|@react-pdf|@aws-sdk|htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities))',
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'mjs'],
   testPathIgnorePatterns: [
