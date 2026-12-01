@@ -23,8 +23,22 @@ import { useState } from 'react';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-/** Floating "Reportar problema" button for the signed-in area. */
-export function ReportIssueButton() {
+const triggerClass = {
+  // Desktop: floating pill, bottom right. Hidden on mobile, where the tab
+  // bar takes the bottom edge and the "Mais" drawer has the menu variant.
+  floating:
+    'fixed bottom-4 right-4 z-40 hidden md:inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 shadow-lg transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 print:hidden',
+  // Mobile "Mais" sheet: a row like the other sheet items.
+  menu: 'flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors hover:bg-violet-50 dark:hover:bg-violet-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700',
+} as const;
+
+/** "Reportar problema" for the signed-in area: a floating button on
+ * desktop, or a menu row (`variant="menu"`) inside the mobile drawer. */
+export function ReportIssueButton({
+  variant = 'floating',
+}: {
+  variant?: keyof typeof triggerClass;
+}) {
   const { csrfToken } = useCSRF();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -71,10 +85,14 @@ export function ReportIssueButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 shadow-lg transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 print:hidden"
+        className={triggerClass[variant]}
       >
         <Flag
-          className="h-4 w-4 text-neutral-500 dark:text-neutral-400"
+          className={
+            variant === 'menu'
+              ? 'h-5 w-5'
+              : 'h-4 w-4 text-neutral-500 dark:text-neutral-400'
+          }
           aria-hidden="true"
         />
         Reportar problema

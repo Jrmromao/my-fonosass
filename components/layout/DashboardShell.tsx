@@ -29,7 +29,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           containers, which breaks position: sticky in the pages. */}
         <div className="flex min-h-screen bg-violet-100 dark:bg-background text-neutral-900 dark:text-neutral-100 overflow-x-clip">
           <Sidebar />
-          <main className="flex-1 overflow-x-clip min-w-0">
+          {/* pb clears the mobile tab bar (56px + iPhone home indicator). */}
+          <main className="flex-1 overflow-x-clip min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
             <ViewAsBanner />
             {children}
           </main>

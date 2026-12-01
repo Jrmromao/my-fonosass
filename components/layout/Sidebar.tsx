@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 import { useUserRole } from '@/hooks/useUserRole';
 import { cn } from '@/lib/utils';
-import { useClerk, useUser } from '@clerk/nextjs';
+import { useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
@@ -10,15 +10,14 @@ import {
   ChevronRight,
   ClipboardList,
   FolderCog,
-  Menu,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Footer from './footer';
+import { MobileTabBar } from './MobileTabBar';
 
 interface SidebarProps {
   className?: string;
@@ -26,12 +25,9 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(true); // Start collapsed to match server
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const pathname = usePathname();
-  const { signOut } = useClerk();
   const { user } = useUser();
-  const router = useRouter();
 
   const userRole = useUserRole();
 
@@ -80,38 +76,10 @@ export function Sidebar({ className }: SidebarProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Reset mobile menu state on route change
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [pathname]);
-
-  // Mobile menu button with improved positioning
-  const MobileMenuButton = () => (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="md:hidden fixed top-4 left-4 z-50 rounded-full bg-white dark:bg-neutral-900 shadow-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-      onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-    >
-      {isMobileMenuOpen ? (
-        <X className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
-      ) : (
-        <Menu className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
-      )}
-    </Button>
-  );
-
   return (
     <div suppressHydrationWarning={true}>
-      <MobileMenuButton />
-
-      {/* Mobile overlay */}
-      {isMobileMenuOpen && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/30 z-40 transition-opacity duration-300"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+      {/* Phones get the bottom tab bar; the sidebar is md and up. */}
+      <MobileTabBar />
 
       {/* Sidebar */}
       <aside
@@ -119,9 +87,7 @@ export function Sidebar({ className }: SidebarProps) {
           // "Lúdico refinado": a white rounded card floating on the lavender.
           'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-100 dark:bg-background transition-all duration-200',
           isCollapsed ? 'w-20' : 'w-64',
-          isMobileMenuOpen
-            ? 'translate-x-0'
-            : '-translate-x-full md:translate-x-0',
+          'hidden md:block',
           className
         )}
         suppressHydrationWarning={true}
@@ -192,6 +158,9 @@ export function Sidebar({ className }: SidebarProps) {
                           : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100'
                       )}
                       title={
+                        !isHydrated || isCollapsed ? item.title : undefined
+                      }
+                      aria-label={
                         !isHydrated || isCollapsed ? item.title : undefined
                       }
                     >
