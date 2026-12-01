@@ -104,7 +104,9 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - Rate limiting on upload/generation endpoints
 - Presigned URLs for S3 file access (5 min expiry)
 - ADMIN_API_KEY for machine-to-machine auth (GitHub Actions)
-- Clerk for user auth, token-based for Telegram review links
+- Clerk for user auth. No token-based access: the Telegram review links
+  (`approvalToken`, `/api/exercises/[id]/approve|reject`) were removed on
+  2026-12-01; the `approvalToken` column stays until a later migration drops it
 
 ### Package Manager
 - ALWAYS use yarn (never npm)
@@ -164,4 +166,4 @@ it('should skip duplicate activities during sync', ...)
 - Dedup: no duplicate activity (same phoneme + type + ageRange + name)
 - Quality check on creation: spelling, grammar, age-appropriateness, no emojis
 - New activities start as PENDING_REVIEW unless they pass quality check
-- Admin approval required via /dashboard/resources (Revisão tab) or Telegram
+- Admin approval required via /dashboard/resources (Revisão tab), signed in

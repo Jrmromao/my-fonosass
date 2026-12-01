@@ -38,13 +38,6 @@ const isNonceArea = createRouteMatcher([
   '/consent-dashboard(.*)',
 ]);
 
-const isPublicReviewRoute = createRouteMatcher([
-  // Only the per-item review page is public — it is protected by a per-activity
-  // approvalToken passed in the query string. The review *list* page stays
-  // Clerk-protected so the full activity catalog isn't exposed anonymously.
-  '/dashboard/exercises/review/(.+)',
-]);
-
 const isProtectedAPIRoute = createRouteMatcher([
   '/api/ai(.*)',
   '/api/user(.*)',
@@ -77,8 +70,9 @@ export default clerkMiddleware(async (auth, req) => {
     if (userId) return NextResponse.redirect(signedInDestination(req));
   }
 
-  // Protect dashboard and profile routes (except public review pages)
-  if (isProtectedRoute(req) && !isPublicReviewRoute(req)) {
+  // Protect dashboard and profile routes. (The token-based public review
+  // page is gone: every /dashboard route requires sign-in.)
+  if (isProtectedRoute(req)) {
     await auth.protect();
   }
 

@@ -12,7 +12,7 @@ Each phase is committed and pushed on its own. Before pushing a phase: type-chec
 ## Done
 
 ### Phase 1: security (`f921f5b`)
-- [x] `/api/ai/*` (6 routes) admin-only (DB role)
+- [x] `/api/ai/*` (6 routes) admin-only (DB role) — all removed 2026-12-01 (unused)
 - [x] `createActivity` admin-only
 - [x] `/dashboard/ai*` and `/dashboard/exercises/review` return 404 for non-admins
 - [x] Menu role read from the DB (same source as the API routes)
@@ -123,6 +123,8 @@ Goal: the signed-in area follows `DESIGN_SYSTEM.md` like the landing and auth pa
 ### 4.6 Admin area (Dev)
 - [x] `/dashboard/resources`: restyle; "Corrigir com IA" stays admin-only and never visible to users
 - [x] Decide between `/dashboard/exercises/review` and the Revisão tab in Resources; keep one
+  (2026-12-01: kept the Revisão tab; the token review page, `/dashboard/ai` and the Telegram
+  notify button were removed)
 - [x] Admin views must show the new phoneme codes (`R_FORTE`, `R_FRACO`, `LH`, `ARQ`, `ENC`) with labels from `lib/activityLabels.ts`
 
 ### Done when

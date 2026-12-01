@@ -31,7 +31,7 @@ The landing page hides the free /s/ offer until /s/ has published activities. Th
 
 - [ ] **Review the pending activities** (Eliane)
   - Local DB: 185 activities in `PENDING_REVIEW`, 180 files attached. Production count not checked yet (needs read-only access to the production `DATABASE_URL`).
-  - Approve in `/dashboard/resources` (Revisão tab) or Telegram. The landing FAQ says "Nada é publicado sem revisão", so bulk approval without review would make that untrue.
+  - Approve in `/dashboard/resources` (Revisão tab). The landing FAQ says "Nada é publicado sem revisão", so bulk approval without review would make that untrue.
 
 - [ ] **Taxonomy follow-ups** (Eliane, then Dev)
   - Confirm group names: "Nasais, laterais e vibrantes" and "Arquifonema e encontro consonantal".

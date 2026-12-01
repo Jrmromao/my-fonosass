@@ -21,7 +21,6 @@ import {
 import {
   Archive,
   ArchiveRestore,
-  Bell,
   Check,
   Eye,
   EyeOff,
@@ -56,7 +55,6 @@ export function ActivityManagerPanel() {
   const [previewActivity, setPreviewActivity] = useState<Activity | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [notifying, setNotifying] = useState<string | null>(null);
   const { csrfToken } = useCSRF();
   const [editing, setEditing] = useState<Activity | null>(null);
   const [confirm, setConfirm] = useState<{
@@ -174,14 +172,6 @@ export function ActivityManagerPanel() {
       setToggling(null);
       setConfirm(null);
     }
-  };
-
-  const notifyReview = async (id: string) => {
-    setNotifying(id);
-    await fetch(`/api/admin/activities/${id}/notify-review`, {
-      method: 'POST',
-    });
-    setNotifying(null);
   };
 
   const filtered = activities;
@@ -419,16 +409,6 @@ export function ActivityManagerPanel() {
                         Excluir
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 w-8 p-0"
-                      onClick={() => notifyReview(activity.id)}
-                      disabled={notifying === activity.id}
-                      title="Notificar admin para revisao"
-                    >
-                      <Bell className="h-4 w-4 text-accent" />
-                    </Button>
                   </div>
                 </td>
               </tr>

@@ -200,3 +200,18 @@ Node: local development moved to Node 22 (`.nvmrc`), matching the Vercel project
 - **Tests added:** 39 tests across the security helpers, CSP (both modes and the report-only policy), the audit helper, export and correction requests, webhook idempotency, and the route behaviour for the CSP report endpoint, the waiting-list guard (403, success, 503) and the correction answer (403/401/400/409). Suite: 62 files, 573 tests.
 - **Docs for the owner (drafts, with blanks to fill):** `docs/security/incident-response.md` (includes the 3-business-day ANPD clock, Resolução CD/ANPD nº 15/2024), `docs/security/backup-restore-runbook.md` (restore test; backup facts unknown from code), `docs/privacy/processors-register.md`, `docs/security/asvs-l1-checklist.md` (honest self-assessment with gaps), and `public/.well-known/security.txt` (contact is the DPO mailbox; expires 2027-11-18, renew yearly).
 - **Known flaky test (pre-existing, not from this work):** `crossword.test.ts` "backfills from the bank" failed once in a full run and passed 6 of 6 reruns; it depends on `Math.random`.
+
+## Update 2026-12-01: token approval removed
+
+The token-based approval flow behind F6 and part of F12 no longer exists:
+`app/api/exercises/[id]/approve` and `reject`, the review page
+`/dashboard/exercises/review/[id]`, the Telegram notify-review route and
+service, and the `/dashboard/ai` generator (the only other place that minted
+tokens) were deleted. Approval happens only in `/dashboard/resources`
+(Revisão tab) for signed-in admins. Old `approvalToken` values (some were
+public in git history, see `.gitleaksignore`) can no longer do anything.
+The `approvalToken` column remains until a later migration drops it.
+
+Same day: the unused `/api/ai/*` routes (generate-content, analyze-progress,
+google-tts, text-to-speech), `components/ai/TextToSpeech.tsx`,
+`services/LLMService.ts` and the `openai` package were removed too.
