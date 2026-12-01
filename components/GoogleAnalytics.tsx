@@ -15,9 +15,38 @@ interface GoogleAnalyticsProps {
 // Extend Window interface to include gtag
 declare global {
   interface Window {
-    dataLayer: any[];
-    gtag: (...args: any[]) => void;
+    dataLayer: unknown[];
+    gtag: (...args: unknown[]) => void;
   }
+}
+
+// gtag('config') must run once per page load, as the old inline script did
+// (next/script ran it once per id), even if consent is toggled.
+const initializedIds = new Set<string>();
+
+/**
+ * The gtag bootstrap, run from the app bundle instead of an inline <script>.
+ * Signed-in pages use a nonce CSP with no 'unsafe-inline'; an inline script
+ * injected on the client carries no nonce, so the browser blocked it there
+ * (security.csp_violation, script-src-elem "inline" on /dashboard).
+ */
+function initGtag(measurementId: string) {
+  if (initializedIds.has(measurementId)) return;
+  initializedIds.add(measurementId);
+
+  window.dataLayer = window.dataLayer || [];
+  // gtag.js expects the `arguments` object itself, not an array copy.
+  window.gtag = function gtag() {
+    window.dataLayer.push(arguments);
+  };
+  window.gtag('js', new Date());
+  window.gtag('config', measurementId, {
+    cookie_domain: window.location.hostname,
+    cookie_flags:
+      window.location.protocol === 'https:'
+        ? 'SameSite=None;Secure'
+        : 'SameSite=Lax',
+  });
 }
 
 function GoogleAnalyticsInner({
@@ -25,6 +54,10 @@ function GoogleAnalyticsInner({
 }: GoogleAnalyticsProps): JSX.Element {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    initGtag(GA_MEASUREMENT_ID);
+  }, [GA_MEASUREMENT_ID]);
 
   useEffect(() => {
     const url = pathname + searchParams.toString();
@@ -38,23 +71,10 @@ function GoogleAnalyticsInner({
   }, [pathname, searchParams]);
 
   return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-        strategy="afterInteractive"
-      />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){window.dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${GA_MEASUREMENT_ID}', {
-            cookie_domain: window.location.hostname,
-            cookie_flags: window.location.protocol === 'https:' ? 'SameSite=None;Secure' : 'SameSite=Lax'
-          });
-        `}
-      </Script>
-    </>
+    <Script
+      src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+      strategy="afterInteractive"
+    />
   );
 }
 

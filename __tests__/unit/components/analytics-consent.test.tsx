@@ -7,8 +7,21 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('next/script', () => ({
   __esModule: true,
-  default: ({ id, src }: { id?: string; src?: string }) => (
-    <div data-testid="ga-script" data-id={id} data-src={src} />
+  default: ({
+    id,
+    src,
+    children,
+  }: {
+    id?: string;
+    src?: string;
+    children?: unknown;
+  }) => (
+    <div
+      data-testid="ga-script"
+      data-id={id}
+      data-src={src}
+      data-inline={children ? 'yes' : 'no'}
+    />
   ),
 }));
 
@@ -54,6 +67,33 @@ describe('analytics consent', () => {
     expect(
       (window as unknown as Record<string, boolean>)['ga-disable-G-TEST']
     ).toBe(true);
+  });
+
+  it('renders no inline script (blocked by the nonce CSP on /dashboard)', () => {
+    writeConsent('granted');
+    render(<GoogleAnalytics GA_MEASUREMENT_ID="G-INLINE" />);
+    const scripts = screen.getAllByTestId('ga-script');
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(script.getAttribute('data-inline')).toBe('no');
+      expect(script.getAttribute('data-src')).toContain('googletagmanager.com');
+    }
+  });
+
+  it('sends gtag config from the bundle, once per page even if consent is toggled', () => {
+    window.dataLayer = [];
+    render(<GoogleAnalytics GA_MEASUREMENT_ID="G-ONCE" />);
+    act(() => writeConsent('granted'));
+    act(() => writeConsent('denied'));
+    act(() => writeConsent('granted'));
+    const configs = window.dataLayer.filter(
+      (entry) =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        (entry as ArrayLike<unknown>)[0] === 'config' &&
+        (entry as ArrayLike<unknown>)[1] === 'G-ONCE'
+    );
+    expect(configs).toHaveLength(1);
   });
 
   it('shows the banner only while the choice is unset', () => {
