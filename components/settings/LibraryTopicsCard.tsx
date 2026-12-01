@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useCSRF } from '@/hooks/useCSRF';
@@ -60,7 +61,11 @@ export function LibraryTopicsCard() {
       </p>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
+        >
+          <Spinner className="h-4 w-4" />
           Carregando…
         </p>
       ) : isError || !data ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { AuthenticateWithRedirectCallback } from '@clerk/nextjs';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Return point after Google. AuthenticateWithRedirectCallback finishes the
@@ -13,10 +13,7 @@ export default function SSOCallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-violet-100 text-neutral-900">
       <div className="text-center" role="status" aria-live="polite">
-        <Loader2
-          className="h-6 w-6 animate-spin mx-auto mb-3 text-neutral-600"
-          aria-hidden
-        />
+        <Spinner className="mx-auto mb-3 h-6 w-6" />
         <p className="text-sm text-neutral-600">Conectando sua conta...</p>
       </div>
       <AuthenticateWithRedirectCallback

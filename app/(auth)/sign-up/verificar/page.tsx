@@ -3,7 +3,7 @@
 import { completeMissingUsername } from '@/components/auth/username';
 import { useClerk, useSignUp } from '@clerk/nextjs';
 import { EmailLinkErrorCode, isEmailLinkError } from '@clerk/nextjs/errors';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -83,10 +83,7 @@ export default function VerifyEmailLink() {
       <div className="max-w-sm text-center" role="status" aria-live="polite">
         {state === 'checking' && (
           <>
-            <Loader2
-              className="mx-auto mb-3 h-6 w-6 animate-spin text-neutral-600"
-              aria-hidden
-            />
+            <Spinner className="mx-auto mb-3 h-6 w-6" />
             <p className="text-sm text-neutral-600">Confirmando seu email...</p>
           </>
         )}

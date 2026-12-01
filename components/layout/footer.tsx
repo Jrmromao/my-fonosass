@@ -99,10 +99,10 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
             'justify-center': isCollapsed,
           })}
         >
-          <div className="size-10 rounded-full bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
+          <div className="size-10 rounded-full bg-neutral-200 dark:bg-neutral-700 animate-skeleton motion-reduce:animate-none" />
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <div className="h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-pulse" />
+              <div className="h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
             </div>
           )}
         </div>

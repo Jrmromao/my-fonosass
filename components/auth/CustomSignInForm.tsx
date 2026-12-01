@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSignIn } from '@clerk/nextjs';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -232,7 +233,7 @@ export default function CustomSignInForm() {
         >
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Spinner className="mr-2 h-4 w-4 text-current" />
               Enviando...
             </>
           ) : (
@@ -296,7 +297,7 @@ export default function CustomSignInForm() {
         >
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Spinner className="mr-2 h-4 w-4 text-current" />
               Salvando...
             </>
           ) : (
@@ -375,7 +376,7 @@ export default function CustomSignInForm() {
         <Button type="submit" disabled={busy} className={primaryButtonClass}>
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Spinner className="mr-2 h-4 w-4 text-current" />
               Entrando...
             </>
           ) : (

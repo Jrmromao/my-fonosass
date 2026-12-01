@@ -89,7 +89,10 @@ function BlogAnalytics({ className = '' }: BlogAnalyticsProps) {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="animate-pulse">
+            <div
+              key={i}
+              className="animate-skeleton motion-reduce:animate-none"
+            >
               <div className="h-4 bg-neutral-200 rounded mb-2"></div>
               <div className="h-8 bg-neutral-200 rounded"></div>
             </div>

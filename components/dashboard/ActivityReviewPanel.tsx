@@ -319,7 +319,7 @@ function ActivityPreviewImage({ activityId }: { activityId: string }) {
 
   if (!url)
     return (
-      <div className="w-full h-48 bg-neutral-100 dark:bg-neutral-800 rounded-lg animate-pulse" />
+      <div className="w-full h-48 bg-neutral-100 dark:bg-neutral-800 rounded-lg animate-skeleton motion-reduce:animate-none" />
     );
   return (
     <img

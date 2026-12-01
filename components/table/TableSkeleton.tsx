@@ -20,7 +20,7 @@ const TableSkeleton = ({ columns = 4, rows = 5 }) => {
                   key={`header-${i}`}
                   className="h-11 px-6 text-xs font-medium text-neutral-600 bg-neutral-100 border-b border-neutral-200"
                 >
-                  <div className="h-4 bg-gray-200 rounded animate-pulse w-24" />
+                  <div className="h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none w-24" />
                 </TableHead>
               ))}
             </TableRow>
@@ -36,7 +36,7 @@ const TableSkeleton = ({ columns = 4, rows = 5 }) => {
                     key={`cell-${rowIndex}-${colIndex}`}
                     className="px-6 py-3 text-sm text-neutral-700"
                   >
-                    <div className="h-4 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
                   </TableCell>
                 ))}
               </TableRow>
@@ -48,15 +48,15 @@ const TableSkeleton = ({ columns = 4, rows = 5 }) => {
       <div className="flex items-center justify-between py-4 px-2">
         <div className="flex items-center gap-4 text-sm text-neutral-600">
           <div className="flex items-center gap-2">
-            <div className="w-24 h-4 bg-gray-200 rounded animate-pulse" />
-            <div className="w-16 h-8 bg-gray-200 rounded animate-pulse" />
+            <div className="w-24 h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
+            <div className="w-16 h-8 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
           </div>
-          <div className="w-32 h-4 bg-gray-200 rounded animate-pulse" />
+          <div className="w-32 h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="w-20 h-8 bg-gray-200 rounded animate-pulse" />
-          <div className="w-20 h-8 bg-gray-200 rounded animate-pulse" />
+          <div className="w-20 h-8 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
+          <div className="w-20 h-8 bg-neutral-200 dark:bg-neutral-700 rounded animate-skeleton motion-reduce:animate-none" />
         </div>
       </div>
     </div>

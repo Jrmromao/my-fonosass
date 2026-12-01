@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LibraryTopicsCard } from '@/components/settings/LibraryTopicsCard';
@@ -261,7 +262,11 @@ function FreeSamplesCard() {
       </div>
 
       {isLoading || !current ? (
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
+        >
+          <Spinner className="h-4 w-4" />
           Carregando...
         </p>
       ) : !editing ? (

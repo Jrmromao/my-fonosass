@@ -2,7 +2,7 @@
 
 import { completeMissingUsername } from '@/components/auth/username';
 import { useSignUp } from '@clerk/nextjs';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -62,10 +62,7 @@ export default function CompleteSignUp() {
           </>
         ) : (
           <>
-            <Loader2
-              className="mx-auto mb-3 h-6 w-6 animate-spin text-neutral-600"
-              aria-hidden
-            />
+            <Spinner className="mx-auto mb-3 h-6 w-6" />
             <p className="text-sm text-neutral-600">
               Concluindo seu cadastro...
             </p>

@@ -55,7 +55,10 @@ export default function PopularPosts({
       {loading && (
         <div className="mt-4 space-y-3" aria-hidden>
           {Array.from({ length: limit }).map((_, i) => (
-            <div key={i} className="animate-pulse space-y-2 p-2">
+            <div
+              key={i}
+              className="animate-skeleton motion-reduce:animate-none space-y-2 p-2"
+            >
               <div className="h-4 rounded bg-violet-100" />
               <div className="h-3 w-2/3 rounded bg-violet-50" />
             </div>

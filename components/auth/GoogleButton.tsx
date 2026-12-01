@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { secondaryButtonClass } from './AuthShell';
 
 interface GoogleButtonProps {
@@ -22,7 +22,7 @@ export default function GoogleButton({
       className={secondaryButtonClass}
     >
       {loading ? (
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <Spinner className="mr-2 h-4 w-4 text-current" />
       ) : (
         <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden>
           <path

@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useSignUp } from '@clerk/nextjs';
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -250,7 +250,7 @@ export default function CustomSignUpForm() {
         )}
 
         <div className="flex items-center gap-2 text-sm text-neutral-600">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner className="h-4 w-4 text-current" />
           Aguardando a confirmação...
         </div>
 
@@ -322,7 +322,7 @@ export default function CustomSignUpForm() {
         >
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Spinner className="mr-2 h-4 w-4 text-current" />
               Verificando...
             </>
           ) : (
@@ -442,7 +442,7 @@ export default function CustomSignUpForm() {
         <Button type="submit" disabled={busy} className={primaryButtonClass}>
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Spinner className="mr-2 h-4 w-4 text-current" />
               Criando conta...
             </>
           ) : (
