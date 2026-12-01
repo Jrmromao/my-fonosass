@@ -30,6 +30,12 @@ const CLERK_HOSTS = [
   'https://*.clerk.com',
 ];
 
+/**
+ * LocalStack S3 (scripts/dev.sh). Development only: presigned URLs there are
+ * http://localhost:4566/<bucket>/<key>, which "https:" does not cover.
+ */
+const LOCAL_S3 = 'http://localhost:4566';
+
 export function generateNonce(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
@@ -41,6 +47,7 @@ export function buildContentSecurityPolicy(
   nonce?: string,
   isDev = process.env.NODE_ENV !== 'production'
 ): string {
+  const localS3 = isDev ? [LOCAL_S3] : [];
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [
@@ -56,14 +63,15 @@ export function buildContentSecurityPolicy(
       'https://challenges.cloudflare.com',
     ],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https:', ...localS3],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
-    'media-src': ["'self'", 'blob:', 'data:'],
-    'connect-src': ["'self'", 'https:', 'wss:', ...CLERK_HOSTS],
+    'media-src': ["'self'", 'blob:', 'data:', ...localS3],
+    'connect-src': ["'self'", 'https:', 'wss:', ...CLERK_HOSTS, ...localS3],
     'frame-src': [
       "'self'",
       ...CLERK_HOSTS,
       'https://challenges.cloudflare.com',
+      ...localS3,
     ],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],

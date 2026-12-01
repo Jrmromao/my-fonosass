@@ -9,8 +9,9 @@ import {
   extensionFor,
   pageFileName,
 } from '@/lib/files/filename';
+import { createS3Client } from '@/lib/files/s3Client';
 import { recordAnonymousDownload } from '@/lib/stats/downloadStats';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { auth } from '@clerk/nextjs/server';
 import { z } from 'zod';
@@ -55,15 +56,8 @@ const fail = (
   ...(requiresSubscription ? { requiresSubscription } : {}),
 });
 
-export function createS3Client() {
-  return new S3Client({
-    region: process.env.AWS_REGION || 'us-east-1',
-    credentials: {
-      accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-    },
-  });
-}
+// Re-exported: app/api/activities/[id]/download/route.ts imports it from here.
+export { createS3Client };
 
 /**
  * Download of one activity: one page (signed URL) or several pages (a zip

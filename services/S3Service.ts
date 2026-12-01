@@ -12,11 +12,10 @@ import {
   ListObjectsV2Command,
   PutBucketEncryptionCommand,
   PutPublicAccessBlockCommand,
-  S3Client,
-  type S3ClientConfig,
+  type S3Client,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
-import https from 'https';
+import { createS3Client } from '@/lib/files/s3Client';
 
 class S3Service {
   private static instance: S3Service;
@@ -25,24 +24,9 @@ class S3Service {
 
   private constructor() {
     this.mainBucketName = process.env.AWS_S3_BUCKET_NAME as string;
-
-    const clientConfig: S3ClientConfig = {
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-      },
-      region: process.env.AWS_REGION as string,
-      requestHandler: {
-        httpOptions: {
-          agent: new https.Agent({
-            secureProtocol: 'TLSv1_2_method',
-            minVersion: 'TLSv1.2',
-          }),
-        },
-      },
-    };
-
-    this.s3Client = new S3Client(clientConfig);
+    // TLS: the SDK v3 ignored the old `httpOptions.agent` setting (an SDK v2
+    // option); AWS S3 endpoints require TLS 1.2+ on their side.
+    this.s3Client = createS3Client();
   }
 
   public static getInstance(): S3Service {

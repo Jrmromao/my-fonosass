@@ -1,96 +1,37 @@
 #!/bin/bash
-# Seed FonoSaaS dev database using Prisma (handles enums correctly)
+# Seed the LOCAL FonoSaaS dev database (fonosass on :5434) and, when
+# AWS_S3_ENDPOINT is set, the LocalStack bucket. Idempotent. Logic: seed-dev.ts
+#
+# Optional admin account: set these in .env.local (never commit them).
+# The row is linked to your Clerk dev user, so you sign in as ADMIN.
+#   DEV_ADMIN_CLERK_USER_ID=user_...
+#   DEV_ADMIN_EMAIL=you@example.com
+#   DEV_ADMIN_NAME="Seu Nome"
+# Without them, activities are owned by a fake seed author and your account
+# is created as a normal USER on first sign-in.
 set -e
 
+LOCAL_URL="postgresql://costlens:costlens_dev@localhost:5434/fonosass?schema=public"
+export DATABASE_URL="${DATABASE_URL:-$LOCAL_URL}"
+export DIRECT_URL="${DIRECT_URL:-$DATABASE_URL}"
+
+# Never seed a remote database (.env points at Supabase).
+case "$DATABASE_URL" in
+  *@localhost:*|*@127.0.0.1:*) ;;
+  *)
+    echo "Refusing to seed: DATABASE_URL is not a local database."
+    exit 1
+    ;;
+esac
+
+# Load only the DEV_ADMIN_* variables from .env.local, if present.
+if [ -f .env.local ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source <(grep -E '^DEV_ADMIN_[A-Z_]+=' .env.local)
+  set +a
+fi
+
 echo "Seeding FonoSaaS dev database..."
-
-npx tsx -e "
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-
-async function seed() {
-  // Upsert user
-  const user = await prisma.user.upsert({
-    where: { clerkUserId: 'user_2wgHjiDvwdDOUgxT4IqFrGvMuLb' },
-    update: { role: 'ADMIN' },
-    create: {
-      email: 'jrmromao@gmail.com',
-      fullName: 'João Filipe Romão',
-      clerkUserId: 'user_2wgHjiDvwdDOUgxT4IqFrGvMuLb',
-      role: 'ADMIN',
-    },
-  });
-
-  // Download limit
-  await prisma.downloadLimit.upsert({
-    where: { userId: user.id },
-    update: { downloads: 1 },
-    create: { userId: user.id, downloads: 1 },
-  });
-
-  // Activities
-  const phonemes = ['P','B','T','D','K','G','F','V','S','Z','R','L','CH','J','M','N'];
-  const types = ['SPEECH','LANGUAGE','COGNITIVE'];
-  const diffs = ['BEGINNER','INTERMEDIATE','ADVANCED'];
-  const ages = ['PRESCHOOL','CHILD','TEENAGER'];
-  const themes = ['Animais','Comida','Transporte','Escola','Natureza','Corpo Humano','Profissões','Brinquedos','Casa','Roupas'];
-
-  let count = 0;
-  for (const p of phonemes) {
-    for (let i = 0; i < 10; i++) {
-      await prisma.activity.upsert({
-        where: { id: 'act-' + p + '-' + i },
-        update: {},
-        create: {
-          id: 'act-' + p + '-' + i,
-          name: themes[i % 10] + ' (Fonema /' + p + '/)',
-          description: 'Exercício de ' + types[i % 3].toLowerCase() + ' com tema ' + themes[i % 10] + ' para fonema /' + p + '/.',
-          type: types[i % 3],
-          difficulty: diffs[i % 3],
-          ageRange: ages[i % 3],
-          phoneme: p,
-          isPublic: true,
-          status: 'PUBLISHED',
-          createdById: user.id,
-        },
-      });
-      count++;
-    }
-  }
-
-  // Pending activities
-  for (let i = 1; i <= 5; i++) {
-    await prisma.activity.upsert({
-      where: { id: 'act-pending-' + i },
-      update: {},
-      create: {
-        id: 'act-pending-' + i,
-        name: 'Atividade Pendente ' + i,
-        description: JSON.stringify({ titulo: 'Exercício ' + i, objetivo: 'Trabalhar fonema', instrucoes: ['Passo 1', 'Passo 2'] }),
-        type: 'SPEECH',
-        difficulty: 'BEGINNER',
-        ageRange: 'CHILD',
-        phoneme: 'R',
-        isPublic: false,
-        status: 'PENDING_REVIEW',
-        createdById: user.id,
-      },
-    });
-  }
-
-  // Download history
-  const activities = await prisma.activity.findMany({ take: 5, where: { status: 'PUBLISHED' } });
-  for (const act of activities) {
-    await prisma.downloadHistory.create({
-      data: { userId: user.id, activityId: act.id, fileName: act.name + '.pdf' },
-    }).catch(() => {});
-  }
-
-  console.log('Seeded: ' + count + ' activities, 5 pending, 5 downloads');
-  await prisma.\$disconnect();
-}
-
-seed();
-"
-
+npx tsx scripts/seed-dev.ts
 echo "Done!"

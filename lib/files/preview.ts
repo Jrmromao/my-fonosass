@@ -4,22 +4,16 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   PutObjectCommand,
-  S3Client,
 } from '@aws-sdk/client-s3';
 import path from 'node:path';
 import sharp from 'sharp';
+import { createS3Client } from '@/lib/files/s3Client';
 
 // Library previews: page 1 of a PDF, or the image itself, as a small WebP.
 // Rendered on first request and stored in S3 under previews/, so each file
 // is rendered once per width. The original file is never sent.
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'eu-west-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-});
+const s3 = createS3Client();
 const BUCKET = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
 
 /** Allowed widths (px): card thumbnail and details dialog. */

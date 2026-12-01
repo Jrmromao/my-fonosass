@@ -1,9 +1,10 @@
 import { prisma } from '@/app/db';
 import { getFreeSamples } from '@/lib/access';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { z } from 'zod';
+import { createS3Client } from '@/lib/files/s3Client';
 
 // Public (unauthenticated) PREVIEW of the free sample images, used by the
 // landing page and the auth pages. Only the preview image of each free sample
@@ -15,13 +16,7 @@ import { z } from 'zod';
 // letting the CDN cache the result turns a multi-second load into one small
 // cached file.
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'eu-west-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-});
+const s3 = createS3Client();
 
 const paramsSchema = z.object({ fileId: z.string().cuid() });
 

@@ -9,10 +9,11 @@ import {
   extensionFor,
   pageFileName,
 } from '@/lib/files/filename';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { auth } from '@clerk/nextjs/server';
 import { z } from 'zod';
+import { createS3Client } from '@/lib/files/s3Client';
 
 const paramsSchema = z.object({
   fileId: z.string().min(1).max(64),
@@ -135,13 +136,7 @@ export async function resolveFileDownload(input: {
       };
     }
 
-    const s3Client = new S3Client({
-      region: process.env.AWS_REGION || 'us-east-1',
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-      },
-    });
+    const s3Client = createS3Client();
 
     // The user never sees the uploaded name (it may be "WhatsApp Image ...").
     const pages = file.activity.files;

@@ -12,11 +12,8 @@
  * "no text, no letters" constraint, validating each with an AI-vision gate,
  * retrying, and caching the result in S3 so every word is drawn at most once.
  */
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-} from '@aws-sdk/client-s3';
+import { PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { createS3Client } from '../files/s3Client';
 
 const GEMINI_KEY = process.env.GOOGLE_CLOUD_API_KEY!;
 const IMAGE_MODEL = 'gemini-2.5-flash-image';
@@ -24,7 +21,7 @@ const VISION_MODEL = 'gemini-2.5-flash-lite';
 const BUCKET = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
 const ILLUSTRATION_PREFIX = 'illustrations/words';
 
-const s3 = new S3Client({ region: process.env.AWS_REGION || 'us-east-1' });
+const s3 = createS3Client();
 
 /** Accent-insensitive, filesystem-safe slug for an S3 cache key. */
 function slug(word: string): string {

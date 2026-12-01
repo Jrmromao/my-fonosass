@@ -1,11 +1,11 @@
 import {
-  S3Client,
   GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
+import { createS3Client } from '@/lib/files/s3Client';
 
-const s3 = new S3Client({ region: process.env.AWS_REGION || 'us-east-1' });
+const s3 = createS3Client();
 const BUCKET = 'fonosapp';
 const BLOG_PREFIX = 'blog/posts/';
 const IMAGE_PREFIX = 'blog/images/';

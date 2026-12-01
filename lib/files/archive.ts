@@ -1,10 +1,7 @@
 import 'server-only';
 
-import {
-  CopyObjectCommand,
-  DeleteObjectsCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { createS3Client } from '@/lib/files/s3Client';
 
 // Moves an activity's files between active storage (Standard, original key)
 // and the archive (Glacier Instant Retrieval, under archive/). Files are
@@ -15,13 +12,7 @@ import {
 // Glacier Instant Retrieval has a 90-day minimum storage charge: restoring
 // or deleting an archived copy earlier is billed as if it stayed 90 days.
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'eu-west-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-});
+const s3 = createS3Client();
 const BUCKET = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
 
 export type ArchiveStorageClass = 'GLACIER_IR' | 'STANDARD';

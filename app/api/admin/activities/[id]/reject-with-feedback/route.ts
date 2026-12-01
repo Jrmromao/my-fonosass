@@ -7,24 +7,15 @@ import {
   requireAdmin,
   type ActivityStatus,
 } from '@/lib/activities/approval';
-import {
-  GetObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { createS3Client } from '@/lib/files/s3Client';
 
 const GEMINI_KEY = process.env.GOOGLE_CLOUD_API_KEY;
 const BUCKET = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'eu-west-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-});
+const s3 = createS3Client();
 
 const bodySchema = z.object({ feedback: z.string().trim().min(5).max(2000) });
 

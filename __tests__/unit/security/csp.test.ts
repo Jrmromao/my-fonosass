@@ -62,4 +62,16 @@ describe('Content-Security-Policy', () => {
       'report-uri /api/csp-report'
     );
   });
+
+  it('allows LocalStack S3 only in development', () => {
+    expect(buildContentSecurityPolicy('n', true)).toContain(
+      'http://localhost:4566'
+    );
+    expect(buildContentSecurityPolicy('n', false)).not.toContain(
+      'localhost:4566'
+    );
+    expect(buildContentSecurityPolicy(undefined, false)).not.toContain(
+      'localhost:4566'
+    );
+  });
 });
