@@ -89,14 +89,17 @@ describe('addActivityPage', () => {
     expect(await addActivityPage(pageForm(png('10.png')))).toEqual({
       success: true,
     });
+    // A fresh id per upload keeps same-named pages apart in S3.
+    const key = expect.stringMatching(/^act-1\/[0-9a-f-]{36}-10\.png$/);
     expect(mockUploadFile).toHaveBeenCalledWith(
-      'act-1/10.png',
+      key,
       expect.anything(),
       'image/png'
     );
     expect(db().activityFile.create.mock.calls[0][0].data).toMatchObject({
       activityId: 'act-1',
-      s3Key: 'act-1/10.png',
+      name: '10.png',
+      s3Key: key,
       fileType: 'image/png',
       uploadedById: 'u1',
     });
@@ -126,18 +129,13 @@ describe('addActivityPage', () => {
     });
   });
 
-  it('refuses pages over 4 MB, duplicate names and GIFs', async () => {
+  it('refuses pages over 4 MB and GIFs', async () => {
     const { addActivityPage } = await import('@/lib/actions/activity.action');
     draftWithPages(0);
 
     expect(
       (await addActivityPage(pageForm(png('big.png', 4 * 1024 * 1024)))).error
     ).toMatch(/até 4 MB/);
-
-    db().activityFile.findFirst.mockResolvedValueOnce({ id: 'f1' });
-    expect((await addActivityPage(pageForm(png('01.png')))).error).toMatch(
-      /Já existe/
-    );
 
     const gif = new File([new Uint8Array(10)], 'x.gif', { type: 'image/gif' });
     expect((await addActivityPage(pageForm(gif))).success).toBe(false);

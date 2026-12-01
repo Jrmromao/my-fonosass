@@ -61,3 +61,46 @@ export function newPagesError(files: File[], existingPages = 0): string | null {
   }
   return null;
 }
+
+const readBytes = async (file: File): Promise<Uint8Array> =>
+  new Uint8Array(
+    typeof file.arrayBuffer === 'function'
+      ? await file.arrayBuffer()
+      : await new Response(file).arrayBuffer()
+  );
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/**
+ * For each file, the index of an earlier file with exactly the same
+ * content, or null. Only same-size files are read and compared, so picking
+ * distinct pages costs nothing. Names don't matter: "logo.png" twice with
+ * different content is two pages; the same bytes under two names is a copy.
+ */
+export async function findIdenticalPages(
+  files: File[]
+): Promise<(number | null)[]> {
+  const bytes = new Map<number, Uint8Array>();
+  const read = async (i: number) => {
+    let b = bytes.get(i);
+    if (!b) {
+      b = await readBytes(files[i]);
+      bytes.set(i, b);
+    }
+    return b;
+  };
+
+  const copies: (number | null)[] = [];
+  for (let i = 0; i < files.length; i += 1) {
+    let original: number | null = null;
+    for (let j = 0; j < i && original === null; j += 1) {
+      if (copies[j] !== null) continue; // compare against originals only
+      if (files[j].size !== files[i].size) continue;
+      if (files[j].type !== files[i].type) continue;
+      if (sameBytes(await read(j), await read(i))) original = j;
+    }
+    copies.push(original);
+  }
+  return copies;
+}

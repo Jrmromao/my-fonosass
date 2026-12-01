@@ -10,6 +10,7 @@ import {
 import PDFService from '@/services/PDFService';
 import S3Service from '@/services/S3Service';
 import { Buffer } from 'buffer';
+import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { MAX_PAGE_BYTES, MAX_PAGE_LABEL } from './uploadLimits';
@@ -68,20 +69,10 @@ export async function uploadActivityPage(input: {
   }
 
   const safeFilename = fileValidation.sanitizedFilename || file.name;
-  const s3Key = `${activityId}/${safeFilename}`;
-
-  // Same key = same S3 object: a second page with this name would replace
-  // the first one's file.
-  const duplicate = await prisma.activityFile.findFirst({
-    where: { activityId, s3Key },
-    select: { id: true },
-  });
-  if (duplicate) {
-    return {
-      ok: false,
-      error: `Já existe uma página chamada "${safeFilename}". Renomeie o arquivo.`,
-    };
-  }
+  // A fresh id per upload, so two pages may share a file name without one
+  // replacing the other's S3 object. The name is only for display; downloads
+  // are named after the activity (lib/files/filename.ts).
+  const s3Key = `${activityId}/${randomUUID()}-${safeFilename}`;
 
   try {
     const logoBuffer = await loadWatermarkLogo();

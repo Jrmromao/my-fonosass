@@ -62,10 +62,16 @@ const json = (body: unknown, status = 200) =>
     json: () => Promise.resolve(body),
   } as Response);
 
-const png = (name: string) =>
-  new File([new Uint8Array(5)], name, { type: 'image/png' });
-const pickFiles = (input: HTMLInputElement, names: string[]) =>
-  fireEvent.change(input, { target: { files: names.map(png) } });
+// Content defaults to the name, so different names are different files
+// (identical bytes are flagged as copies).
+const png = (name: string, content = name) =>
+  new File([Uint8Array.from(content, (c) => c.charCodeAt(0))], name, {
+    type: 'image/png',
+  });
+const pickFiles = (input: HTMLInputElement, names: (string | File)[]) =>
+  fireEvent.change(input, {
+    target: { files: names.map((n) => (typeof n === 'string' ? png(n) : n)) },
+  });
 const fileInput = () =>
   document.querySelector('input[type="file"]') as HTMLInputElement;
 
@@ -89,7 +95,10 @@ beforeEach(() => {
 });
 
 describe('NewActivityDialog', () => {
-  const fillAndOpen = async (pages: string[]) => {
+  const createButton = () =>
+    screen.getByRole('button', { name: 'Criar atividade' });
+
+  const fillAndOpen = async (pages: (string | File)[]) => {
     wrap(<NewActivityDialog onSuccess={jest.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Nova atividade/ }));
     fireEvent.change(screen.getByLabelText('Nome'), {
@@ -102,6 +111,8 @@ describe('NewActivityDialog', () => {
       target: { value: 'animais' },
     });
     pickFiles(fileInput(), pages);
+    // Submit waits for the copy check.
+    await waitFor(() => expect(createButton()).not.toBeDisabled());
   };
 
   beforeEach(() => {
@@ -160,6 +171,47 @@ describe('NewActivityDialog', () => {
     expect(calls).toEqual([
       { url: '/api/admin/activities/draft-1', method: 'DELETE' },
     ]);
+  });
+
+  it('flags an identical file as a copy and sends nothing until it is removed', async () => {
+    await fillAndOpen(['01.png', png('02.png', '01.png')]);
+
+    expect(await screen.findByText('(cópia da página 1)')).toBeTruthy();
+    fireEvent.click(createButton());
+    expect(screen.getByRole('alert').textContent).toMatch(/repetidas/);
+    expect(mockCreateActivity).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remover 02.png' }));
+    await waitFor(() => expect(createButton()).not.toBeDisabled());
+    expect(screen.queryByText(/cópia da página/)).toBeNull();
+
+    fireEvent.click(createButton());
+    await waitFor(() =>
+      expect(mockSubmitActivityForReview).toHaveBeenCalledWith('draft-1')
+    );
+    expect(mockAddActivityPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps two different files with the same name', async () => {
+    await fillAndOpen([png('logo.png', 'a'), png('logo.png', 'b')]);
+
+    expect(screen.queryByText(/cópia da página/)).toBeNull();
+    fireEvent.click(createButton());
+    await waitFor(() =>
+      expect(mockSubmitActivityForReview).toHaveBeenCalledWith('draft-1')
+    );
+    expect(mockAddActivityPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds to the list on each pick and removes a single file', async () => {
+    await fillAndOpen(['01.png']);
+    pickFiles(fileInput(), ['02.png']);
+
+    expect(screen.getByText('1. 01.png')).toBeTruthy();
+    expect(screen.getByText('2. 02.png')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover 01.png' }));
+    expect(screen.getByText('1. 02.png')).toBeTruthy();
+    expect(screen.queryByText(/01\.png/)).toBeNull();
   });
 
   it('blocks more than 10 pages before sending anything', async () => {
@@ -273,6 +325,20 @@ describe('ActivityEditDialog pages', () => {
       removeFileIds: ['new-1'],
     });
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('flags identical new pages and blocks Salvar until one is removed', async () => {
+    await open();
+
+    pickFiles(fileInput(), ['03.png', png('04.png', '03.png')]);
+
+    expect(await screen.findByText('Cópia de 03.png')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Não adicionar 04.png' })
+    );
+    await waitFor(() => expect(screen.queryByText(/Cópia de/)).toBeNull());
+    expect(screen.getByRole('button', { name: 'Salvar' })).not.toBeDisabled();
   });
 
   it('blocks going over 10 pages', async () => {

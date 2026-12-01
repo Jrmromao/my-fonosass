@@ -333,7 +333,9 @@ describe('POST /api/admin/activities/[id]/pages', () => {
     const res = await addPage(pngPage('02.png'));
 
     expect(res.status).toBe(200);
-    const stored = mockS3Objects.get('a1/02.png');
+    const key = mockDb.files[1].s3Key;
+    expect(key).toMatch(/^a1\/[0-9a-f-]{36}-02\.png$/);
+    const stored = mockS3Objects.get(key);
     expect(stored?.type).toBe('image/png');
     // Still a PNG, but not the uploaded bytes: the logo was burned in.
     expect(stored!.body.subarray(1, 4).toString()).toBe('PNG');
@@ -341,7 +343,6 @@ describe('POST /api/admin/activities/[id]/pages', () => {
     expect(mockDb.files.map((f) => f.name)).toEqual(['01.png', '02.png']);
     expect(mockDb.files[1]).toMatchObject({
       id: res.body.data.fileId,
-      s3Key: 'a1/02.png',
       fileType: 'image/png',
       uploadedById: 'admin-1',
     });
@@ -353,7 +354,7 @@ describe('POST /api/admin/activities/[id]/pages', () => {
     const res = await addPage(pdfPage('01.pdf'));
 
     expect(res.status).toBe(200);
-    const stored = mockS3Objects.get('a1/01.pdf');
+    const stored = mockS3Objects.get(mockDb.files[0].s3Key);
     expect(stored!.body.subarray(0, 5).toString()).toBe('%PDF-');
     expect(stored!.body.equals(pdfBytes)).toBe(false);
   });
@@ -370,17 +371,22 @@ describe('POST /api/admin/activities/[id]/pages', () => {
     expect(eleventh.status).toBe(409);
     expect(eleventh.body.error).toMatch(/até 10 páginas/);
     expect(mockDb.files).toHaveLength(10);
-    expect(mockS3Objects.has('a1/11.png')).toBe(false);
+    expect([...mockS3Objects.keys()].some((k) => k.endsWith('-11.png'))).toBe(
+      false
+    );
   });
 
-  it('should refuse a second page with the same file name', async () => {
-    seedActivity('DRAFT', ['01.png']);
+  it('should keep two pages with the same file name apart', async () => {
+    seedActivity('DRAFT');
 
-    const res = await addPage(pngPage('01.png'));
+    expect((await addPage(pngPage('01.png'))).status).toBe(200);
+    expect((await addPage(pngPage('01.png'))).status).toBe(200);
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/Já existe/);
-    expect(mockDb.files).toHaveLength(1);
+    expect(mockDb.files.map((f) => f.name)).toEqual(['01.png', '01.png']);
+    const [first, second] = mockDb.files.map((f) => f.s3Key);
+    expect(first).not.toBe(second);
+    expect(mockS3Objects.has(first)).toBe(true);
+    expect(mockS3Objects.has(second)).toBe(true);
   });
 
   it('should refuse archived activities', async () => {

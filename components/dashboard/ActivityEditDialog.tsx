@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  dialogFullScreenOnMobile,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +19,7 @@ import {
   MAX_ACTIVITY_PAGES,
   MAX_PAGE_LABEL,
   formatPageSize,
+  findIdenticalPages,
   newPagesError,
   sortPagesByName,
 } from '@/lib/activities/uploadLimits';
@@ -71,6 +73,22 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
   // Page edits are staged here and applied on Salvar.
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
   const [added, setAdded] = useState<File[]>([]);
+  // addedCopies[i] = index (in added) of an identical earlier file, or null.
+  const [addedCopies, setAddedCopies] = useState<(number | null)[]>([]);
+  useEffect(() => {
+    let current = true;
+    setAddedCopies(added.map(() => null));
+    findIdenticalPages(added)
+      .then((found) => {
+        if (current) setAddedCopies(found);
+      })
+      .catch(() => {
+        // Unreadable file: the upload reports it.
+      });
+    return () => {
+      current = false;
+    };
+  }, [added]);
   const [afterEdit, setAfterEdit] = useState<AfterEdit>('publish');
   const [progress, setProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -105,7 +123,11 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
   const keptCount = pages.filter((p) => !removedIds.has(p.id)).length;
   const finalCount = keptCount + added.length;
   const pagesChanged = removedIds.size > 0 || added.length > 0;
-  const pagesProblem = newPagesError(added, keptCount);
+  const pagesProblem =
+    newPagesError(added, keptCount) ??
+    (addedCopies.some((c) => c !== null)
+      ? 'Há páginas novas repetidas, marcadas como cópia. Remova-as.'
+      : null);
   const publishedWithoutPages =
     isPublished && afterEdit === 'publish' && finalCount === 0;
 
@@ -239,12 +261,17 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
         }
       }}
     >
-      <DialogContent className="flex max-h-[85vh] max-w-xl flex-col gap-0 p-0">
-        <DialogHeader className="px-6 pt-6">
+      <DialogContent
+        className={cn(
+          'flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col gap-0 p-0',
+          dialogFullScreenOnMobile
+        )}
+      >
+        <DialogHeader className="px-4 pb-2 pr-12 pt-5 text-left sm:px-6 sm:pt-6">
           <DialogTitle>Editar atividade</DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           <div>
             <Label htmlFor="activity-edit-name">Título</Label>
             <Input
@@ -252,7 +279,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
               value={name}
               maxLength={NAME_MAX}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1"
+              className="mt-1 h-11 sm:h-9"
             />
             <p className="mt-1 text-right text-xs text-muted-foreground">
               {name.length}/{NAME_MAX}
@@ -266,7 +293,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
               maxLength={DESCRIPTION_MAX}
               rows={6}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1"
+              className="mt-1 text-base md:text-sm"
             />
             <p className="mt-1 text-right text-xs text-muted-foreground">
               {description.length}/{DESCRIPTION_MAX}
@@ -274,7 +301,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
           </div>
 
           <section aria-labelledby="activity-edit-pages">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3
                 id="activity-edit-pages"
                 className="text-sm font-medium text-neutral-900 dark:text-neutral-100"
@@ -363,6 +390,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="h-10 w-10 shrink-0 p-0"
                           disabled={save.isPending}
                           onClick={() => toggleRemoved(page.id)}
                           aria-label={
@@ -384,6 +412,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
                 })}
                 {added.map((file, i) => {
                   pageNumber += 1;
+                  const copyOf = addedCopies[i] ?? null;
                   return (
                     <li
                       key={`${file.name}-${i}`}
@@ -402,11 +431,17 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
                         <p className="truncate text-xs text-muted-foreground">
                           {file.name} · {formatPageSize(file.size)}
                         </p>
+                        {copyOf !== null && (
+                          <p className="text-xs font-semibold text-destructive">
+                            Cópia de {added[copyOf]?.name}
+                          </p>
+                        )}
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
+                        className="h-10 w-10 shrink-0 p-0"
                         disabled={save.isPending}
                         onClick={() =>
                           setAdded((current) =>
@@ -486,10 +521,11 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
           )}
         </div>
 
-        <DialogFooter className="border-t border-border px-6 py-4">
+        <DialogFooter className="gap-2 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:gap-0 sm:px-6 sm:pb-4 sm:pt-4">
           <Button
             type="button"
             variant="ghost"
+            className="h-11 w-full sm:h-9 sm:w-auto"
             onClick={onClose}
             disabled={save.isPending}
           >
@@ -497,6 +533,7 @@ export function ActivityEditDialog({ activity, onClose, onSaved }: Props) {
           </Button>
           <Button
             type="button"
+            className="h-11 w-full sm:h-9 sm:w-auto"
             disabled={
               !activity ||
               !csrfToken ||
