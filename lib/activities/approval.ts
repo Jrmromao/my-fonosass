@@ -66,7 +66,8 @@ export async function requireAdmin(): Promise<{
 const ALLOWED_TRANSITIONS: Record<ActivityStatus, ActivityStatus[]> = {
   DRAFT: ['PENDING_REVIEW', 'REJECTED'],
   PENDING_REVIEW: ['PUBLISHED', 'REJECTED', 'PENDING_REVIEW'], // re-review allowed
-  PUBLISHED: ['DRAFT', 'REJECTED', 'ARCHIVED'], // unpublish, retire or archive
+  // unpublish, retire, archive, or re-review after its pages were edited
+  PUBLISHED: ['DRAFT', 'REJECTED', 'ARCHIVED', 'PENDING_REVIEW'],
   REJECTED: ['PENDING_REVIEW'], // can be re-submitted for review
   ARCHIVED: ['PUBLISHED'], // restore only; files must be moved back first
 };

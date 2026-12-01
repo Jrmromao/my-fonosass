@@ -20,16 +20,26 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { createActivity } from '@/lib/actions/activity.action';
+import { useCSRF } from '@/hooks/useCSRF';
+import {
+  addActivityPage,
+  createActivity,
+  submitActivityForReview,
+} from '@/lib/actions/activity.action';
+import {
+  ACCEPTED_PAGE_EXTENSIONS,
+  MAX_ACTIVITY_PAGES,
+  MAX_PAGE_LABEL,
+  formatPageSize,
+  newPagesError,
+  pageFileError,
+  sortPagesByName,
+} from '@/lib/activities/uploadLimits';
 import { ACTIVITY_CATEGORIES, findCategory } from '@/lib/activityCategories';
 import { phonemeLabel } from '@/lib/activityLabels';
 import { PHONEME_GROUPS } from '@/lib/phonemes';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-
-// Must match serverActions.bodySizeLimit in next.config.js (Vercel caps
-// request bodies at 4.5 MB).
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 const REQUIRED_SELECTS: { name: string; label: string }[] = [
   { name: 'category', label: 'categoria' },
@@ -44,6 +54,11 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Pages in upload order (sorted by file name).
+  const [pages, setPages] = useState<File[]>([]);
+  // "Enviando página 3 de 10…" while uploading.
+  const [progress, setProgress] = useState<string | null>(null);
+  const { csrfToken } = useCSRF();
   const [categoryId, setCategoryId] = useState('');
   // Controlled so it can be cleared when the category changes.
   const [phoneme, setPhoneme] = useState('');
@@ -53,6 +68,26 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
     setCategoryId('');
     setPhoneme('');
     setError(null);
+    setPages([]);
+    setProgress(null);
+  };
+
+  const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = sortPagesByName(Array.from(e.target.files ?? []));
+    setPages(picked);
+    setError(newPagesError(picked));
+  };
+
+  /** Best effort: remove a draft whose pages did not all upload. */
+  const discardDraft = async (activityId: string) => {
+    try {
+      await fetch(`/api/admin/activities/${activityId}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': csrfToken ?? '' },
+      });
+    } catch {
+      // Left as a Rascunho in Recursos, where it can be deleted.
+    }
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -83,38 +118,65 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
       return;
     }
 
-    const fileInput =
-      form.querySelector<HTMLInputElement>('input[type="file"]');
-    const files = fileInput?.files ? Array.from(fileInput.files) : [];
-    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
-    if (totalBytes > MAX_UPLOAD_BYTES) {
-      setError(
-        'Os arquivos passam de 4 MB no total. Reduza o tamanho ou envie menos arquivos.'
-      );
+    const pagesProblem = newPagesError(pages);
+    if (pagesProblem) {
+      setError(pagesProblem);
       return;
     }
-    files.forEach((file, i) => formData.append(`file-${i}`, file));
 
     setSubmitting(true);
+    let draftId: string | null = null;
     try {
-      const result = await createActivity(formData);
-      if (result.success) {
-        const name = String(formData.get('name') || '').trim();
-        form.reset();
-        resetFields();
-        setOpen(false);
-        onSuccess?.(name);
-      } else {
-        setError(result.error || 'Não foi possível criar a atividade.');
+      setProgress('Criando atividade...');
+      const created = await createActivity(formData);
+      if (!created.success || !created.activity) {
+        setError(created.error || 'Não foi possível criar a atividade.');
+        return;
       }
+      draftId = created.activity.id;
+
+      // One request per page, in order: each stays under the body limit and
+      // the library shows pages in upload order.
+      for (const [index, file] of pages.entries()) {
+        setProgress(`Enviando página ${index + 1} de ${pages.length}...`);
+        const pageData = new FormData();
+        pageData.set('activityId', draftId);
+        pageData.set('file', file);
+        const sent = await addActivityPage(pageData);
+        if (!sent.success) {
+          await discardDraft(draftId);
+          setError(
+            `Página ${index + 1} ("${file.name}"): ${sent.error || 'não foi enviada.'} Nada foi salvo.`
+          );
+          return;
+        }
+      }
+
+      setProgress('Finalizando...');
+      const submitted = await submitActivityForReview(draftId);
+      if (!submitted.success) {
+        await discardDraft(draftId);
+        setError(
+          `${submitted.error || 'Não foi possível enviar para revisão.'} Nada foi salvo.`
+        );
+        return;
+      }
+
+      const name = String(formData.get('name') || '').trim();
+      form.reset();
+      resetFields();
+      setOpen(false);
+      onSuccess?.(name);
     } catch {
       // Thrown by the framework, e.g. a body over the size limit or a
       // network failure: the action itself never ran.
+      if (draftId) await discardDraft(draftId);
       setError(
-        'Não foi possível enviar. Verifique a conexão e o tamanho dos arquivos.'
+        'Não foi possível enviar. Verifique a conexão e tente de novo. Nada foi salvo.'
       );
     } finally {
       setSubmitting(false);
+      setProgress(null);
     }
   };
 
@@ -248,15 +310,50 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
               htmlFor="files"
               className="text-sm text-neutral-900 dark:text-neutral-100"
             >
-              Arquivo (PDF ou imagem, até 4 MB)
+              Páginas
             </Label>
+            <p
+              id="files-hint"
+              className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400"
+            >
+              Até {MAX_ACTIVITY_PAGES} páginas em PDF, PNG ou JPG, até{' '}
+              {MAX_PAGE_LABEL} cada. A ordem segue o nome do arquivo (01, 02…).
+            </p>
             <Input
               id="files"
               type="file"
-              accept=".pdf,.png,.jpg,.jpeg"
+              accept={ACCEPTED_PAGE_EXTENSIONS}
               multiple
-              className="h-9 text-sm mt-1"
+              aria-describedby="files-hint"
+              onChange={handleFilesChange}
+              disabled={submitting}
+              className="h-9 text-sm mt-1.5"
             />
+            {pages.length > 0 && (
+              <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-md border border-neutral-200 p-2 text-xs dark:border-neutral-800">
+                {pages.map((file, i) => {
+                  const bad =
+                    pageFileError(file) !== null || i >= MAX_ACTIVITY_PAGES;
+                  return (
+                    <li
+                      key={`${file.name}-${i}`}
+                      className={
+                        bad
+                          ? 'flex justify-between gap-2 text-red-700 dark:text-red-300'
+                          : 'flex justify-between gap-2 text-neutral-700 dark:text-neutral-300'
+                      }
+                    >
+                      <span className="truncate">
+                        {i + 1}. {file.name}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        {formatPageSize(file.size)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </div>
 
           {error && (
@@ -283,9 +380,9 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
               type="submit"
               size="sm"
               className="h-9 bg-neutral-900 dark:bg-neutral-100 text-sm text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
-              disabled={submitting}
+              disabled={submitting || (pages.length > 0 && !csrfToken)}
             >
-              {submitting ? 'Criando...' : 'Criar atividade'}
+              {submitting ? progress || 'Criando...' : 'Criar atividade'}
             </Button>
           </div>
         </form>

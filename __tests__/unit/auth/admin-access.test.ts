@@ -94,7 +94,9 @@ describe('createActivity', () => {
     expect(result.success).toBe(true);
     const data = prisma.activity.create.mock.calls[0][0].data;
     expect(data.phoneme).toBe('R_FORTE');
-    expect(data.status).toBe('PENDING_REVIEW');
+    // A draft until its pages are uploaded; submitActivityForReview queues it.
+    expect(data.status).toBe('DRAFT');
+    expect(data.isPublic).toBe(false);
     expect(data.type).toBe('SPEECH');
     expect(data.categories).toBeUndefined();
   });

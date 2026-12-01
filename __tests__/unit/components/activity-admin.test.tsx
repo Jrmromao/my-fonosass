@@ -65,10 +65,24 @@ describe('ActivityEditDialog', () => {
     id: 'a1',
     name: 'Titulo antigo',
     description: 'Descrição antiga longa',
+    status: 'DRAFT',
   };
 
+  // The dialog also loads the page list (GET .../pages) when it opens.
+  const respond = (save: () => Promise<Response>) =>
+    fetchMock.mockImplementation((url, init) =>
+      String(url).endsWith('/pages') && !init?.method
+        ? json({ success: true, data: { status: 'DRAFT', pages: [] } })
+        : save()
+    );
+  const patchCall = () =>
+    fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH') as [
+      string,
+      RequestInit,
+    ];
+
   it('sends PATCH with the edited values, then closes and refreshes', async () => {
-    fetchMock.mockReturnValue(json({ success: true, data: activity }));
+    respond(() => json({ success: true, data: activity }));
     const onSaved = jest.fn();
     const onClose = jest.fn();
     wrap(
@@ -86,9 +100,8 @@ describe('ActivityEditDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, init] = patchCall();
     expect(url).toBe('/api/admin/activities/a1');
-    expect(init.method).toBe('PATCH');
     expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe(
       'tok'
     );
@@ -100,7 +113,7 @@ describe('ActivityEditDialog', () => {
   });
 
   it('shows the server error and stays open', async () => {
-    fetchMock.mockReturnValue(
+    respond(() =>
       json(
         {
           success: false,

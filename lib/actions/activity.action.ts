@@ -46,19 +46,31 @@ import {
   validateFileContentAsync,
 } from '@/lib/security/fileValidation';
 import { sanitizeHtml, sanitizeInput } from '@/lib/security/inputValidation';
+import { uploadActivityPage } from '@/lib/activities/pages';
+import { MAX_ACTIVITY_PAGES } from '@/lib/activities/uploadLimits';
 import { Buffer } from 'buffer';
 import fs from 'fs/promises';
 import path from 'path';
 
 // Define ActivityType for type safety
 
+/**
+ * Create a new activity (metadata only) as a DRAFT owned by the caller.
+ *
+ * Pages are uploaded afterwards, one request each, with addActivityPage, and
+ * the draft then enters review with submitActivityForReview. One request per
+ * page keeps every body under Vercel's ~4.5 MB cap, so an activity can have
+ * up to MAX_ACTIVITY_PAGES pages. Drafts are not public and cannot be
+ * published without review.
+ */
 export async function createActivity(formData: FormData) {
   try {
     // Only admins publish content; everyone else would upload to S3 and fill
     // the review queue.
     let userId: string;
+    let dbUserId: string;
     try {
-      ({ userId } = await requireAdmin());
+      ({ userId, dbUserId } = await requireAdmin());
     } catch {
       return { success: false, error: 'Você não tem permissão para isso.' };
     }
@@ -102,150 +114,24 @@ export async function createActivity(formData: FormData) {
       };
     }
 
-    // Create activity in database
+    // One count per activity (its pages follow in separate requests).
+    const rateLimitCheck = fileUploadRateLimiter.canUpload(userId);
+    if (!rateLimitCheck.allowed) {
+      return { success: false, error: rateLimitCheck.error };
+    }
+
     const activity = await prisma.activity.create({
       data: {
         name,
         description,
         phoneme,
         type: type as ActivityType,
-        createdBy: { connect: { clerkUserId: userId } },
-        // New content must enter the review workflow — never auto-publish.
-        status: 'PENDING_REVIEW',
+        createdBy: { connect: { id: dbUserId } },
+        // A draft until its pages are in; never auto-published.
+        status: 'DRAFT',
         isPublic: false,
       },
     });
-
-    // Extract files from FormData
-    const fileEntries = Array.from(formData.entries())
-      .filter(([key]) => key.startsWith('file-'))
-      .map(([_, file]) => file);
-
-    // Process files with security validation
-    if (fileEntries.length > 0) {
-      const user = await prisma.user.findUnique({
-        where: { clerkUserId: userId },
-        select: { id: true },
-      });
-
-      if (user) {
-        // Check rate limiting
-        const rateLimitCheck = fileUploadRateLimiter.canUpload(userId);
-        if (!rateLimitCheck.allowed) {
-          return { success: false, error: rateLimitCheck.error };
-        }
-
-        // Watermark: the app logo (trimmed, transparent background).
-        let logoBuffer: Buffer;
-        try {
-          const logoPath = path.join(
-            process.cwd(),
-            'public',
-            'images',
-            'logo-trimmed.png'
-          );
-          logoBuffer = await fs.readFile(logoPath);
-        } catch (error) {
-          console.error('Error loading logo:', error);
-          throw new Error('Failed to load watermark logo');
-        }
-
-        for (const file of fileEntries) {
-          if (!(file instanceof File)) continue;
-
-          // Validate file security
-          const fileValidation = validateFile(file as any);
-          if (!fileValidation.valid) {
-            console.error('File validation failed:', fileValidation.error);
-            return { success: false, error: fileValidation.error };
-          }
-
-          // Validate file content
-          const contentValidation = await validateFileContentAsync(file as any);
-          if (!contentValidation.valid) {
-            console.error(
-              'File content validation failed:',
-              contentValidation.error
-            );
-            return { success: false, error: contentValidation.error };
-          }
-
-          let s3Result: any;
-
-          try {
-            const buffer = Buffer.from(await file.arrayBuffer());
-            const safeFilename = fileValidation.sanitizedFilename || file.name;
-
-            if (file.type === 'application/pdf') {
-              s3Result = await pdfService.watermarkAndUploadPDF(
-                buffer,
-                logoBuffer,
-                `${activity.id}/${safeFilename}`
-              );
-            } else if (isWatermarkableImage(file.type)) {
-              // Images stay images (previews and free samples need them),
-              // with the logo burned in.
-              const watermarked = await watermarkImage(
-                buffer,
-                logoBuffer,
-                file.type
-              );
-              s3Result = await s3Service.uploadFile(
-                `${activity.id}/${safeFilename}`,
-                watermarked,
-                file.type
-              );
-              await prisma.activityFile.create({
-                data: {
-                  activityId: activity.id,
-                  name: safeFilename,
-                  s3Key: `${activity.id}/${safeFilename}`,
-                  s3Url: s3Result.Location || '',
-                  fileType: file.type,
-                  sizeInBytes: watermarked.length,
-                  uploadedById: user.id,
-                },
-              });
-              continue; // Skip the generic activityFile.create below
-            } else if (file.type.startsWith('image/')) {
-              // GIF/WebP etc. can't be watermarked here: never publish them
-              // without the logo.
-              return {
-                success: false,
-                error: 'Envie imagens em PNG ou JPG.',
-              };
-            } else {
-              s3Result = await s3Service.uploadFile(
-                `${activity.id}/${safeFilename}`,
-                buffer,
-                file.type
-              );
-            }
-
-            await prisma.activityFile.create({
-              data: {
-                activityId: activity.id,
-                name: safeFilename,
-                s3Key: `${activity.id}/${safeFilename}`,
-                s3Url: s3Result.Location || '',
-                fileType: file.type,
-                sizeInBytes: buffer.length,
-                uploadedById: user.id,
-              },
-            });
-          } catch (fileError) {
-            console.error('Error processing file:', fileError);
-            return {
-              success: false,
-              error: 'Erro ao processar arquivo. Tente novamente.',
-            };
-          }
-        }
-      }
-    }
-
-    revalidatePath('/activities');
-    revalidatePath('/dashboard/biblioteca');
 
     return { success: true, activity };
   } catch (error) {
@@ -255,6 +141,106 @@ export async function createActivity(formData: FormData) {
       error:
         error instanceof Error ? error.message : 'Failed to create activity',
     };
+  }
+}
+
+const activityIdSchema = z.string().min(1).max(64);
+
+/**
+ * The caller's own new draft (not reviewed yet): the only activity pages can
+ * be added to or that can be submitted from the create dialog.
+ */
+async function findOwnNewDraft(activityId: unknown, dbUserId: string) {
+  const id = activityIdSchema.safeParse(activityId);
+  if (!id.success) return null;
+  return prisma.activity.findFirst({
+    where: {
+      id: id.data,
+      createdById: dbUserId,
+      status: 'DRAFT',
+      reviewedAt: null,
+    },
+    select: { id: true, _count: { select: { files: true } } },
+  });
+}
+
+/**
+ * Add one page (PDF, PNG or JPG) to the caller's new draft. Called once per
+ * page, in page order, by the create dialog. FormData: activityId, file.
+ */
+export async function addActivityPage(formData: FormData) {
+  try {
+    let dbUserId: string;
+    try {
+      ({ dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
+    }
+
+    const activity = await findOwnNewDraft(
+      formData.get('activityId'),
+      dbUserId
+    );
+    if (!activity) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+    if (activity._count.files >= MAX_ACTIVITY_PAGES) {
+      return {
+        success: false,
+        error: `Cada atividade pode ter até ${MAX_ACTIVITY_PAGES} páginas.`,
+      };
+    }
+
+    const file = formData.get('file');
+    if (!(file instanceof File)) {
+      return { success: false, error: 'Arquivo ausente.' };
+    }
+
+    const result = await uploadActivityPage({
+      activityId: activity.id,
+      file,
+      uploadedById: dbUserId,
+    });
+    if (!result.ok) return { success: false, error: result.error };
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error adding activity page:', error);
+    return { success: false, error: 'Não foi possível enviar a página.' };
+  }
+}
+
+/** Move the caller's new draft into the review queue once its pages are in. */
+export async function submitActivityForReview(activityId: string) {
+  try {
+    let dbUserId: string;
+    try {
+      ({ dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
+    }
+
+    const activity = await findOwnNewDraft(activityId, dbUserId);
+    if (!activity) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+
+    // DRAFT -> PENDING_REVIEW (lib/activities/approval.ts); conditional on
+    // the status so a concurrent change is not overwritten.
+    const updated = await prisma.activity.updateMany({
+      where: { id: activity.id, status: 'DRAFT', reviewedAt: null },
+      data: { status: 'PENDING_REVIEW' },
+    });
+    if (updated.count !== 1) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+
+    revalidatePath('/activities');
+    revalidatePath('/dashboard/biblioteca');
+    return { success: true };
+  } catch (error) {
+    console.error('Error submitting activity for review:', error);
+    return { success: false, error: 'Não foi possível enviar para revisão.' };
   }
 }
 // Separate function for file uploads to avoid serialization issues

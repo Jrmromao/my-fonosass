@@ -129,14 +129,17 @@ jest.mock('@/lib/stripe', () => ({
   },
 }));
 
-// Mock window.location for tests
-Object.defineProperty(window, 'location', {
-  value: {
-    href: 'http://localhost:3000',
-    origin: 'http://localhost:3000',
-    pathname: '/',
-    search: '',
-    hash: '',
-  },
-  writable: true,
-});
+// Mock window.location for tests (not in `@jest-environment node` files,
+// which server-side integration tests use)
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'location', {
+    value: {
+      href: 'http://localhost:3000',
+      origin: 'http://localhost:3000',
+      pathname: '/',
+      search: '',
+      hash: '',
+    },
+    writable: true,
+  });
+}
