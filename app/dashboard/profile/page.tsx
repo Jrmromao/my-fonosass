@@ -111,44 +111,49 @@ function ProfileSettings() {
       />
 
       <div className="flex flex-col gap-4 p-4 md:flex-row">
+        {/* Phones: one scrollable row of pills, no group headings. */}
         <nav
           aria-label="Seções de configurações"
-          // Stays in view while the section scrolls (desktop; on mobile it is a
-          // horizontal strip above the content).
-          className="h-fit rounded-3xl bg-white dark:bg-neutral-900 p-3 md:sticky md:top-4 md:w-56 md:shrink-0 md:self-start"
+          className="flex gap-1 overflow-x-auto rounded-3xl bg-white p-1.5 dark:bg-neutral-900 md:hidden"
+        >
+          {visible.map((section) => (
+            <SectionButton
+              key={section.value}
+              label={section.label}
+              active={section.value === current.value}
+              onClick={() => setSection(section.value)}
+              className="shrink-0"
+            />
+          ))}
+        </nav>
+
+        {/* md and up: grouped list that stays in view while the section scrolls. */}
+        <nav
+          aria-label="Seções de configurações"
+          className="hidden h-fit rounded-3xl bg-white dark:bg-neutral-900 p-3 md:sticky md:top-4 md:block md:w-56 md:shrink-0 md:self-start"
         >
           {groups.map((group) => (
             <div key={group.title} className="mb-4 last:mb-0">
               <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400">
                 {group.title}
               </p>
-              <ul className="flex gap-1 overflow-x-auto md:flex-col">
-                {group.sections.map((section) => {
-                  const active = section.value === current.value;
-                  return (
-                    <li key={section.value} className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setSection(section.value)}
-                        aria-current={active ? 'page' : undefined}
-                        className={cn(
-                          'w-full rounded-2xl px-4 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300',
-                          active
-                            ? 'bg-sun-300 font-semibold text-violet-950'
-                            : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100'
-                        )}
-                      >
-                        {section.label}
-                      </button>
-                    </li>
-                  );
-                })}
+              <ul className="flex flex-col gap-1">
+                {group.sections.map((section) => (
+                  <li key={section.value}>
+                    <SectionButton
+                      label={section.label}
+                      active={section.value === current.value}
+                      onClick={() => setSection(section.value)}
+                      className="w-full text-left"
+                    />
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
         </nav>
 
-        <section className="min-w-0 max-w-3xl flex-1 rounded-3xl bg-white dark:bg-neutral-900 p-6">
+        <section className="min-w-0 max-w-3xl flex-1 rounded-3xl bg-white dark:bg-neutral-900 p-5 sm:p-6">
           <h2 className="font-display text-xl font-bold text-violet-950 dark:text-violet-100">
             {current.title}
           </h2>
@@ -167,6 +172,38 @@ function ProfileSettings() {
     </div>
   );
 }
+
+function SectionButton({
+  label,
+  active,
+  onClick,
+  className,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300',
+        active
+          ? 'bg-sun-300 text-violet-950'
+          : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100',
+        className
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
+const planBadge =
+  'rounded-full bg-white dark:bg-neutral-900 px-3 py-1 text-xs font-bold text-violet-950 dark:text-violet-100';
 
 function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
   const { user, isLoaded } = useUser();
@@ -215,26 +252,31 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
   return (
     <div className="space-y-6">
       {/* Who you are */}
-      <div className="relative overflow-hidden rounded-3xl bg-sun-200 dark:bg-sun-500/20 p-6">
+      <div className="relative overflow-hidden rounded-3xl bg-sun-200 dark:bg-sun-500/20 p-5 sm:p-6">
         <span
           className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-white/40 dark:bg-neutral-900/40"
           aria-hidden
         />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <Avatar className="h-16 w-16 ring-4 ring-white dark:ring-neutral-900">
-            <AvatarFallback className="bg-white dark:bg-neutral-900 font-display text-xl font-black text-violet-950 dark:text-violet-100">
+        <div className="relative flex items-center gap-4">
+          <Avatar className="h-14 w-14 shrink-0 ring-4 ring-white dark:ring-neutral-900 sm:h-16 sm:w-16">
+            <AvatarFallback className="bg-white dark:bg-neutral-900 font-display text-lg font-black text-violet-950 dark:text-violet-100 sm:text-xl">
               {initials}
             </AvatarFallback>
           </Avatar>
+          {/* Phones: name and email wrap, plan badge goes underneath.
+              sm and up: one line each, badge on the right. */}
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-xl font-black text-violet-950 dark:text-violet-100">
+            <p className="break-words font-display text-lg font-black leading-tight text-violet-950 dark:text-violet-100 sm:truncate sm:text-xl">
               {name}
             </p>
-            <p className="truncate text-sm text-violet-950/80 dark:text-violet-100/80">
+            <p className="break-all text-sm text-violet-950/80 dark:text-violet-100/80 sm:truncate">
               {email}
             </p>
+            <span className={cn(planBadge, 'mt-2 inline-block sm:hidden')}>
+              {planLabel}
+            </span>
           </div>
-          <span className="rounded-full bg-white dark:bg-neutral-900 px-3 py-1 text-xs font-bold text-violet-950 dark:text-violet-100">
+          <span className={cn(planBadge, 'hidden shrink-0 sm:inline-block')}>
             {planLabel}
           </span>
         </div>
