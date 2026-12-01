@@ -38,10 +38,14 @@ function formatDateBR(date: Date) {
   return date.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 }
 
-/** Send from Eliane with the shared logo; logs Resend errors, never throws. */
+/**
+ * Send from Eliane with the shared logo. Logs Resend errors and never throws,
+ * unless `throwOnError` is set (for callers that must tell the user it failed).
+ */
 async function sendFromEliane(
   label: string,
-  message: { to: string; subject: string; html: string }
+  message: { to: string; subject: string; html: string; replyTo?: string },
+  options: { throwOnError?: boolean } = {}
 ) {
   try {
     const { error } = await resend.emails.send({
@@ -51,9 +55,10 @@ async function sendFromEliane(
       ...message,
     });
     // The Resend SDK returns failures in `error` instead of throwing.
-    if (error) console.error(`${label} email failed:`, error);
+    if (error) throw error;
   } catch (error) {
     console.error(`${label} email failed:`, error);
+    if (options.throwOnError) throw error;
   }
 }
 
@@ -249,6 +254,33 @@ export class EmailService {
         <p style="color: #64748b; font-size: 12px;">Protocolo: ${escapeHtml(input.requestId)}</p>
       `),
     });
+  }
+
+  /** Forwards an in-app issue report to support; replies go to the user. */
+  static async sendIssueReport(input: {
+    supportEmail: string;
+    userEmail: string;
+    userName: string;
+    categoryLabel: string;
+    message: string;
+    pagePath?: string;
+  }) {
+    await sendFromEliane(
+      'Issue report',
+      {
+        to: input.supportEmail,
+        replyTo: input.userEmail,
+        subject: `Relato de usuário: ${input.categoryLabel}`,
+        html: baseTemplate(`
+        <p>Novo relato enviado pela área logada.</p>
+        ${infoBox(
+          `<strong>${escapeHtml(input.userName)}</strong> (${escapeHtml(input.userEmail)})<br>Tipo: ${escapeHtml(input.categoryLabel)}${input.pagePath ? `<br>Página: ${escapeHtml(input.pagePath)}` : ''}<br><br>${escapeHtml(input.message).replace(/\n/g, '<br>')}`
+        )}
+        <p style="color: #64748b; font-size: 12px;">Responda este e-mail para falar direto com a pessoa.</p>
+      `),
+      },
+      { throwOnError: true }
+    );
   }
 
   /** Tells the user their correction request was answered. */

@@ -1,5 +1,6 @@
 'use client';
 
+import { ReportIssueButton } from '@/components/layout/ReportIssueButton';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ViewAsBanner } from '@/components/layout/ViewAsBanner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,6 +30,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <ViewAsBanner />
           {children}
         </main>
+        <ReportIssueButton />
       </div>
     </QueryClientProvider>
   );

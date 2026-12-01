@@ -228,9 +228,9 @@ export class SecurityMiddleware {
       }
     }
 
-    // Check for suspicious headers
+    // Check for suspicious headers. Not x-forwarded-host: Next.js and the
+    // Vercel proxy set it on every request, so it flagged all traffic.
     const suspiciousHeaders = [
-      'x-forwarded-host',
       'x-originating-ip',
       'x-remote-ip',
       'x-remote-addr',
