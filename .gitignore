@@ -56,3 +56,7 @@ next-env.d.ts
 .env*.local
 
 .kiro/specs/word-bank-curation/
+
+# Database/activity backups: full data dumps, never in git (they held
+# working approval tokens; see .gitleaksignore).
+/backups/
