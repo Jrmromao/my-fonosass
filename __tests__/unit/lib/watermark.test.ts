@@ -49,6 +49,26 @@ describe('watermarkImage', () => {
     }
   });
 
+  // Regression: the copyright label is rendered text, larger on Linux
+  // (Vercel) than on macOS. On a narrow page it was wider/taller than the
+  // footer strip, and compositing it threw, failing the upload.
+  it('should watermark narrow pages without the label overflowing the strip', async () => {
+    for (const width of [40, 120, 300]) {
+      const out = await watermarkImage(
+        await solid(width, 400, 'png'),
+        await logo(),
+        'image/png'
+      );
+      const meta = await sharp(out).metadata();
+      const footerH = Math.max(
+        IMAGE_FOOTER.minHeight,
+        Math.round(width * IMAGE_FOOTER.heightShare)
+      );
+      expect(meta.width).toBe(width);
+      expect(meta.height).toBe(400 + footerH);
+    }
+  });
+
   it('adds a visible but subtle watermark', async () => {
     const out = await watermarkImage(
       await solid(1200, 1600, 'png'),

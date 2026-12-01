@@ -41,11 +41,18 @@ export const IMAGE_FOOTER = {
 
 export { copyrightText };
 
-/** The copyright line rendered as a transparent PNG, at most `maxWidth`. */
+/**
+ * The copyright line rendered as a transparent PNG that always fits in
+ * maxWidth x maxHeight. Text size depends on the platform's font rendering
+ * (Linux, where Vercel runs, draws it larger than macOS), so after the font
+ * shrink the result is scaled down if it still doesn't fit: compositing an
+ * overlay bigger than the image throws and would fail the upload.
+ */
 async function renderFooterText(
   text: string,
   fontPx: number,
-  maxWidth: number
+  maxWidth: number,
+  maxHeight: number
 ) {
   const render = (px: number) =>
     sharp({
@@ -66,6 +73,12 @@ async function renderFooterText(
     out = await render(
       Math.max(8, Math.floor((fontPx * maxWidth) / out.info.width))
     );
+  }
+  if (out.info.width > maxWidth || out.info.height > maxHeight) {
+    out = await sharp(out.data)
+      .resize({ width: maxWidth, height: maxHeight, fit: 'inside' })
+      .png()
+      .toBuffer({ resolveWithObject: true });
   }
   return out;
 }
@@ -149,7 +162,8 @@ export async function watermarkImage(
   const label = await renderFooterText(
     copyrightText(),
     Math.round(footerH * 0.38),
-    Math.round(width * 0.94)
+    Math.round(width * 0.94),
+    footerH
   );
   const border = Math.max(1, Math.round(footerH / 32));
 
