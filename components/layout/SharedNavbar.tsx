@@ -87,7 +87,7 @@ export default function SharedNavbar({
             <div className="ml-4 flex items-center gap-2">
               {isSignedIn ? (
                 <Link
-                  href="/dashboard"
+                  href="/painel"
                   className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
                 >
                   Meu Painel
@@ -95,13 +95,13 @@ export default function SharedNavbar({
               ) : (
                 <>
                   <Link
-                    href="/sign-in"
+                    href="/entrar"
                     className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors"
                   >
                     Entrar
                   </Link>
                   <Link
-                    href="/sign-up"
+                    href="/cadastro"
                     className="px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800 transition-colors"
                   >
                     Assinar
@@ -139,7 +139,7 @@ export default function SharedNavbar({
             <div className="pt-3 mt-2 border-t border-gray-100 space-y-2">
               {isSignedIn ? (
                 <Link
-                  href="/dashboard"
+                  href="/painel"
                   className="block px-3 py-2.5 text-sm font-medium text-gray-900"
                   onClick={() => setIsMenuOpen(false)}
                 >
@@ -148,14 +148,14 @@ export default function SharedNavbar({
               ) : (
                 <>
                   <Link
-                    href="/sign-in"
+                    href="/entrar"
                     className="block px-3 py-2.5 text-sm font-medium text-gray-700"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Entrar
                   </Link>
                   <Link
-                    href="/sign-up"
+                    href="/cadastro"
                     className="block mx-3 px-4 py-2.5 text-center bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800"
                     onClick={() => setIsMenuOpen(false)}
                   >

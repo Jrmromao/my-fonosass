@@ -17,21 +17,72 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  dialogFullScreenOnMobile,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { LoadingBlock } from '@/components/ui/spinner';
 import {
   Archive,
   ArchiveRestore,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
+  MoreHorizontal,
   Pencil,
   Search,
   Trash2,
 } from 'lucide-react';
 import { ActivityEditDialog } from '@/components/dashboard/ActivityEditDialog';
+import { ActivityPagesViewer } from '@/components/dashboard/ActivityPagesViewer';
 import { useCSRF } from '@/hooks/useCSRF';
+import { useDebounce } from '@/hooks/use-debounce';
 import { phonemeLabel, subjectLabel } from '@/lib/activityLabels';
-import { useCallback, useEffect, useState } from 'react';
+import { PHONEMES } from '@/lib/phonemes';
+import { cn } from '@/lib/utils';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const STATUS: Record<string, { label: string; className: string }> = {
+  PUBLISHED: {
+    label: 'Publicada',
+    className:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900',
+  },
+  PENDING_REVIEW: {
+    label: 'Pendente',
+    className:
+      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900',
+  },
+  REJECTED: {
+    label: 'Rejeitada',
+    className:
+      'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900',
+  },
+  DRAFT: {
+    label: 'Rascunho',
+    className:
+      'bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800/50 dark:text-neutral-400 dark:border-neutral-800',
+  },
+  ARCHIVED: {
+    label: 'Arquivada',
+    className:
+      'bg-neutral-100 text-neutral-600 border-neutral-300 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700',
+  },
+};
+
+const dateFmt = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 
 interface Activity {
   id: string;
@@ -48,8 +99,12 @@ interface Activity {
 
 export function ActivityManagerPanel() {
   const [activities, setActivities] = useState<Activity[]>([]);
+  // Full-panel spinner only on the first load; later loads (typing,
+  // filters, pages) dim the table so the search box keeps its focus.
   const [loading, setLoading] = useState(true);
+  const loadedOnce = useRef(false);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState('all');
   const [phonemeFilter, setPhonemeFilter] = useState('all');
   const [previewActivity, setPreviewActivity] = useState<Activity | null>(null);
@@ -72,7 +127,8 @@ export function ActivityManagerPanel() {
       params.set('page', String(page));
       params.set('limit', '20');
       if (statusFilter !== 'all') params.set('status', statusFilter);
-      if (search) params.set('search', search);
+      if (phonemeFilter !== 'all') params.set('phoneme', phonemeFilter);
+      if (debouncedSearch) params.set('search', debouncedSearch);
       const res = await fetch(`/api/admin/activities/all?${params.toString()}`);
       const data = await res.json();
       if (data.success) {
@@ -83,12 +139,18 @@ export function ActivityManagerPanel() {
       console.error(err);
     } finally {
       setLoading(false);
+      loadedOnce.current = true;
     }
-  }, [page, statusFilter, search]);
+  }, [page, statusFilter, phonemeFilter, debouncedSearch]);
 
   useEffect(() => {
     loadActivities();
   }, [loadActivities]);
+
+  // A new filter starts again at page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, phonemeFilter, debouncedSearch]);
 
   // Only update the row after the server confirms; it refuses e.g. to
   // publish an activity that has not been through review.
@@ -174,21 +236,12 @@ export function ActivityManagerPanel() {
     }
   };
 
-  const filtered = activities;
-
-  // Non-phoneme categories (Linguagem, Cores...) store phoneme = ''. Radix
-  // throws on <SelectItem value="">, so leave those out of the filter.
-  const phonemes = [
-    ...new Set(activities.map((a) => a.phoneme).filter(Boolean)),
-  ].sort();
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-6 w-6 border-2 border-coral-700 border-t-transparent" />
-      </div>
-    );
+  if (loading && !loadedOnce.current) {
+    return <LoadingBlock label="Carregando atividades..." />;
   }
+
+  const filtersActive =
+    !!debouncedSearch || statusFilter !== 'all' || phonemeFilter !== 'all';
 
   return (
     <div className="space-y-4">
@@ -209,238 +262,279 @@ export function ActivityManagerPanel() {
         </p>
       )}
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
-            placeholder="Buscar atividades..."
+            placeholder="Buscar por nome ou fonema..."
+            aria-label="Buscar atividades"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="h-11 pl-9 sm:h-9"
           />
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="PUBLISHED">Publicado</SelectItem>
-            <SelectItem value="PENDING_REVIEW">Pendente</SelectItem>
-            <SelectItem value="REJECTED">Rejeitado</SelectItem>
-            <SelectItem value="DRAFT">Rascunho</SelectItem>
-            <SelectItem value="ARCHIVED">Arquivado</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={phonemeFilter} onValueChange={setPhonemeFilter}>
-          <SelectTrigger className="w-32">
-            <SelectValue placeholder="Fonema" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            {phonemes.map((p) => (
-              <SelectItem key={p} value={p}>
-                {phonemeLabel(p)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger
+              className="h-11 w-full sm:h-9 sm:w-40"
+              aria-label="Filtrar por status"
+            >
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os status</SelectItem>
+              {Object.entries(STATUS).map(([value, s]) => (
+                <SelectItem key={value} value={value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={phonemeFilter} onValueChange={setPhonemeFilter}>
+            <SelectTrigger
+              className="h-11 w-full sm:h-9 sm:w-36"
+              aria-label="Filtrar por fonema"
+            >
+              <SelectValue placeholder="Fonema" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os fonemas</SelectItem>
+              {PHONEMES.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {phonemeLabel(p)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="flex gap-4 text-sm text-muted-foreground">
-        <span>{pagination.total} atividades</span>
-      </div>
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {pagination.total} {pagination.total === 1 ? 'atividade' : 'atividades'}
+        {filtersActive && ' com estes filtros'}
+      </p>
 
-      {/* Table */}
-      <div className="border border-border rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted">
+      {/* Table. Phones: scrolls sideways; row actions sit in one menu. */}
+      <div
+        className={cn(
+          'overflow-x-auto rounded-2xl border border-neutral-200 bg-white transition-opacity dark:border-neutral-800 dark:bg-neutral-900',
+          loading && 'opacity-60'
+        )}
+        aria-busy={loading}
+      >
+        <table className="w-full min-w-[600px] text-sm">
+          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-600 dark:border-neutral-800 dark:bg-neutral-800/50 dark:text-neutral-400">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">
-                Nome
+              <th scope="col" className="px-4 py-3 text-left font-semibold">
+                Atividade
               </th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">
-                Fonema
-              </th>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">
+              <th scope="col" className="px-4 py-3 text-left font-semibold">
                 Status
               </th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">
-                Acoes
+              <th scope="col" className="px-4 py-3 text-left font-semibold">
+                Criada em
+              </th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">
+                <span className="sr-only">Ações</span>
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-            {filtered.map((activity) => (
-              <tr key={activity.id} className="hover:bg-muted">
-                <td className="px-4 py-3">
-                  <span className="font-medium text-foreground">
-                    {activity.name}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <Badge variant="outline" className="text-xs">
-                    {subjectLabel(activity.phoneme, activity.type)}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <Badge
-                    variant="outline"
-                    className={`text-xs ${
-                      activity.status === 'PUBLISHED'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900'
-                        : activity.status === 'PENDING_REVIEW'
-                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900'
-                          : activity.status === 'REJECTED'
-                            ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900'
-                            : activity.status === 'ARCHIVED'
-                              ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-300 dark:border-neutral-700'
-                              : 'bg-neutral-50 dark:bg-neutral-800/50 text-muted-foreground border-neutral-200 dark:border-neutral-800'
-                    }`}
-                  >
-                    {activity.status === 'PUBLISHED' && 'Publicado'}
-                    {activity.status === 'PENDING_REVIEW' && 'Pendente'}
-                    {activity.status === 'REJECTED' && 'Rejeitado'}
-                    {activity.status === 'DRAFT' && 'Rascunho'}
-                    {activity.status === 'ARCHIVED' && 'Arquivado'}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 w-8 p-0"
-                      onClick={() => setPreviewActivity(activity)}
-                      title="Preview"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    {activity.status === 'PENDING_REVIEW' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 border-emerald-200 dark:border-emerald-900 px-2 text-xs text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                        onClick={() => approve(activity.id)}
-                        disabled={toggling === activity.id}
-                        title="Aprovar e publicar"
-                      >
-                        <Check className="mr-1 h-4 w-4" aria-hidden />
-                        Aprovar
-                      </Button>
-                    )}
-                    {(activity.status === 'PUBLISHED' ||
-                      activity.status === 'DRAFT') && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 w-8 p-0"
-                        onClick={() =>
-                          setVisibility(activity.id, !activity.isPublic)
-                        }
-                        disabled={toggling === activity.id}
-                        title={
-                          activity.isPublic
-                            ? 'Ocultar da biblioteca'
-                            : 'Publicar na biblioteca'
-                        }
-                        aria-label={
-                          activity.isPublic
-                            ? 'Ocultar da biblioteca'
-                            : 'Publicar na biblioteca'
-                        }
-                      >
-                        {activity.isPublic ? (
-                          <EyeOff className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        )}
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 px-2 text-xs"
-                      onClick={() => setEditing(activity)}
-                      title="Editar título e descrição"
-                    >
-                      <Pencil className="mr-1 h-4 w-4" aria-hidden />
-                      Editar
-                    </Button>
-                    {activity.status === 'PUBLISHED' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 px-2 text-xs"
-                        onClick={() =>
-                          setConfirm({ kind: 'archive', activity })
-                        }
-                        disabled={toggling === activity.id || !csrfToken}
-                        title="Tirar da biblioteca e guardar os arquivos"
-                      >
-                        <Archive className="mr-1 h-4 w-4" aria-hidden />
-                        Arquivar
-                      </Button>
-                    )}
-                    {activity.status === 'ARCHIVED' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 px-2 text-xs"
-                        onClick={() => changeActivity(activity, 'restore')}
-                        disabled={toggling === activity.id || !csrfToken}
-                        title="Voltar para a biblioteca"
-                      >
-                        <ArchiveRestore className="mr-1 h-4 w-4" aria-hidden />
-                        Restaurar
-                      </Button>
-                    )}
-                    {activity.canDelete && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 px-2 text-xs text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40"
-                        onClick={() => setConfirm({ kind: 'delete', activity })}
-                        disabled={toggling === activity.id || !csrfToken}
-                        title="Excluir de vez"
-                      >
-                        <Trash2 className="mr-1 h-4 w-4" aria-hidden />
-                        Excluir
-                      </Button>
-                    )}
-                  </div>
+            {activities.length === 0 && (
+              <tr>
+                <td
+                  colSpan={4}
+                  className="px-4 py-12 text-center text-sm text-muted-foreground"
+                >
+                  {filtersActive
+                    ? 'Nenhuma atividade com estes filtros.'
+                    : 'Nenhuma atividade ainda.'}
                 </td>
               </tr>
-            ))}
+            )}
+            {activities.map((activity) => {
+              const status = STATUS[activity.status] ?? STATUS.DRAFT;
+              const busy = toggling === activity.id;
+              return (
+                <tr
+                  key={activity.id}
+                  className="transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/40"
+                >
+                  <td className="max-w-[320px] px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewActivity(activity)}
+                      className="block max-w-full truncate text-left font-medium text-neutral-900 hover:underline dark:text-neutral-100"
+                    >
+                      {activity.name}
+                    </button>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {subjectLabel(activity.phoneme, activity.type)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'whitespace-nowrap text-xs',
+                        status.className
+                      )}
+                    >
+                      {status.label}
+                    </Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
+                    {dateFmt(activity.createdAt)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-1">
+                      {activity.status === 'PENDING_REVIEW' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-9 border-emerald-200 px-3 text-xs text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900 dark:border-emerald-900 dark:text-emerald-200 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100 sm:h-8"
+                          onClick={() => approve(activity.id)}
+                          disabled={busy}
+                        >
+                          <Check className="mr-1 h-4 w-4" aria-hidden />
+                          Aprovar
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-9 px-3 text-xs sm:h-8"
+                          onClick={() => setEditing(activity)}
+                          disabled={busy}
+                        >
+                          <Pencil className="mr-1 h-4 w-4" aria-hidden />
+                          Editar
+                        </Button>
+                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-9 w-9 p-0 sm:h-8 sm:w-8"
+                            aria-label={`Mais ações para ${activity.name}`}
+                            disabled={busy}
+                          >
+                            <MoreHorizontal className="h-4 w-4" aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuItem
+                            onSelect={() => setPreviewActivity(activity)}
+                          >
+                            <Eye className="mr-2 h-4 w-4" aria-hidden />
+                            Visualizar
+                          </DropdownMenuItem>
+                          {activity.status === 'PENDING_REVIEW' && (
+                            <DropdownMenuItem
+                              onSelect={() => setEditing(activity)}
+                            >
+                              <Pencil className="mr-2 h-4 w-4" aria-hidden />
+                              Editar
+                            </DropdownMenuItem>
+                          )}
+                          {(activity.status === 'PUBLISHED' ||
+                            activity.status === 'DRAFT') && (
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                setVisibility(activity.id, !activity.isPublic)
+                              }
+                            >
+                              {activity.isPublic ? (
+                                <EyeOff className="mr-2 h-4 w-4" aria-hidden />
+                              ) : (
+                                <Eye className="mr-2 h-4 w-4" aria-hidden />
+                              )}
+                              {activity.isPublic
+                                ? 'Ocultar da biblioteca'
+                                : 'Publicar na biblioteca'}
+                            </DropdownMenuItem>
+                          )}
+                          {activity.status === 'PUBLISHED' && (
+                            <DropdownMenuItem
+                              disabled={!csrfToken}
+                              onSelect={() =>
+                                setConfirm({ kind: 'archive', activity })
+                              }
+                            >
+                              <Archive className="mr-2 h-4 w-4" aria-hidden />
+                              Arquivar
+                            </DropdownMenuItem>
+                          )}
+                          {activity.status === 'ARCHIVED' && (
+                            <DropdownMenuItem
+                              disabled={!csrfToken}
+                              onSelect={() =>
+                                changeActivity(activity, 'restore')
+                              }
+                            >
+                              <ArchiveRestore
+                                className="mr-2 h-4 w-4"
+                                aria-hidden
+                              />
+                              Restaurar
+                            </DropdownMenuItem>
+                          )}
+                          {activity.canDelete && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                disabled={!csrfToken}
+                                className="text-red-700 focus:bg-red-50 focus:text-red-800 dark:text-red-300 dark:focus:bg-red-950/40"
+                                onSelect={() =>
+                                  setConfirm({ kind: 'delete', activity })
+                                }
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                                Excluir
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-4">
+        <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
-            Página {page} de {pagination.totalPages} ({pagination.total} total)
+            Página {page} de {pagination.totalPages}
           </span>
-          <div className="flex gap-1">
+          <div className="flex gap-2">
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
-              className="h-7 w-7 p-0"
-              disabled={page <= 1}
+              className="h-10 sm:h-8"
+              disabled={page <= 1 || loading}
               onClick={() => setPage(page - 1)}
             >
-              &lt;
+              <ChevronLeft className="mr-1 h-4 w-4" aria-hidden />
+              Anterior
             </Button>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
-              className="h-7 w-7 p-0"
-              disabled={page >= pagination.totalPages}
+              className="h-10 sm:h-8"
+              disabled={page >= pagination.totalPages || loading}
               onClick={() => setPage(page + 1)}
             >
-              &gt;
+              Próxima
+              <ChevronRight className="ml-1 h-4 w-4" aria-hidden />
             </Button>
           </div>
         </div>
@@ -507,7 +601,12 @@ export function ActivityManagerPanel() {
         open={!!previewActivity}
         onOpenChange={() => setPreviewActivity(null)}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent
+          className={cn(
+            'max-h-[85vh] max-w-2xl overflow-y-auto',
+            dialogFullScreenOnMobile
+          )}
+        >
           <DialogHeader>
             <DialogTitle>{previewActivity?.name}</DialogTitle>
           </DialogHeader>
@@ -518,25 +617,20 @@ export function ActivityManagerPanel() {
   );
 }
 
+/** Structured description some activities carry (JSON). */
+interface ExerciseJson {
+  objetivo?: string;
+  instrucoes?: string[];
+  materiais?: string[];
+}
+
 function ActivityPreview({ activity }: { activity: Activity }) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState(false);
-
-  useEffect(() => {
-    if (activity.files?.[0]) {
-      setLoadingPreview(true);
-      fetch(`/api/admin/activities/${activity.id}/preview`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.url) setPreviewUrl(data.url);
-        })
-        .finally(() => setLoadingPreview(false));
-    }
-  }, [activity]);
-
-  let parsed: any = null;
+  let parsed: ExerciseJson | null = null;
   try {
-    parsed = JSON.parse(activity.description);
+    const value: unknown = JSON.parse(activity.description);
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      parsed = value as ExerciseJson;
+    }
   } catch {
     /* non-JSON description */
   }
@@ -548,23 +642,13 @@ function ActivityPreview({ activity }: { activity: Activity }) {
         <Badge variant="outline">
           {subjectLabel(activity.phoneme, activity.type)}
         </Badge>
-        <Badge variant="outline">{activity.type}</Badge>
       </div>
 
-      {/* File preview */}
-      {loadingPreview && (
-        <p className="text-sm text-muted-foreground">Carregando preview...</p>
-      )}
-      {previewUrl && activity.files?.[0]?.fileType?.startsWith('image/') && (
-        <img
-          src={previewUrl}
-          alt={activity.name}
-          className="w-full rounded-lg border"
-        />
-      )}
-      {previewUrl && activity.files?.[0]?.fileType === 'application/pdf' && (
-        <iframe src={previewUrl} className="w-full h-96 rounded-lg border" />
-      )}
+      {/* Every page, not only the first */}
+      <ActivityPagesViewer
+        activityId={activity.id}
+        activityName={activity.name}
+      />
 
       {/* Exercise content */}
       {parsed && (
@@ -580,10 +664,10 @@ function ActivityPreview({ activity }: { activity: Activity }) {
           {parsed.instrucoes && (
             <div>
               <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                Instrucoes:
+                Instruções:
               </span>
               <ol className="list-decimal list-inside mt-1 text-muted-foreground">
-                {parsed.instrucoes.map((s: string, i: number) => (
+                {parsed.instrucoes.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
               </ol>

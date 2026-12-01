@@ -16,8 +16,8 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 // Admin page editor for an existing activity.
-//   GET  -> the activity's pages in order (image pages carry a short-lived
-//           URL for the thumbnail).
+//   GET  -> the activity's pages in order, each with a short-lived URL
+//           (images also as thumbnailUrl).
 //   POST -> add one page (multipart: file, removing[]). One page per request
 //           keeps the body under Vercel's ~4.5 MB cap. Removals are applied
 //           afterwards by ./apply, so pages being removed in the same edit
@@ -52,18 +52,22 @@ export async function GET(
     if (!activity) return fail('Atividade não encontrada.', 404);
 
     const pages = await Promise.all(
-      activity.files.map(async (f) => ({
-        id: f.id,
-        name: f.name,
-        fileType: f.fileType,
-        thumbnailUrl: f.fileType.startsWith('image/')
-          ? await getSignedUrl(
-              s3,
-              new GetObjectCommand({ Bucket: BUCKET, Key: f.s3Key }),
-              { expiresIn: 300 }
-            )
-          : null,
-      }))
+      activity.files.map(async (f) => {
+        // Same signed URL for viewing any page (image or PDF); images also
+        // use it as their thumbnail.
+        const url = await getSignedUrl(
+          s3,
+          new GetObjectCommand({ Bucket: BUCKET, Key: f.s3Key }),
+          { expiresIn: 300 }
+        );
+        return {
+          id: f.id,
+          name: f.name,
+          fileType: f.fileType,
+          url,
+          thumbnailUrl: f.fileType.startsWith('image/') ? url : null,
+        };
+      })
     );
 
     return ok({ status: activity.status, pages });

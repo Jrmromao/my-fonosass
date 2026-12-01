@@ -27,7 +27,7 @@ export default function CompleteSignUp() {
         const result = await completeMissingUsername(signUp);
         if (result.status === 'complete' && result.createdSessionId) {
           await setActive({ session: result.createdSessionId });
-          router.replace('/dashboard');
+          router.replace('/painel');
           return;
         }
         console.error('Sign-up incomplete, missing:', result.missingFields);
@@ -54,7 +54,7 @@ export default function CompleteSignUp() {
               .
             </p>
             <Link
-              href="/sign-up"
+              href="/cadastro"
               className="mt-4 inline-block text-sm font-semibold underline underline-offset-4"
             >
               Voltar ao cadastro

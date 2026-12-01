@@ -171,7 +171,7 @@ export class EmailService {
           &bull; Imprima e use direto na sessão
         `)}
         <p>Para baixar a biblioteca inteira, assine o plano Profissional. Você cancela quando quiser, e todo mês entram atividades novas no plano, sem custo extra.</p>
-        ${button(`${APP_URL}/dashboard/biblioteca`, 'Ver atividades')}
+        ${button(`${APP_URL}/painel/biblioteca`, 'Ver atividades')}
         <p>Dúvidas ou sugestões? Responda a este e-mail.</p>
         ${SIGNATURE}
       `),
@@ -198,8 +198,8 @@ export class EmailService {
           Próxima renovação: ${formatDateBR(plan.renewsAt)}
         `)}
         <p>Todo mês entram atividades novas no seu plano, sem custo extra.</p>
-        ${button(`${APP_URL}/dashboard/biblioteca`, 'Abrir a biblioteca')}
-        <p style="color: #64748b; font-size: 12px;">Você pode ver os recibos, trocar o cartão ou cancelar quando quiser em <a href="${APP_URL}/dashboard/profile?tab=assinatura" style="color: #64748b;">Minha assinatura</a>.</p>
+        ${button(`${APP_URL}/painel/biblioteca`, 'Abrir a biblioteca')}
+        <p style="color: #64748b; font-size: 12px;">Você pode ver os recibos, trocar o cartão ou cancelar quando quiser em <a href="${APP_URL}/painel/perfil?tab=assinatura" style="color: #64748b;">Minha assinatura</a>.</p>
         <p>Qualquer dúvida, é só responder a este e-mail.</p>
         ${SIGNATURE}
       `),
@@ -227,7 +227,7 @@ export class EmailService {
         ${status}
         <p>Sua conta continua ativa. ${accessUntil ? 'Depois dessa data, você' : 'Você'} ainda pode baixar grátis as ${FREE_SAMPLE_COUNT} atividades do fonema ${phonemeLabel(FREE_DEFAULT_PHONEME)}.</p>
         <p>Se quiser voltar, é só assinar de novo. Tudo continua no mesmo lugar.</p>
-        ${button(`${APP_URL}/dashboard/profile?tab=assinatura`, 'Ver minha assinatura')}
+        ${button(`${APP_URL}/painel/perfil?tab=assinatura`, 'Ver minha assinatura')}
         <p>Se puder, me conte por que cancelou respondendo a este e-mail. Isso me ajuda muito a melhorar o Almanaque.</p>
         ${SIGNATURE}
       `),

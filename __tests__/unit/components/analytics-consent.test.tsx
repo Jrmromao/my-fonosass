@@ -69,7 +69,7 @@ describe('analytics consent', () => {
     ).toBe(true);
   });
 
-  it('renders no inline script (blocked by the nonce CSP on /dashboard)', () => {
+  it('renders no inline script (blocked by the nonce CSP on /painel)', () => {
     writeConsent('granted');
     render(<GoogleAnalytics GA_MEASUREMENT_ID="G-INLINE" />);
     const scripts = screen.getAllByTestId('ga-script');

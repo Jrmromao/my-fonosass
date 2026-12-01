@@ -32,25 +32,25 @@ export function Sidebar({ className }: SidebarProps) {
   const userRole = useUserRole();
 
   const sidebarItems = [
-    { title: 'Painel', icon: BarChart2, href: '/dashboard' },
-    { title: 'Biblioteca', icon: BookOpen, href: '/dashboard/biblioteca' },
+    { title: 'Painel', icon: BarChart2, href: '/painel' },
+    { title: 'Biblioteca', icon: BookOpen, href: '/painel/biblioteca' },
     // Admin only
     ...(userRole.role === 'ADMIN'
       ? [
           {
-            title: 'Recursos',
+            title: 'Administração',
             icon: FolderCog,
-            href: '/dashboard/resources',
+            href: '/painel/administracao',
           },
           {
             title: 'Correções LGPD',
             icon: ShieldCheck,
-            href: '/dashboard/correcoes',
+            href: '/painel/correcoes',
           },
           {
             title: 'Auditoria',
             icon: ClipboardList,
-            href: '/dashboard/auditoria',
+            href: '/painel/auditoria',
           },
         ]
       : []),
@@ -85,7 +85,7 @@ export function Sidebar({ className }: SidebarProps) {
       <aside
         className={cn(
           // "Lúdico refinado": a white rounded card floating on the lavender.
-          'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-100 dark:bg-background transition-all duration-200',
+          'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-50 dark:bg-background transition-all duration-200',
           isCollapsed ? 'w-20' : 'w-64',
           'hidden md:block',
           className
@@ -104,10 +104,10 @@ export function Sidebar({ className }: SidebarProps) {
             )}
           >
             {!isHydrated || isCollapsed ? (
-              <Logo size="icon" href="/dashboard" priority />
+              <Logo size="icon" href="/painel" priority />
             ) : (
               <div className="flex flex-1 justify-center pl-9">
-                <Logo size="lg" href="/dashboard" priority />
+                <Logo size="lg" href="/painel" priority />
               </div>
             )}
 
@@ -142,8 +142,8 @@ export function Sidebar({ className }: SidebarProps) {
                 const isActive =
                   pathname === item.href ||
                   (pathname.startsWith(item.href + '/') &&
-                    item.href !== '/dashboard') ||
-                  (item.href === '/dashboard' && pathname === '/dashboard');
+                    item.href !== '/painel') ||
+                  (item.href === '/painel' && pathname === '/painel');
                 return (
                   <li key={item.href}>
                     <Link

@@ -161,7 +161,7 @@ export default function CustomSignUpForm() {
     cancelLinkFlow.current = cancelEmailLinkFlow;
     try {
       const verified = await startEmailLinkFlow({
-        redirectUrl: `${window.location.origin}/sign-up/verificar`,
+        redirectUrl: `${window.location.origin}/cadastro/verificar`,
       });
       const result = await completeMissingUsername(verified);
       if (result.status === 'complete' && result.createdSessionId) {

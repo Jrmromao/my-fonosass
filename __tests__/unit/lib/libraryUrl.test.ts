@@ -19,7 +19,7 @@ describe('library URL (pt-BR)', () => {
         page: 2,
       })
     ).toBe(
-      '/dashboard/biblioteca?categoria=fonema&fonema=r-forte&busca=sapo&pagina=2'
+      '/painel/biblioteca?categoria=fonema&fonema=r-forte&busca=sapo&pagina=2'
     );
   });
 

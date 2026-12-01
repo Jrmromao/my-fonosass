@@ -19,7 +19,7 @@ export default function AuthAwareLink({
   const { isSignedIn } = useAuth();
   const href = isSignedIn
     ? to
-    : `/sign-up?redirect_url=${encodeURIComponent(to)}`;
+    : `/cadastro?redirect_url=${encodeURIComponent(to)}`;
   return (
     <Link href={href} className={className}>
       {children}

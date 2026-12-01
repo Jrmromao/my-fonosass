@@ -61,7 +61,7 @@ export default function Header() {
 
         <div className="flex items-center gap-4">
           <SignedOut>
-            <SignInButton mode="modal" forceRedirectUrl="/dashboard">
+            <SignInButton mode="modal" forceRedirectUrl="/painel">
               <Button className="bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">
                 Começar Agora
               </Button>
@@ -78,7 +78,7 @@ export default function Header() {
                         'size-10 rounded-full hover:ring-2 hover:ring-indigo-600 transition-all',
                     },
                   }}
-                  signInUrl="/sign-in"
+                  signInUrl="/entrar"
                 />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -163,7 +163,7 @@ export default function Header() {
 //           <div className="flex items-center gap-4">
 //             <SignedOut>
 //               <Button
-//                   className="bg-white text-purple-600 hover:bg-purple-50 border border-purple-200"
+//                   className="bg-white text-purple-600 hover:bg-purple-50 hover:text-purple-700 border border-purple-200"
 //                   variant="outline"
 //               >
 //                 Login
@@ -171,7 +171,7 @@ export default function Header() {
 //               <Button
 //                   className="bg-purple-600 text-white hover:bg-purple-700 shadow-lg hover:shadow-purple-200 transition-all duration-300"
 //                   onClick={() => {
-//                       router.push("/sign-up")
+//                       router.push("/cadastro")
 //                   }}
 //               >
 //                 Comece Agora

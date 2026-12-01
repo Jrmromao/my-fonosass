@@ -8,16 +8,14 @@ import {
   toneForPhoneme,
 } from '@/components/library/tones';
 import { phonemeLabel } from '@/lib/activityLabels';
-import { AdminPanel } from '@/components/settings/AdminPanel';
 import { PrivacyPanel } from '@/components/settings/PrivacyPanel';
-import { useUserRole } from '@/hooks/useUserRole';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useUser } from '@clerk/nextjs';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 
 interface ProfileStats {
   data?: { downloads?: number; subscribed?: boolean; isAdmin?: boolean };
@@ -65,20 +63,6 @@ const GROUPS: { title: string; sections: Section[] }[] = [
   },
 ];
 
-// Admin only (menu role, which "Ver como" downgrades; the APIs check the
-// real role on the server).
-const ADMIN_GROUP = {
-  title: 'Administração',
-  sections: [
-    {
-      value: 'administracao',
-      label: 'Administração',
-      title: 'Administração',
-      description: 'Ferramentas de teste e atividades grátis do mês.',
-    },
-  ],
-};
-
 export default function ProfilePage() {
   return (
     <Suspense fallback={<Skeleton className="m-8 h-48" />}>
@@ -91,15 +75,21 @@ function ProfileSettings() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requested = searchParams.get('tab');
-  const { role } = useUserRole();
-  const isAdmin = role === 'ADMIN';
-  const groups = isAdmin ? [...GROUPS, ADMIN_GROUP] : GROUPS;
+  const groups = GROUPS;
+
+  // The admin section moved to Administração > Ferramentas; old links
+  // (bookmarks, emails) land there.
+  useEffect(() => {
+    if (requested === 'administracao') {
+      router.replace('/painel/administracao?tab=ferramentas');
+    }
+  }, [requested, router]);
   const visible = groups.flatMap((g) => g.sections);
   const current = visible.find((s) => s.value === requested) ?? visible[0];
 
   const setSection = (value: string) => {
     const qs = value === 'conta' ? '' : `?tab=${value}`;
-    router.replace(`/dashboard/profile${qs}`, { scroll: false });
+    router.replace(`/painel/perfil${qs}`, { scroll: false });
   };
 
   return (
@@ -166,7 +156,6 @@ function ProfileSettings() {
           )}
           {current.value === 'assinatura' && <SubscriptionPanel />}
           {current.value === 'privacidade' && <PrivacyPanel />}
-          {current.value === 'administracao' && isAdmin && <AdminPanel />}
         </section>
       </div>
     </div>

@@ -6,10 +6,10 @@ const nextConfig = {
   },
 
   // Files read with fs at runtime are not traced into the serverless bundle
-  // automatically. Activity uploads (server action on /dashboard pages) need
+  // automatically. Activity uploads (server action on /painel pages) need
   // the watermark logo and the footer font.
   outputFileTracingIncludes: {
-    '/dashboard/**': [
+    '/painel/**': [
       './public/images/logo-trimmed.png',
       './assets/fonts/Inter-Medium.ttf',
     ],
@@ -72,12 +72,44 @@ const nextConfig = {
   // Compression
   compress: true,
 
-  // Old URLs
+  // Old URLs. The signed-in area moved from /dashboard (English) to
+  // /painel; query strings are kept (Stripe returns, emails already sent).
+  // Specific renames first, then the catch-all.
   async redirects() {
     return [
       {
         source: '/dashboard/games',
-        destination: '/dashboard/biblioteca',
+        destination: '/painel/biblioteca',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/onboarding',
+        destination: '/painel/boas-vindas',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/subscribe',
+        destination: '/painel/assinar',
+        permanent: true,
+      },
+      { source: '/dashboard', destination: '/painel', permanent: true },
+      // Auth pages in Portuguese. :path* keeps sub-pages, and the query
+      // (Clerk's email-link token on /sign-up/verificar) is kept too.
+      { source: '/sign-in', destination: '/entrar', permanent: true },
+      {
+        source: '/sign-in/:path*',
+        destination: '/entrar/:path*',
+        permanent: true,
+      },
+      { source: '/sign-up', destination: '/cadastro', permanent: true },
+      {
+        source: '/sign-up/:path*',
+        destination: '/cadastro/:path*',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/:path*',
+        destination: '/painel/:path*',
         permanent: true,
       },
     ];

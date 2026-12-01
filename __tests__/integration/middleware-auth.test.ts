@@ -3,9 +3,9 @@
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-// Regression: /dashboard/exercises/review/[id] used to be public, guarded
+// Regression: /painel/exercises/review/[id] used to be public, guarded
 // only by an approvalToken in the query string (Telegram review links).
-// That flow was removed; every /dashboard route must require sign-in.
+// That flow was removed; every /painel route must require sign-in.
 // Runs the real middleware with Clerk's wrapper stubbed.
 
 type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
@@ -63,16 +63,20 @@ beforeEach(() => {
 
 describe('middleware sign-in protection', () => {
   it('should require sign-in for the former token review page, even with a token', async () => {
-    await visit('/dashboard/exercises/review/act-1?token=leaked-token');
+    await visit('/painel/exercises/review/act-1?token=leaked-token');
 
     expect(mockProtect).toHaveBeenCalledTimes(1);
   });
 
   it.each([
+    '/painel',
+    '/painel/biblioteca',
+    '/painel/administracao',
+    '/painel/resources',
+    '/painel/ai',
+    // Old English path: redirected by next.config.js, still protected.
     '/dashboard',
-    '/dashboard/biblioteca',
-    '/dashboard/resources',
-    '/dashboard/ai',
+    '/dashboard/perfil',
   ])('should require sign-in for %s', async (path) => {
     await visit(path);
 

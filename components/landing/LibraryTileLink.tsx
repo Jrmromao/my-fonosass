@@ -21,7 +21,7 @@ export default function LibraryTileLink({
   const topicPath = `${LIBRARY_PATH}/${slug}`;
   const href = isSignedIn
     ? topicPath
-    : `/sign-up?redirect_url=${encodeURIComponent(topicPath)}`;
+    : `/cadastro?redirect_url=${encodeURIComponent(topicPath)}`;
   return (
     <Link href={href} className={className}>
       {children}

@@ -76,7 +76,7 @@ export default function HomeLanding({
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <AuthAwareLink
-                  to={freeAvailable ? LIBRARY_PATH : '/dashboard'}
+                  to={freeAvailable ? LIBRARY_PATH : '/painel'}
                   className="inline-flex items-center gap-2 rounded-md bg-coral-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
                 >
                   {freeAvailable ? 'Começar grátis' : 'Criar conta'}

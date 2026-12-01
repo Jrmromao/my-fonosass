@@ -45,7 +45,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (user && !user.unsafeMetadata?.onboarded) {
-      router.replace('/dashboard/onboarding');
+      router.replace('/painel/boas-vindas');
     }
   }, [user, router]);
 
@@ -149,7 +149,7 @@ export default function Dashboard() {
               </p>
             </div>
             <Link
-              href="/dashboard/resources"
+              href="/painel/administracao?tab=revisao"
               className="inline-flex items-center gap-1 text-sm font-semibold text-coral-800 dark:text-coral-300 hover:underline"
             >
               Revisar
@@ -222,12 +222,12 @@ export default function Dashboard() {
                 <QuickLink href={libraryHref()} label="Atividades grátis" />
               )}
               <QuickLink
-                href="/dashboard/profile?tab=assinatura"
+                href="/painel/perfil?tab=assinatura"
                 label="Assinatura"
               />
-              <QuickLink href="/dashboard/profile" label="Perfil" />
+              <QuickLink href="/painel/perfil" label="Perfil" />
               {isAdmin && (
-                <QuickLink href="/dashboard/resources" label="Recursos" />
+                <QuickLink href="/painel/administracao" label="Administração" />
               )}
             </div>
           </section>

@@ -57,10 +57,10 @@ describe('Subscription API Endpoints', () => {
           },
         },
         success_url: expect.stringContaining(
-          '/dashboard/profile?tab=assinatura&checkout=success'
+          '/painel/perfil?tab=assinatura&checkout=success'
         ),
         cancel_url: expect.stringContaining(
-          '/dashboard/profile?tab=assinatura&checkout=canceled'
+          '/painel/perfil?tab=assinatura&checkout=canceled'
         ),
         metadata: {
           clerkUserId: 'clerk-user-1',

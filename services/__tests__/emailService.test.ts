@@ -95,7 +95,7 @@ describe('EmailService', () => {
 
       expect(mockSend).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining('/dashboard/biblioteca'),
+          html: expect.stringContaining('/painel/biblioteca'),
         })
       );
     });

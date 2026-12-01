@@ -9,12 +9,12 @@ export default async function SubscriptionRedirect({
 }) {
   const { checkout, interval } = await searchParams;
   if (!checkout && (interval === 'monthly' || interval === 'yearly')) {
-    redirect(`/dashboard/subscribe?interval=${interval}`);
+    redirect(`/painel/assinar?interval=${interval}`);
   }
   const qs = new URLSearchParams({ tab: 'assinatura' });
   if (checkout) qs.set('checkout', checkout);
   if (interval === 'monthly' || interval === 'yearly') {
     qs.set('interval', interval);
   }
-  redirect(`/dashboard/profile?${qs.toString()}`);
+  redirect(`/painel/perfil?${qs.toString()}`);
 }

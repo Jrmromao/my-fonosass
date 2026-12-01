@@ -67,7 +67,7 @@ export default function StructuredData({
           target: {
             '@type': 'EntryPoint',
             urlTemplate:
-              'https://www.almanaquedafala.com.br/dashboard?q={search_term_string}',
+              'https://www.almanaquedafala.com.br/painel?q={search_term_string}',
           },
           'query-input': 'required name=search_term_string',
         },

@@ -18,8 +18,8 @@ export default function SSOCallback() {
       </div>
       <AuthenticateWithRedirectCallback
         continueSignUpUrl="/sso-callback/concluir"
-        signInFallbackRedirectUrl="/dashboard"
-        signUpFallbackRedirectUrl="/dashboard"
+        signInFallbackRedirectUrl="/painel"
+        signUpFallbackRedirectUrl="/painel"
       />
     </div>
   );

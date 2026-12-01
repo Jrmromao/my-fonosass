@@ -103,8 +103,8 @@ export async function POST(req: Request) {
           },
         },
       },
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/profile?tab=assinatura&checkout=success`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/profile?tab=assinatura&checkout=canceled`,
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura&checkout=success`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura&checkout=canceled`,
       metadata: {
         clerkUserId: userId, // Clerk user ID
         userId: user.id, // Your database user ID

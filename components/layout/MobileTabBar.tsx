@@ -36,19 +36,19 @@ interface NavItem {
 
 // One tap away. Everything else lives in "Mais", so nothing is listed twice.
 const tabs: NavItem[] = [
-  { title: 'Painel', href: '/dashboard', icon: BarChart2 },
-  { title: 'Biblioteca', href: '/dashboard/biblioteca', icon: BookOpen },
-  { title: 'Perfil', href: '/dashboard/profile', icon: UserRound },
+  { title: 'Painel', href: '/painel', icon: BarChart2 },
+  { title: 'Biblioteca', href: '/painel/biblioteca', icon: BookOpen },
+  { title: 'Perfil', href: '/painel/perfil', icon: UserRound },
 ];
 
 const adminItems: NavItem[] = [
-  { title: 'Recursos', href: '/dashboard/resources', icon: FolderCog },
-  { title: 'Correções LGPD', href: '/dashboard/correcoes', icon: ShieldCheck },
-  { title: 'Auditoria', href: '/dashboard/auditoria', icon: ClipboardList },
+  { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
+  { title: 'Correções LGPD', href: '/painel/correcoes', icon: ShieldCheck },
+  { title: 'Auditoria', href: '/painel/auditoria', icon: ClipboardList },
 ];
 
 function isActive(pathname: string, href: string) {
-  if (href === '/dashboard') return pathname === '/dashboard';
+  if (href === '/painel') return pathname === '/painel';
   return pathname === href || pathname.startsWith(href + '/');
 }
 
@@ -95,7 +95,7 @@ export function MobileTabBar() {
   const handleLogout = async () => {
     await signOut();
     setConfirmingLogout(false);
-    router.push('/sign-in');
+    router.push('/entrar');
     router.refresh();
   };
 
@@ -188,7 +188,7 @@ export function MobileTabBar() {
           {isAdmin && (
             <>
               <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-                Administração
+                Só para administradores
               </p>
               <ul className="space-y-1 pb-2">
                 {adminItems.map((item) => {

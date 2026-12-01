@@ -41,7 +41,7 @@ export default function VerifyEmailLink() {
       try {
         await handleEmailLinkVerification(
           {
-            redirectUrlComplete: '/dashboard',
+            redirectUrlComplete: '/painel',
             onVerifiedOnOtherDevice: () => setState('verified'),
           },
           // Stay on this page; we finish below so the username is filled in.
@@ -68,7 +68,7 @@ export default function VerifyEmailLink() {
         const result = await completeMissingUsername(signUp);
         if (result.status === 'complete' && result.createdSessionId) {
           await setActive({ session: result.createdSessionId });
-          router.replace('/dashboard');
+          router.replace('/painel');
           return;
         }
       } catch (err) {
@@ -106,7 +106,7 @@ export default function VerifyEmailLink() {
               peça um novo link na página de cadastro.
             </p>
             <Link
-              href="/sign-up"
+              href="/cadastro"
               className="mt-4 inline-block text-sm font-semibold underline underline-offset-4"
             >
               Voltar ao cadastro
@@ -124,7 +124,7 @@ export default function VerifyEmailLink() {
               Peça um novo link na página de cadastro.
             </p>
             <Link
-              href="/sign-up"
+              href="/cadastro"
               className="mt-4 inline-block text-sm font-semibold underline underline-offset-4"
             >
               Voltar ao cadastro

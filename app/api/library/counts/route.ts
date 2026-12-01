@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
 // Published activities per phoneme and per type, for the library index
-// (/dashboard/biblioteca). Same for every user, so it is cheap to cache.
+// (/painel/biblioteca). Same for every user, so it is cheap to cache.
 
 const PUBLISHED = { isPublic: true, status: 'PUBLISHED' } as const;
 

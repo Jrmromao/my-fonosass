@@ -43,7 +43,7 @@ export async function POST() {
 
     const session = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/profile?tab=assinatura`,
+      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura`,
     });
 
     return NextResponse.json({ url: session.url });

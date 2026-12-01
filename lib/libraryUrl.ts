@@ -1,4 +1,4 @@
-// Library URL in pt-BR: /dashboard/biblioteca?categoria=fonema&fonema=r-forte
+// Library URL in pt-BR: /painel/biblioteca?categoria=fonema&fonema=r-forte
 // &busca=sapo&pagina=2
 //
 // The URL uses Portuguese keys and slugs; the app and the API keep the
@@ -13,7 +13,7 @@ export interface LibraryFilters {
   page: number;
 }
 
-export const LIBRARY_PATH = '/dashboard/biblioteca';
+export const LIBRARY_PATH = '/painel/biblioteca';
 
 const KEYS = {
   search: 'busca',

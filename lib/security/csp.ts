@@ -2,7 +2,7 @@
  * Content-Security-Policy, set in middleware.ts. Edge-runtime safe (Web
  * Crypto only). Two modes, chosen per route:
  *
- *  - NONCE (signed-in areas: /dashboard, /data-rights, /consent-dashboard):
+ *  - NONCE (signed-in areas: /painel, /data-rights, /consent-dashboard):
  *    a fresh nonce per request plus the host allowlist, with NO
  *    'unsafe-inline'. Inline scripts run only with the nonce (Next.js adds it
  *    to its own); injected inline script and inline event handlers are

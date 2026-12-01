@@ -39,7 +39,7 @@ test.describe('Email Notifications Integration Tests', () => {
       }
     });
 
-    await page.goto('http://localhost:3000/dashboard/biblioteca');
+    await page.goto('http://localhost:3000/painel/biblioteca');
 
     // Open exercise modal
     const actionButton = page.locator('button:has-text("⋯")').first();
@@ -73,7 +73,7 @@ test.describe('Email Notifications Integration Tests', () => {
       }
     });
 
-    await page.goto('http://localhost:3000/dashboard/biblioteca');
+    await page.goto('http://localhost:3000/painel/biblioteca');
 
     // Open exercise modal
     const actionButton = page.locator('button:has-text("⋯")').first();
@@ -153,7 +153,7 @@ test.describe('Email Notifications Integration Tests', () => {
       });
     });
 
-    await page.goto('http://localhost:3000/dashboard/profile');
+    await page.goto('http://localhost:3000/painel/perfil');
 
     // Should show user stats
     await expect(page.locator('text=Total Downloads')).toBeVisible();
@@ -208,7 +208,7 @@ test.describe('Email Notifications Integration Tests', () => {
       });
     });
 
-    await page.goto('http://localhost:3000/dashboard/profile');
+    await page.goto('http://localhost:3000/painel/perfil');
 
     // Should show Pro badge
     await expect(page.locator('text=PRO')).toBeVisible();
@@ -241,7 +241,7 @@ test.describe('Email Notifications Integration Tests', () => {
       }
     });
 
-    await page.goto('http://localhost:3000/dashboard/biblioteca');
+    await page.goto('http://localhost:3000/painel/biblioteca');
 
     // Download should still work even if email fails
     const actionButton = page.locator('button:has-text("⋯")').first();

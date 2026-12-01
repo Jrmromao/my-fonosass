@@ -41,7 +41,7 @@ describe('POST /api/user/report-issue', () => {
       req({
         category: 'PROBLEMA',
         message: 'O download não começou.',
-        pagePath: '/dashboard/biblioteca',
+        pagePath: '/painel/biblioteca',
       })
     );
     expect(res.status).toBe(201);
@@ -49,7 +49,7 @@ describe('POST /api/user/report-issue', () => {
       expect.objectContaining({
         userEmail: 'ana@example.com',
         categoryLabel: 'Algo não está funcionando',
-        pagePath: '/dashboard/biblioteca',
+        pagePath: '/painel/biblioteca',
       })
     );
   });

@@ -232,7 +232,7 @@ Test complete user flows with Playwright:
 import { test, expect } from '@playwright/test';
 
 test('should complete authentication flow', async ({ page }) => {
-  await page.goto('http://localhost:3000/sign-in');
+  await page.goto('http://localhost:3000/entrar');
   await page.fill('input[type="email"]', 'test@example.com');
   await page.fill('input[type="password"]', 'password123');
   await page.click('button[type="submit"]');

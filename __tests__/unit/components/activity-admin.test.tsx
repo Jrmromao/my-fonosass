@@ -24,6 +24,33 @@ jest.mock('@/components/ui/select', () => ({
   SelectContent: () => null,
   SelectItem: () => null,
 }));
+// Radix DropdownMenu also needs pointer APIs: render the row menu inline,
+// items as buttons, so actions are found by role and name.
+jest.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuItem: ({
+    children,
+    onSelect,
+    disabled,
+  }: {
+    children: React.ReactNode;
+    onSelect?: () => void;
+    disabled?: boolean;
+  }) => (
+    <button type="button" disabled={disabled} onClick={() => onSelect?.()}>
+      {children}
+    </button>
+  ),
+  DropdownMenuSeparator: () => null,
+}));
 
 import { ActivityEditDialog } from '@/components/dashboard/ActivityEditDialog';
 import { ActivityManagerPanel } from '@/components/dashboard/ActivityManagerPanel';
@@ -201,7 +228,7 @@ describe('ActivityManagerPanel row actions', () => {
       archived.queryByRole('button', { name: /Restaurar/ })
     ).not.toBeNull();
     expect(archived.queryByRole('button', { name: /Arquivar/ })).toBeNull();
-    expect(archived.queryByText('Arquivado')).not.toBeNull();
+    expect(archived.queryByText('Arquivada')).not.toBeNull();
 
     const draft = await rowOf('DRAFT');
     expect(draft.queryByRole('button', { name: /Excluir/ })).not.toBeNull();

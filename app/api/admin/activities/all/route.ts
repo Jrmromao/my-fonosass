@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
 import { errorResponse, requireAdmin } from '@/lib/activities/approval';
+import { PHONEMES } from '@/lib/phonemes';
 import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -22,6 +23,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(50, parseInt(url.searchParams.get('limit') || '20'));
     const status = url.searchParams.get('status') || '';
     const search = url.searchParams.get('search') || '';
+    const phoneme = url.searchParams.get('phoneme') || '';
 
     const where: Prisma.ActivityWhereInput = {};
     if (status) {
@@ -32,6 +34,15 @@ export async function GET(request: NextRequest) {
         );
       }
       where.status = status as Prisma.EnumActivityStatusFilter['equals'];
+    }
+    if (phoneme) {
+      if (!PHONEMES.includes(phoneme)) {
+        return NextResponse.json(
+          { error: 'Fonema inválido.' },
+          { status: 400 }
+        );
+      }
+      where.phoneme = phoneme;
     }
     if (search) {
       where.OR = [

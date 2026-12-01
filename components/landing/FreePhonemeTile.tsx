@@ -42,7 +42,7 @@ export function FreeSamplesDialog({
   // returns the user there (redirect_url).
   const downloadHref = isSignedIn
     ? LIBRARY_PATH
-    : `/sign-up?redirect_url=${encodeURIComponent(LIBRARY_PATH)}`;
+    : `/cadastro?redirect_url=${encodeURIComponent(LIBRARY_PATH)}`;
   const word = countWord(activities.length);
 
   return (
@@ -174,7 +174,7 @@ export default function FreePhonemeTile({
   const libraryUrl = `${LIBRARY_PATH}/${phonemeSlug(phoneme)}`;
   const downloadHref = isSignedIn
     ? libraryUrl
-    : `/sign-up?redirect_url=${encodeURIComponent(libraryUrl)}`;
+    : `/cadastro?redirect_url=${encodeURIComponent(libraryUrl)}`;
   const countText = `${count} ${count === 1 ? 'atividade' : 'atividades'}`;
   // The badge says how many of THIS phoneme are free, so "10 atividades"
   // doesn't read as "all free".

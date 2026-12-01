@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Billing Flow E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
     // Mock authentication
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Mock user data
     await page.evaluate(() => {
@@ -37,7 +37,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Assert
     await expect(page.getByText('Plano Gratuito')).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Assert
     await expect(page.getByText('Plano Pro')).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
     await page.getByText('Fazer Upgrade').click();
 
     // Assert
@@ -150,7 +150,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
     await page.getByText('Gerenciar Assinatura').click();
 
     // Assert
@@ -178,7 +178,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Assert
     await expect(
@@ -219,7 +219,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard/biblioteca');
+    await page.goto('/painel/biblioteca');
     await page.getByText('Download').first().click();
 
     // Assert
@@ -248,7 +248,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Simulate webhook update
     await page.evaluate(() => {
@@ -283,7 +283,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
 
     // Assert
     await expect(page.getByText('Erro ao carregar assinatura')).toBeVisible();
@@ -329,7 +329,7 @@ test.describe('Billing Flow E2E Tests', () => {
     });
 
     // Act
-    await page.goto('/dashboard');
+    await page.goto('/painel');
     await expect(page.getByText('Plano Gratuito')).toBeVisible();
 
     await page.reload();

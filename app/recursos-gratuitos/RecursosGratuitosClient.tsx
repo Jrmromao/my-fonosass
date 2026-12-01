@@ -536,7 +536,7 @@ export default function RecursosGratuitosClient() {
               novas por fonema todo mês, criadas e revisadas por fonoaudióloga.
             </p>
             <AuthAwareLink
-              to="/dashboard/biblioteca"
+              to="/painel/biblioteca"
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-coral-500 text-white text-sm font-medium hover:bg-coral-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
             >
               Conhecer a biblioteca completa

@@ -289,7 +289,7 @@ export default function DataSubjectRightsDashboard() {
         <CardContent>
           <p className="mb-4 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-700">
             Para corrigir o <strong>nome</strong>, use{' '}
-            <Link href="/dashboard/profile" className="underline">
+            <Link href="/painel/perfil" className="underline">
               Meu perfil
             </Link>
             . Para o <strong>email</strong>, use "Gerenciar conta" no mesmo

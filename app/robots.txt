@@ -6,6 +6,7 @@ Sitemap: https://www.almanaquedafala.com.br/sitemap.xml
 Sitemap: https://www.almanaquedafala.com.br/sitemap-index.xml
 
 # Disallow admin and private areas
+Disallow: /painel/
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /admin/

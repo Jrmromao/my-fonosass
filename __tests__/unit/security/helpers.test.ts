@@ -97,7 +97,7 @@ describe('isCrossSiteMutation', () => {
       isCrossSiteMutation({
         ...base,
         method: 'POST',
-        pathname: '/dashboard',
+        pathname: '/painel',
         origin: 'https://evil.example',
       })
     ).toBe(false);

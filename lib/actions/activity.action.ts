@@ -236,7 +236,7 @@ export async function submitActivityForReview(activityId: string) {
     }
 
     revalidatePath('/activities');
-    revalidatePath('/dashboard/biblioteca');
+    revalidatePath('/painel/biblioteca');
     return { success: true };
   } catch (error) {
     console.error('Error submitting activity for review:', error);

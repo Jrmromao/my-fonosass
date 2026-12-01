@@ -37,7 +37,7 @@ export function ViewAsBanner() {
         body: JSON.stringify({ mode: null }),
       });
     } finally {
-      window.location.assign('/dashboard/profile?tab=administracao');
+      window.location.assign('/painel/administracao?tab=ferramentas');
     }
   };
 

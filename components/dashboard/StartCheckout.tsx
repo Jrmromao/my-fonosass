@@ -68,7 +68,7 @@ export default function StartCheckout() {
             {error}
           </p>
           <a
-            href="/dashboard/profile?tab=assinatura"
+            href="/painel/perfil?tab=assinatura"
             className="mt-4 text-sm font-semibold text-coral-800 dark:text-coral-300 underline underline-offset-4"
           >
             Ir para assinatura

@@ -28,7 +28,7 @@ const initializedIds = new Set<string>();
  * The gtag bootstrap, run from the app bundle instead of an inline <script>.
  * Signed-in pages use a nonce CSP with no 'unsafe-inline'; an inline script
  * injected on the client carries no nonce, so the browser blocked it there
- * (security.csp_violation, script-src-elem "inline" on /dashboard).
+ * (security.csp_violation, script-src-elem "inline" on /painel).
  */
 function initGtag(measurementId: string) {
   if (initializedIds.has(measurementId)) return;

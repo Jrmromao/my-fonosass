@@ -129,7 +129,7 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
   const handleLogout = async () => {
     await signOut();
     setConfirmingLogout(false);
-    router.push('/sign-in');
+    router.push('/entrar');
     router.refresh();
   };
 
@@ -137,7 +137,7 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
     {
       label: 'Meu Perfil',
       icon: <UserIcon className="size-4" />,
-      action: createAction('/dashboard/profile'),
+      action: createAction('/painel/perfil'),
     },
 
     {

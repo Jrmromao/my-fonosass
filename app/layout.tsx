@@ -117,7 +117,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider localization={ptBR}>
+    // Auth URLs set here (and in middleware.ts), so they don't depend on the
+    // NEXT_PUBLIC_CLERK_SIGN_*_URL env vars.
+    <ClerkProvider
+      localization={ptBR}
+      signInUrl="/entrar"
+      signUpUrl="/cadastro"
+      signInFallbackRedirectUrl="/painel"
+      signUpFallbackRedirectUrl="/painel"
+    >
       <html lang="pt-BR" suppressHydrationWarning>
         <head>
           {/* DNS prefetch for external domains */}

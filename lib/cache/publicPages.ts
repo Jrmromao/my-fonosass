@@ -11,6 +11,6 @@ import { revalidatePath } from 'next/cache';
  */
 export function refreshPublicCatalogPages(): void {
   revalidatePath('/');
-  revalidatePath('/sign-in/[[...sign-in]]', 'page');
-  revalidatePath('/sign-up/[[...sign-up]]', 'page');
+  revalidatePath('/entrar/[[...entrar]]', 'page');
+  revalidatePath('/cadastro/[[...cadastro]]', 'page');
 }

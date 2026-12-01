@@ -23,7 +23,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 // Library index: every phoneme and language topic, like the landing page.
-// A tile leads to /dashboard/biblioteca/[topic] with that topic's activities.
+// A tile leads to /painel/biblioteca/[topic] with that topic's activities.
 // The search box (?busca=) swaps the tiles for matching activities.
 
 export default function LibraryIndexPage() {
@@ -141,7 +141,7 @@ export default function LibraryIndexPage() {
           </p>
           <div className="flex shrink-0 items-center gap-3">
             <Link
-              href="/dashboard/resources?tab=review"
+              href="/painel/administracao?tab=revisao"
               className="font-semibold underline underline-offset-2"
             >
               Ir para Revisão

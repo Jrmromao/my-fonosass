@@ -10,7 +10,7 @@ type Interval = 'monthly' | 'yearly';
 /**
  * Landing pricing: one plan, choose monthly or yearly, then Assinar.
  * Yearly is the default. Signed-in → Stripe; visitors → sign-up then
- * /dashboard/subscribe?interval=… which starts checkout automatically.
+ * /painel/assinar?interval=… which starts checkout automatically.
  */
 export default function PricingSection() {
   const { isSignedIn } = useAuth();
@@ -46,8 +46,8 @@ export default function PricingSection() {
 
   const onAssinar = () => {
     if (!isSignedIn) {
-      const to = `/dashboard/subscribe?interval=${interval}`;
-      window.location.href = `/sign-up?redirect_url=${encodeURIComponent(to)}`;
+      const to = `/painel/assinar?interval=${interval}`;
+      window.location.href = `/cadastro?redirect_url=${encodeURIComponent(to)}`;
       return;
     }
     void startCheckout();

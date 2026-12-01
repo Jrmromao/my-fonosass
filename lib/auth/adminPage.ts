@@ -9,7 +9,7 @@ import { notFound, redirect } from 'next/navigation';
  */
 export async function requireAdminPage(): Promise<void> {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
+  if (!userId) redirect('/entrar');
 
   const user = await prisma.user.findUnique({
     where: { clerkUserId: userId },

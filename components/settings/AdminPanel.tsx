@@ -104,7 +104,7 @@ function ViewAsCard() {
       });
       if (!res.ok) throw new Error('failed');
       // Reload so every page and query uses the new access.
-      window.location.assign('/dashboard/biblioteca');
+      window.location.assign('/painel/biblioteca');
     } catch {
       setError('Não foi possível mudar o modo. Tente novamente.');
       setSaving(false);

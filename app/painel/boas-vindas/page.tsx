@@ -36,7 +36,7 @@ export default function OnboardingPage() {
         preferences: { phonemes: selectedPhonemes },
       },
     });
-    router.push('/dashboard');
+    router.push('/painel');
   };
 
   return (

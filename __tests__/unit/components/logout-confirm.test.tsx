@@ -115,7 +115,7 @@ describe('logout confirmation', () => {
 
     await act(async () => finishSignOut());
 
-    expect(mockPush).toHaveBeenCalledWith('/sign-in');
+    expect(mockPush).toHaveBeenCalledWith('/entrar');
     expect(mockRefresh).toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-// Library topics: what the index page lists and what /dashboard/biblioteca/[topic]
+// Library topics: what the index page lists and what /painel/biblioteca/[topic]
 // shows. A topic is a phoneme (/s/, /r/ forte, arquifonema...) or a language
 // topic (cores, animais...). Built from the taxonomy in lib/phonemes.ts.
 // Client-safe.
@@ -28,7 +28,7 @@ export interface LibraryTopic {
 }
 
 // Default paragraph per topic. DRAFTS written by the dev team. Admins replace
-// them from Perfil > Administração > "Textos da biblioteca" (stored in
+// them from Administração > Ferramentas > "Textos da biblioteca" (stored in
 // LibraryTopicContent); these stay as the fallback and "Restaurar padrão".
 const CLOSING = 'Clique na atividade para baixar e imprimir.';
 const TOPIC_ABOUT: Record<string, string> = {
