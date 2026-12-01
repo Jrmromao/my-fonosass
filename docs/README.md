@@ -16,6 +16,13 @@
 
 ---
 
+## 🗺 **Planos de Produto**
+
+- **[Jogos](./games-plan.md)** - Banco de palavras e jogos para usar na sessão (planejamento)
+- **[Área privada](./private-area-plan.md)** - Fases restantes da área logada
+
+---
+
 ## ⚖️ **Documentação Legal (LGPD)**
 
 ### **📄 Documentos Legais**
