@@ -53,7 +53,7 @@ export function LogoutConfirmDialog({ open, onOpenChange, onConfirm }: Props) {
         }}
       >
         <div className="mb-4 flex justify-center">
-          <Logo size="icon" href={null} />
+          <Logo size="lg" href={null} />
         </div>
         <AlertDialogTitle className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
           Sair do Almanaque da Fala?
