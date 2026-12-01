@@ -3,6 +3,12 @@ import { getEffectiveAccess } from '@/lib/auth/viewAs';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import { recordAnonymousDownload } from '@/lib/stats/downloadStats';
 import { isFreeSample } from '@/lib/access';
+import {
+  contentDisposition,
+  downloadBaseName,
+  extensionFor,
+  pageFileName,
+} from '@/lib/files/filename';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { auth } from '@clerk/nextjs/server';
@@ -77,7 +83,19 @@ export async function resolveFileDownload(input: {
         fileType: true,
         sizeInBytes: true,
         activityId: true,
-        activity: { select: { status: true } },
+        activity: {
+          select: {
+            status: true,
+            name: true,
+            phoneme: true,
+            type: true,
+            // Page order (same as the library), to number the saved file.
+            files: {
+              orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+              select: { id: true },
+            },
+          },
+        },
       },
     });
 
@@ -125,12 +143,26 @@ export async function resolveFileDownload(input: {
       },
     });
 
+    // The user never sees the uploaded name (it may be "WhatsApp Image ...").
+    const pages = file.activity.files;
+    const savedName = pageFileName(
+      downloadBaseName(file.activity),
+      extensionFor(file.fileType),
+      {
+        number: Math.max(
+          1,
+          pages.findIndex((f) => f.id === parsed.data.fileId) + 1
+        ),
+        total: Math.max(1, pages.length),
+      }
+    );
+
     const url = await getSignedUrl(
       s3Client,
       new GetObjectCommand({
         Bucket: bucketName,
         Key: file.s3Key,
-        ResponseContentDisposition: `attachment; filename="${encodeURIComponent(file.name)}"`,
+        ResponseContentDisposition: contentDisposition(savedName),
       }),
       { expiresIn: 300 }
     );
@@ -141,7 +173,7 @@ export async function resolveFileDownload(input: {
       data: {
         userId: user.id,
         activityId: file.activityId,
-        fileName: file.name,
+        fileName: savedName,
         fileSize: file.sizeInBytes,
       },
     });
@@ -150,7 +182,7 @@ export async function resolveFileDownload(input: {
     return {
       success: true,
       url,
-      fileName: file.name,
+      fileName: savedName,
       fileType: file.fileType,
       fileSizeInBytes: file.sizeInBytes,
     };

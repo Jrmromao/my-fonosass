@@ -52,7 +52,13 @@ const setup = ({
     fileType: 'application/pdf',
     sizeInBytes: 1000,
     activityId,
-    activity: { status },
+    activity: {
+      status,
+      name: 'Peixe',
+      phoneme: 'B',
+      type: 'SPEECH',
+      files: [{ id: FILE_ID }],
+    },
   });
   prisma.subscription.findUnique.mockResolvedValue(subscription);
   prisma.activity.findMany.mockResolvedValue(

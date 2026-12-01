@@ -6,6 +6,7 @@ import {
   printInstructions,
 } from '@/components/library/PrintableInstructions';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -50,11 +51,24 @@ export function ActivityBrowser({
 }: ActivityBrowserProps) {
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [details, setDetails] = useState<LibraryActivity | null>(null);
-  const { download, downloadAll, downloadingId, error, lastDownloaded } =
+  // Pages ticked in the details dialog (all of them when it opens).
+  const [picked, setPicked] = useState<string[]>([]);
+  const { downloadActivity, downloadingId, error, lastDownloaded } =
     useActivityDownload(() => {
       setDetails(null);
       setUpgradeOpen(true);
     });
+
+  const openDetails = (activity: LibraryActivity) => {
+    setPicked(activity.files.map((f) => f.id));
+    setDetails(activity);
+  };
+  const togglePage = (fileId: string) =>
+    setPicked((prev) =>
+      prev.includes(fileId)
+        ? prev.filter((id) => id !== fileId)
+        : [...prev, fileId]
+    );
 
   const query = filter;
   const {
@@ -91,30 +105,15 @@ export function ActivityBrowser({
   const total = first?.pagination.total ?? 0;
   const showFreeBadge = first?.viewer?.canDownloadAll === false;
 
-  const start = (activity: LibraryActivity) => {
-    const pages = activity.files;
-    if (pages.length === 0) return;
+  /** `pageIds`: pages to download; leave out for the whole activity. */
+  const start = (activity: LibraryActivity, pageIds?: string[]) => {
+    if (activity.files.length === 0) return;
     if (!activity.canDownload) {
       setDetails(null);
       setUpgradeOpen(true);
       return;
     }
-    if (pages.length === 1) {
-      download(
-        pages[0].id,
-        `${activity.name}.${extensionFor(pages[0].fileType)}`,
-        activity.name
-      );
-      return;
-    }
-    // Several pages: "Nome - página 1.pdf", "Nome - página 2.png"...
-    downloadAll(
-      pages.map((p, i) => ({
-        id: p.id,
-        name: `${activity.name} - página ${i + 1}.${extensionFor(p.fileType)}`,
-      })),
-      activity.name
-    );
+    downloadActivity(activity, pageIds);
   };
 
   return (
@@ -175,9 +174,9 @@ export function ActivityBrowser({
                 showFreeBadge={showFreeBadge}
                 showSubject={showSubject}
                 tone={tone}
-                downloading={downloadingId === activity.files[0]?.id}
+                downloading={downloadingId === activity.id}
                 onDownload={() => start(activity)}
-                onDetails={() => setDetails(activity)}
+                onDetails={() => openDetails(activity)}
               />
             </li>
           ))}
@@ -207,7 +206,14 @@ export function ActivityBrowser({
                 </DialogTitle>
               </DialogHeader>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
-                <DetailsPages key={details.id} activity={details} />
+                <DetailsPages
+                  key={details.id}
+                  activity={details}
+                  picked={details.canDownload ? picked : undefined}
+                  onToggle={togglePage}
+                  onPickAll={() => setPicked(details.files.map((f) => f.id))}
+                  onPickNone={() => setPicked([])}
+                />
                 <p className="text-sm text-neutral-600">
                   {subjectLabel(details.phoneme, details.type)}
                 </p>
@@ -223,17 +229,23 @@ export function ActivityBrowser({
                     (details.canDownload ? (
                       <Button
                         className="h-10 flex-1 bg-neutral-900 text-sm text-white hover:bg-neutral-800"
-                        onClick={() => start(details)}
-                        loading={downloadingId === details.files[0].id}
+                        onClick={() =>
+                          start(
+                            details,
+                            picked.length === details.files.length
+                              ? undefined
+                              : picked
+                          )
+                        }
+                        loading={downloadingId === details.id}
+                        disabled={picked.length === 0}
                       >
-                        {downloadingId !== details.files[0].id && (
+                        {downloadingId !== details.id && (
                           <Download className="mr-2 h-4 w-4" aria-hidden />
                         )}
-                        {downloadingId === details.files[0].id
+                        {downloadingId === details.id
                           ? 'Baixando…'
-                          : details.files.length > 1
-                            ? `Baixar ${details.files.length} páginas`
-                            : 'Baixar'}
+                          : downloadLabel(details.files, picked)}
                       </Button>
                     ) : (
                       <Button
@@ -289,20 +301,24 @@ function Grid({
 const PREVIEWABLE = (fileType: string) =>
   fileType === 'application/pdf' || fileType.startsWith('image/');
 
-/** File extension for a saved download, from its MIME type. */
-function extensionFor(fileType: string): string {
-  if (fileType === 'application/pdf') return 'pdf';
-  if (fileType === 'image/png') return 'png';
-  if (fileType === 'image/jpeg') return 'jpg';
-  if (fileType === 'image/webp') return 'webp';
-  return 'pdf';
-}
-
 /**
  * Details preview. One page: the large preview, as before. Several pages:
  * the selected page large, and a strip of page thumbnails to switch.
  */
-function DetailsPages({ activity }: { activity: LibraryActivity }) {
+function DetailsPages({
+  activity,
+  picked,
+  onToggle,
+  onPickAll,
+  onPickNone,
+}: {
+  activity: LibraryActivity;
+  /** Ticked page ids; undefined when the viewer can't download (no ticks). */
+  picked?: string[];
+  onToggle: (fileId: string) => void;
+  onPickAll: () => void;
+  onPickNone: () => void;
+}) {
   const pages = activity.files;
   const [selected, setSelected] = useState(0);
   const current = pages[Math.min(selected, pages.length - 1)];
@@ -324,6 +340,22 @@ function DetailsPages({ activity }: { activity: LibraryActivity }) {
       <p className="text-xs text-neutral-600" aria-live="polite">
         Página {selected + 1} de {pages.length}
       </p>
+      {picked && (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-neutral-600" aria-live="polite">
+            {picked.length} de {pages.length} páginas para baixar
+          </span>
+          <button
+            type="button"
+            onClick={picked.length === pages.length ? onPickNone : onPickAll}
+            className="font-semibold text-coral-800 underline-offset-2 hover:underline"
+          >
+            {picked.length === pages.length
+              ? 'Limpar seleção'
+              : 'Selecionar todas'}
+          </button>
+        </div>
+      )}
       <ul
         className="flex gap-2 overflow-x-auto pb-1"
         aria-label="Páginas da atividade"
@@ -353,11 +385,34 @@ function DetailsPages({ activity }: { activity: LibraryActivity }) {
                 </span>
               )}
             </button>
+            {picked && (
+              <label className="mt-1 flex cursor-pointer items-center justify-center gap-1.5 py-1 text-xs text-neutral-900">
+                <Checkbox
+                  checked={picked.includes(page.id)}
+                  onCheckedChange={() => onToggle(page.id)}
+                  aria-label={`Baixar página ${i + 1}`}
+                />
+                {i + 1}
+              </label>
+            )}
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+/** Button text for the pages ticked in the details dialog. */
+function downloadLabel(files: { id: string }[], picked: string[]): string {
+  if (picked.length === 0) return 'Selecione uma página';
+  if (files.length === 1) return 'Baixar';
+  if (picked.length === 1) {
+    const page = files.findIndex((f) => f.id === picked[0]) + 1;
+    return `Baixar página ${page}`;
+  }
+  return picked.length === files.length
+    ? `Baixar ${picked.length} páginas (.zip)`
+    : `Baixar ${picked.length} páginas selecionadas (.zip)`;
 }
 
 /** Thumbnail, or a placeholder for activities without an image (PDF only). */

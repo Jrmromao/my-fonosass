@@ -1,16 +1,25 @@
 'use client';
 
 import type { DownloadResponse } from '@/lib/activityLibrary';
+import { fileNameFromDisposition } from '@/lib/files/filename';
 import { useEffect, useState } from 'react';
 
-// Browsers drop downloads started in the same tick; wait between pages.
-const PAGE_DOWNLOAD_GAP_MS = 400;
+/** Starts a browser download of `href` named `name`. */
+function saveAs(href: string, name: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  a.click();
+}
 
 /**
- * Downloads activity files through POST /api/files/[id]/download.
- * `onRequiresSubscription` runs when the server answers 403 for a free user.
+ * Downloads an activity through POST /api/activities/[id]/download.
+ * One page: the server answers a signed URL. Several pages: a zip. Both
+ * count as one download. `onRequiresSubscription` runs on a 403 for a free
+ * user.
  */
 export function useActivityDownload(onRequiresSubscription: () => void) {
+  // Id of the activity being prepared (the whole activity, not a page).
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Name of the last activity that started downloading, for a short confirmation.
@@ -21,24 +30,47 @@ export function useActivityDownload(onRequiresSubscription: () => void) {
     return () => window.clearTimeout(t);
   }, [lastDownloaded]);
 
-  /** Starts one browser download. Returns false (and sets the error) on failure. */
-  const save = async (fileId: string, name: string): Promise<boolean> => {
+  /**
+   * `fileIds`: the pages to download; leave out for every page.
+   * `title` is what the confirmation shows.
+   */
+  const downloadActivity = async (
+    activity: { id: string; name: string },
+    fileIds?: string[]
+  ) => {
+    setDownloadingId(activity.id);
+    setError(null);
+    setLastDownloaded(null);
     try {
       const res = await fetch(
-        `/api/files/${encodeURIComponent(fileId)}/download`,
-        { method: 'POST' }
+        `/api/activities/${encodeURIComponent(activity.id)}/download`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileIds }),
+        }
       );
+
+      if (res.ok && res.headers.get('content-type')?.includes('zip')) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        saveAs(
+          url,
+          fileNameFromDisposition(res.headers.get('content-disposition')) ??
+            `${activity.name}.zip`
+        );
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        setLastDownloaded(activity.name);
+        return;
+      }
+
       const json: DownloadResponse = await res.json().catch(() => ({
         success: false,
       }));
       if (res.ok && json.success && json.data?.url) {
-        const a = document.createElement('a');
-        a.href = json.data.url;
-        a.download = name;
-        a.click();
-        return true;
-      }
-      if (res.status === 403 && json.requiresSubscription) {
+        saveAs(json.data.url, json.data.fileName);
+        setLastDownloaded(activity.name);
+      } else if (res.status === 403 && json.requiresSubscription) {
         onRequiresSubscription();
       } else if (res.status === 401) {
         setError('Sua sessão expirou. Entre novamente para baixar.');
@@ -47,46 +79,10 @@ export function useActivityDownload(onRequiresSubscription: () => void) {
       }
     } catch {
       setError('Não foi possível baixar. Tente de novo.');
-    }
-    return false;
-  };
-
-  /** `name` is the saved file name; `title` is what the confirmation shows. */
-  const download = async (fileId: string, name: string, title = name) => {
-    setDownloadingId(fileId);
-    setError(null);
-    setLastDownloaded(null);
-    try {
-      if (await save(fileId, name)) setLastDownloaded(title);
     } finally {
       setDownloadingId(null);
     }
   };
 
-  /**
-   * Downloads every page of an activity in order. While it runs,
-   * `downloadingId` is the first page's id. Stops at the first failure.
-   */
-  const downloadAll = async (
-    pages: { id: string; name: string }[],
-    title: string
-  ) => {
-    if (pages.length === 0) return;
-    setDownloadingId(pages[0].id);
-    setError(null);
-    setLastDownloaded(null);
-    try {
-      for (const [i, page] of pages.entries()) {
-        if (i > 0) {
-          await new Promise((r) => setTimeout(r, PAGE_DOWNLOAD_GAP_MS));
-        }
-        if (!(await save(page.id, page.name))) return;
-      }
-      setLastDownloaded(title);
-    } finally {
-      setDownloadingId(null);
-    }
-  };
-
-  return { download, downloadAll, downloadingId, error, lastDownloaded };
+  return { downloadActivity, downloadingId, error, lastDownloaded };
 }

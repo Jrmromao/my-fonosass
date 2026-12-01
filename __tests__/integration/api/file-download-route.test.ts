@@ -47,7 +47,13 @@ const setup = ({
           fileType: 'application/pdf',
           sizeInBytes: 1000,
           activityId: 'act-paid',
-          activity: { status: 'PUBLISHED' },
+          activity: {
+            status: 'PUBLISHED',
+            name: 'Peixe',
+            phoneme: 'B',
+            type: 'SPEECH',
+            files: [{ id: 'other-page' }, { id: FILE_ID }],
+          },
         }
       : null
   );
@@ -115,5 +121,25 @@ describe('POST /api/files/[fileId]/download', () => {
         create: expect.objectContaining({ activityId: 'act-paid', count: 1 }),
       })
     );
+  });
+
+  it('names the saved file after the activity, never the uploaded name', async () => {
+    setup({ subscribed: true });
+    const res = await call();
+    const json = await res.json();
+    const expected = 'Almanaque da Fala - Fonema B - Peixe (página 2 de 2).pdf';
+    expect(json.data.fileName).toBe(expected);
+    expect(json.data.fileName).not.toContain('atividade');
+    const { GetObjectCommand } = require('@aws-sdk/client-s3');
+    expect(GetObjectCommand).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ResponseContentDisposition: expect.stringContaining(
+          'filename="Almanaque da Fala - Fonema B - Peixe (pagina 2 de 2).pdf"'
+        ),
+      })
+    );
+    expect(mocks().prisma.downloadHistory.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ fileName: expected }),
+    });
   });
 });

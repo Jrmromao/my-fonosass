@@ -194,7 +194,13 @@ describe('archived activities are hidden', () => {
       fileType: 'application/pdf',
       sizeInBytes: 10,
       activityId: ARC.id,
-      activity: { status: 'ARCHIVED' },
+      activity: {
+        status: 'ARCHIVED',
+        name: 'Arquivada',
+        phoneme: 'B',
+        type: 'SPEECH',
+        files: [{ id: 'f1' }],
+      },
     } as never);
     const { resolveFileDownload } = await import('@/lib/files/download');
     const res = await resolveFileDownload({ fileId: 'f1' });
