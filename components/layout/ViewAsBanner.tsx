@@ -44,7 +44,7 @@ export function ViewAsBanner() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900"
+      className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-6 py-2 text-sm text-amber-900 dark:text-amber-200"
     >
       <p>
         <span className="font-semibold">Modo de teste:</span> você está vendo

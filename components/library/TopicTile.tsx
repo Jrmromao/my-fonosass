@@ -29,7 +29,9 @@ export function TopicTile({
   tone,
 }: TopicTileProps) {
   const available = count > 0;
-  const ink = available ? 'text-violet-950' : 'text-neutral-400';
+  const ink = available
+    ? 'text-violet-950 dark:text-violet-100'
+    : 'text-neutral-400 dark:text-neutral-500';
   const status = available ? countLabel(count) : 'em breve';
 
   // "Lúdico refinado": the example word is the hero, centered; the phoneme
@@ -52,7 +54,9 @@ export function TopicTile({
       )}
       <span
         className={`text-xs font-semibold ${
-          available ? 'text-violet-950/80' : 'text-neutral-400'
+          available
+            ? 'text-violet-950/80 dark:text-violet-100/80'
+            : 'text-neutral-400 dark:text-neutral-500'
         }`}
       >
         {example && (
@@ -74,7 +78,7 @@ export function TopicTile({
     return (
       <div
         aria-label={`${label}, em breve`}
-        className={`${base} bg-neutral-50`}
+        className={`${base} bg-neutral-50 dark:bg-neutral-800/50`}
       >
         {content}
       </div>
@@ -83,7 +87,7 @@ export function TopicTile({
   return (
     <Link
       href={href}
-      className={`${base} ${tone.tile} ring-2 transition-transform hover:-rotate-1 hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 motion-reduce:transition-none motion-reduce:hover:transform-none`}
+      className={`${base} ${tone.tile} ring-2 transition-transform hover:-rotate-1 hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300 motion-reduce:transition-none motion-reduce:hover:transform-none`}
     >
       {content}
     </Link>

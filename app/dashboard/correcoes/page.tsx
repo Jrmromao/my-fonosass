@@ -78,10 +78,10 @@ export default function CorrectionRequestsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-violet-950">
+        <h1 className="text-2xl font-bold text-violet-950 dark:text-violet-100">
           Solicitações de correção de dados
         </h1>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           LGPD art. 18 III. Prazo de resposta: 15 dias úteis. Nome e email são
           corrigidos pelo próprio usuário; aqui chegam os demais pedidos.
         </p>
@@ -91,21 +91,31 @@ export default function CorrectionRequestsPage() {
         <div role="status" aria-live="polite" className="space-y-4">
           <span className="sr-only">Carregando...</span>
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-lg bg-white" />
+            <Skeleton
+              key={i}
+              className="h-32 w-full rounded-lg bg-white dark:bg-neutral-900"
+            />
           ))}
         </div>
       )}
       {!loading && rows.length === 0 && (
-        <p className="text-sm text-neutral-600">Nenhuma solicitação.</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Nenhuma solicitação.
+        </p>
       )}
 
       {rows.map((r) => (
-        <div key={r.id} className="space-y-3 rounded-lg border bg-white p-4">
+        <div
+          key={r.id}
+          className="space-y-3 rounded-lg border bg-white dark:bg-neutral-900 p-4"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-medium">{r.user.fullName}</p>
-              <p className="text-sm text-neutral-600">{r.user.email}</p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                {r.user.email}
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 {new Date(r.requestedAt).toLocaleString('pt-BR')}
               </p>
             </div>
@@ -146,7 +156,7 @@ export default function CorrectionRequestsPage() {
               </div>
             </div>
           ) : (
-            <p className="rounded bg-neutral-50 p-2 text-sm text-neutral-700">
+            <p className="rounded bg-neutral-50 dark:bg-neutral-800/50 p-2 text-sm text-neutral-700 dark:text-neutral-300">
               {r.resolutionNote}
             </p>
           )}

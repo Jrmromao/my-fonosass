@@ -50,9 +50,9 @@ export default async function ExerciseReviewPage({
   if (!hasValidToken && !actionResult) {
     return (
       <div className="max-w-4xl mx-auto p-6">
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white dark:bg-neutral-900 rounded-lg shadow p-6">
           <h1 className="text-xl font-bold mb-2">Link inválido ou expirado</h1>
-          <p className="text-neutral-600">
+          <p className="text-neutral-600 dark:text-neutral-400">
             Este link de revisão não é válido. Verifique o link enviado ou
             acesse o painel administrativo.
           </p>
@@ -91,22 +91,22 @@ export default async function ExerciseReviewPage({
   return (
     <div className="max-w-4xl mx-auto p-6">
       {approved && (
-        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+        <div className="mb-4 p-4 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg text-green-800 dark:text-green-200">
           Exercício aprovado e publicado com sucesso.
         </div>
       )}
       {rejected && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
+        <div className="mb-4 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-red-800 dark:text-red-200">
           Exercício rejeitado.
         </div>
       )}
       {already && (
-        <div className="mb-4 p-4 bg-amber-50 border border-yellow-200 rounded-lg text-amber-800">
+        <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-950/40 border border-yellow-200 dark:border-yellow-900 rounded-lg text-amber-800 dark:text-amber-200">
           Este exercício já foi aprovado anteriormente.
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-neutral-900 rounded-lg shadow p-6">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold">
             {exerciseData.titulo || activity.name}
@@ -114,12 +114,12 @@ export default async function ExerciseReviewPage({
           <span
             className={`px-3 py-1 rounded-full text-sm font-medium ${
               activity.status === 'PUBLISHED'
-                ? 'bg-green-100 text-green-800'
+                ? 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200'
                 : activity.status === 'PENDING_REVIEW'
-                  ? 'bg-amber-100 text-amber-800'
+                  ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'
                   : activity.status === 'REJECTED'
-                    ? 'bg-red-100 text-red-800'
-                    : 'bg-neutral-100 text-neutral-800'
+                    ? 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200'
             }`}
           >
             {activity.status === 'PUBLISHED' && 'Publicado'}
@@ -132,10 +132,12 @@ export default async function ExerciseReviewPage({
         {/* The actual activity — reviewers must see the real worksheet, not
             just the metadata, before approving or rejecting. */}
         <div className="mb-6">
-          <h3 className="font-semibold text-neutral-700 mb-2">Atividade</h3>
+          <h3 className="font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
+            Atividade
+          </h3>
           {fileUrl ? (
             isPdf ? (
-              <div className="border border-neutral-200 rounded-lg overflow-hidden">
+              <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
                 <iframe
                   src={fileUrl}
                   title={file?.name || 'Atividade'}
@@ -147,11 +149,11 @@ export default async function ExerciseReviewPage({
               <img
                 src={fileUrl}
                 alt={file?.name || 'Atividade'}
-                className="w-full rounded-lg border border-neutral-200"
+                className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800"
               />
             )
           ) : (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
               Não foi possível carregar o arquivo da atividade.
             </p>
           )}
@@ -160,7 +162,7 @@ export default async function ExerciseReviewPage({
               href={fileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block mt-2 text-sm text-coral-800 hover:underline"
+              className="inline-block mt-2 text-sm text-coral-800 dark:text-coral-300 hover:underline"
             >
               Abrir em nova aba / Descarregar
             </a>
@@ -169,7 +171,7 @@ export default async function ExerciseReviewPage({
 
         <div className="space-y-4">
           <div>
-            <span className="text-sm text-neutral-600">
+            <span className="text-sm text-neutral-600 dark:text-neutral-400">
               {activity.phoneme ? 'Fonema:' : 'Categoria:'}
             </span>
             <span className="ml-2 font-medium">
@@ -179,15 +181,21 @@ export default async function ExerciseReviewPage({
 
           {exerciseData.objetivo && (
             <div>
-              <h3 className="font-semibold text-neutral-700">Objetivo</h3>
-              <p className="text-neutral-600">{exerciseData.objetivo}</p>
+              <h3 className="font-semibold text-neutral-700 dark:text-neutral-300">
+                Objetivo
+              </h3>
+              <p className="text-neutral-600 dark:text-neutral-400">
+                {exerciseData.objetivo}
+              </p>
             </div>
           )}
 
           {exerciseData.instrucoes && (
             <div>
-              <h3 className="font-semibold text-neutral-700">Instruções</h3>
-              <ol className="list-decimal list-inside space-y-1 text-neutral-600">
+              <h3 className="font-semibold text-neutral-700 dark:text-neutral-300">
+                Instruções
+              </h3>
+              <ol className="list-decimal list-inside space-y-1 text-neutral-600 dark:text-neutral-400">
                 {exerciseData.instrucoes.map((step: string, i: number) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -197,8 +205,10 @@ export default async function ExerciseReviewPage({
 
           {exerciseData.materiais && (
             <div>
-              <h3 className="font-semibold text-neutral-700">Materiais</h3>
-              <ul className="list-disc list-inside text-neutral-600">
+              <h3 className="font-semibold text-neutral-700 dark:text-neutral-300">
+                Materiais
+              </h3>
+              <ul className="list-disc list-inside text-neutral-600 dark:text-neutral-400">
                 {exerciseData.materiais.map((m: string, i: number) => (
                   <li key={i}>{m}</li>
                 ))}
@@ -208,15 +218,21 @@ export default async function ExerciseReviewPage({
 
           {exerciseData.tempo && (
             <div>
-              <span className="text-sm text-neutral-600">Tempo:</span>
+              <span className="text-sm text-neutral-600 dark:text-neutral-400">
+                Tempo:
+              </span>
               <span className="ml-2">{exerciseData.tempo}</span>
             </div>
           )}
 
           {exerciseData.observacoes && (
             <div>
-              <h3 className="font-semibold text-neutral-700">Observações</h3>
-              <p className="text-neutral-600">{exerciseData.observacoes}</p>
+              <h3 className="font-semibold text-neutral-700 dark:text-neutral-300">
+                Observações
+              </h3>
+              <p className="text-neutral-600 dark:text-neutral-400">
+                {exerciseData.observacoes}
+              </p>
             </div>
           )}
         </div>

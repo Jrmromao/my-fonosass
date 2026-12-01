@@ -40,7 +40,7 @@ export function LoadingBlock({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex flex-col items-center justify-center gap-3 py-16 text-sm text-neutral-600',
+        'flex flex-col items-center justify-center gap-3 py-16 text-sm text-neutral-600 dark:text-neutral-400',
         className
       )}
     >

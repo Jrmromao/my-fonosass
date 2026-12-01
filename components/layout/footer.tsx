@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import { ChevronUp, HelpCircle, LogOut, User as UserIcon } from 'lucide-react';
@@ -52,6 +53,7 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
   const [isMounted, setIsMounted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -73,6 +75,19 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Escape closes the menu and returns focus to the avatar button.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMenuOpen]);
+
   // Show loading state until both mounted and user data is loaded
   if (!isMounted || !isLoaded || !user) {
     return (
@@ -82,10 +97,10 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
             'justify-center': isCollapsed,
           })}
         >
-          <div className="size-10 rounded-full bg-neutral-200 animate-pulse" />
+          <div className="size-10 rounded-full bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <div className="h-4 bg-neutral-200 rounded animate-pulse" />
+              <div className="h-4 bg-neutral-200 dark:bg-neutral-700 rounded animate-pulse" />
             </div>
           )}
         </div>
@@ -132,11 +147,14 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
 
   const AvatarTrigger = (
     <button
+      ref={triggerRef}
+      type="button"
       onClick={() => setIsMenuOpen(!isMenuOpen)}
-      aria-haspopup="true"
       aria-expanded={isMenuOpen}
+      aria-controls="user-menu"
+      aria-label={isCollapsed ? `Menu da conta de ${username}` : undefined}
       className={cn(
-        'flex items-center gap-3 w-full p-2 rounded-lg transition-colors hover:bg-neutral-100',
+        'flex items-center gap-3 w-full p-2 rounded-lg transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800',
         { 'justify-center': isCollapsed }
       )}
     >
@@ -173,61 +191,112 @@ const Footer = ({ isCollapsed = false }: FooterProps) => {
             </p>
           </div>
           <ChevronUp
-            className={cn('size-4 text-neutral-600 transition-transform', {
-              'rotate-180': isMenuOpen,
-            })}
+            className={cn(
+              'size-4 text-neutral-600 dark:text-neutral-400 transition-transform',
+              {
+                'rotate-180': isMenuOpen,
+              }
+            )}
           />
         </>
       )}
     </button>
   );
 
+  const itemClass =
+    'flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-coral-500/60';
+  const separator = (
+    <div
+      className="-mx-1.5 my-1.5 border-t border-neutral-200 dark:border-neutral-800"
+      role="separator"
+    />
+  );
+  const avatarSrc = user.imageUrl || gravatarURL;
+  const regularItems = menuItems.filter((item) => item.variant !== 'danger');
+  const dangerItems = menuItems.filter((item) => item.variant === 'danger');
+
+  // Not role="menu": that pattern needs arrow-key navigation. Plain buttons
+  // in a labelled panel are tabbable and read correctly.
   const Menu = (
     <div
       ref={panelRef}
-      role="menu"
+      id="user-menu"
+      role="dialog"
+      aria-label="Menu da conta"
       className={cn(
-        'fixed bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700/50 z-[9999] min-w-[240px] transition-all duration-200 ease-in-out',
-        'transform opacity-0 scale-95 pointer-events-none',
-        isMenuOpen && 'transform opacity-100 scale-100 pointer-events-auto',
+        'fixed z-[9999] w-[264px] rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/40',
+        'origin-bottom-left transition duration-150 ease-out',
+        // invisible (not just transparent) so a closed menu is out of the tab order
+        isMenuOpen
+          ? 'visible scale-100 opacity-100'
+          : 'invisible pointer-events-none scale-95 opacity-0',
         {
           'left-20 bottom-4': isCollapsed,
           'left-4 bottom-20': !isCollapsed,
         }
       )}
     >
-      <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-700">
-        <p className="text-sm font-semibold text-neutral-900 dark:text-white">
-          {username}
-        </p>
-        <p className="text-xs text-neutral-600 dark:text-neutral-400 truncate">
-          {userEmail}
-        </p>
-        <p className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">
-          Almanaque da Fala
-        </p>
+      <div className="flex items-center gap-3 px-2.5 py-2">
+        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-medium text-foreground">
+          {avatarSrc ? (
+            <img
+              src={avatarSrc}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            firstLetter
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            {username}
+          </p>
+          <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">
+            {userEmail}
+          </p>
+        </div>
       </div>
-      <div className="py-2" role="none">
-        {menuItems.map((item) => (
-          <button
-            key={item.label}
-            onClick={item.action}
-            role="menuitem"
-            className={cn(
-              'flex items-center gap-3 w-full px-4 py-2 text-sm transition-colors duration-200 text-left',
-              {
-                'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800':
-                  item.variant !== 'danger',
-                'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20':
-                  item.variant === 'danger',
-              }
-            )}
-          >
+
+      {separator}
+
+      <ThemeSwitcher className="my-0.5" />
+
+      {separator}
+
+      {regularItems.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={item.action}
+          className={cn(
+            itemClass,
+            'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+          )}
+        >
+          <span className="text-neutral-500 dark:text-neutral-400">
             {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
+          </span>
+          <span>{item.label}</span>
+        </button>
+      ))}
+
+      {separator}
+
+      {dangerItems.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={item.action}
+          className={cn(
+            itemClass,
+            'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40'
+          )}
+        >
+          {item.icon}
+          <span>{item.label}</span>
+        </button>
+      ))}
     </div>
   );
 

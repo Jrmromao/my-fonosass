@@ -26,10 +26,10 @@ export function HeaderBandSkeleton({
 }) {
   return (
     <div className="px-4 pt-4">
-      <div className="rounded-3xl bg-white/60 px-6 py-8 sm:px-8 sm:py-10">
-        <Skeleton className="h-9 w-56 bg-white" />
+      <div className="rounded-3xl bg-white/60 dark:bg-neutral-900/60 px-6 py-8 sm:px-8 sm:py-10">
+        <Skeleton className="h-9 w-56 bg-white dark:bg-neutral-900" />
         {description && (
-          <Skeleton className="mt-3 h-4 w-80 max-w-full bg-white" />
+          <Skeleton className="mt-3 h-4 w-80 max-w-full bg-white dark:bg-neutral-900" />
         )}
         {children}
       </div>
@@ -41,8 +41,8 @@ export function HeaderBandSkeleton({
 export function AdminHeadingSkeleton() {
   return (
     <div className="space-y-2">
-      <Skeleton className="h-7 w-72 max-w-full bg-white" />
-      <Skeleton className="h-4 w-full max-w-2xl bg-white" />
+      <Skeleton className="h-7 w-72 max-w-full bg-white dark:bg-neutral-900" />
+      <Skeleton className="h-4 w-full max-w-2xl bg-white dark:bg-neutral-900" />
     </div>
   );
 }

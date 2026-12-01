@@ -19,10 +19,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    // No ThemeProvider: the app is light-only (nothing calls useTheme and no
-    // CSS targets the class it added), and it rendered an inline script on
-    // every page that the signed-in area's nonce CSP would block.
-    // components/theme-provider.tsx is kept if theming is added later.
+    // No ThemeProvider here: public pages are light-only. The dashboard has
+    // its own light/dark/system theme (components/theme/DashboardThemeProvider,
+    // mounted in DashboardShell). next-themes is not used: its inline script
+    // would be blocked by the signed-in area's nonce CSP.
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 }

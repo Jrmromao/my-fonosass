@@ -139,18 +139,18 @@ export default function Dashboard() {
         </div>
 
         {isAdmin && (
-          <div className="flex items-center justify-between gap-4 rounded-2xl bg-sun-100 p-4 ring-1 ring-sun-300">
+          <div className="flex items-center justify-between gap-4 rounded-2xl bg-sun-100 p-4 ring-1 ring-sun-300 dark:bg-sun-500/15 dark:ring-sun-500/40">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sun-300 text-violet-950">
                 <ClipboardCheck className="h-4 w-4" aria-hidden />
               </span>
-              <p className="text-sm font-medium text-violet-950">
+              <p className="text-sm font-medium text-violet-950 dark:text-violet-100">
                 {s?.pending ?? 0} atividades pendentes de revisão
               </p>
             </div>
             <Link
               href="/dashboard/resources"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-coral-800 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-coral-800 dark:text-coral-300 hover:underline"
             >
               Revisar
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -167,7 +167,7 @@ export default function Dashboard() {
               </SectionTitle>
               <Link
                 href={LIBRARY_PATH}
-                className="text-sm font-semibold text-coral-800 hover:underline"
+                className="text-sm font-semibold text-coral-800 dark:text-coral-300 hover:underline"
               >
                 Ver todas
               </Link>
@@ -180,25 +180,25 @@ export default function Dashboard() {
                     <li key={activity.id}>
                       <Link
                         href={topicHref(activity.phoneme, activity.type)}
-                        className="flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-violet-50"
+                        className="flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-violet-50 dark:hover:bg-violet-950/40"
                       >
                         <span
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-semibold text-violet-950 ring-1 ${tone.tile}`}
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-semibold text-violet-950 dark:text-violet-100 ring-1 ${tone.tile}`}
                         >
                           {activity.phoneme
                             ? phonemeLabel(activity.phoneme).split(' ')[0]
                             : 'Aa'}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-neutral-900">
+                          <span className="block truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                             {activity.name}
                           </span>
-                          <span className="block text-xs text-neutral-600">
+                          <span className="block text-xs text-neutral-600 dark:text-neutral-400">
                             {subjectLabel(activity.phoneme, activity.type)}
                           </span>
                         </span>
                         <ArrowRight
-                          className="h-4 w-4 shrink-0 text-neutral-400"
+                          className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500"
                           aria-hidden
                         />
                       </Link>
@@ -207,7 +207,7 @@ export default function Dashboard() {
                 })}
               </ul>
             ) : (
-              <p className="py-4 text-sm text-neutral-600">
+              <p className="py-4 text-sm text-neutral-600 dark:text-neutral-400">
                 Nenhuma atividade ainda.
               </p>
             )}
@@ -254,7 +254,7 @@ function SectionTitle({
   children: React.ReactNode;
 }) {
   return (
-    <h2 className="flex items-center gap-2.5 font-display text-lg font-bold text-violet-950">
+    <h2 className="flex items-center gap-2.5 font-display text-lg font-bold text-violet-950 dark:text-violet-100">
       <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden />
       {children}
     </h2>
@@ -283,11 +283,13 @@ function StatCard({
       </span>
       <div className="min-w-0">
         <p
-          className={`font-display font-bold text-violet-950 ${small ? 'text-lg' : 'text-2xl'}`}
+          className={`font-display font-bold text-violet-950 dark:text-violet-100 ${small ? 'text-lg' : 'text-2xl'}`}
         >
           {value}
         </p>
-        <p className="text-xs text-neutral-600">{label}</p>
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
+          {label}
+        </p>
       </div>
     </div>
   );
@@ -297,10 +299,13 @@ function QuickLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="flex items-center justify-between rounded-xl bg-violet-50 px-4 py-3 text-sm font-medium text-violet-950 transition-colors hover:bg-cream-100"
+      className="flex items-center justify-between rounded-xl bg-violet-50 dark:bg-violet-950/40 px-4 py-3 text-sm font-medium text-violet-950 dark:text-violet-100 transition-colors hover:bg-cream-100 dark:hover:bg-violet-950/70"
     >
       {label}
-      <ArrowRight className="h-4 w-4 text-neutral-600" aria-hidden />
+      <ArrowRight
+        className="h-4 w-4 text-neutral-600 dark:text-neutral-400"
+        aria-hidden
+      />
     </Link>
   );
 }

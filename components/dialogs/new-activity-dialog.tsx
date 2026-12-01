@@ -125,7 +125,7 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
       <DialogTrigger asChild>
         <Button
           size="sm"
-          className="h-9 bg-neutral-900 text-sm text-white hover:bg-neutral-800"
+          className="h-9 bg-neutral-900 dark:bg-neutral-100 text-sm text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
         >
           <Plus className="h-4 w-4 mr-1.5" aria-hidden />
           Nova atividade
@@ -133,14 +133,17 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
       </DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-neutral-900">
+          <DialogTitle className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
             Nova atividade
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-2" noValidate>
           <div>
-            <Label htmlFor="name" className="text-sm text-neutral-900">
+            <Label
+              htmlFor="name"
+              className="text-sm text-neutral-900 dark:text-neutral-100"
+            >
               Nome
             </Label>
             <Input
@@ -154,7 +157,10 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
           </div>
 
           <div>
-            <Label htmlFor="description" className="text-sm text-neutral-900">
+            <Label
+              htmlFor="description"
+              className="text-sm text-neutral-900 dark:text-neutral-100"
+            >
               Descrição
             </Label>
             <Textarea
@@ -170,7 +176,9 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-sm text-neutral-900">Categoria</Label>
+              <Label className="text-sm text-neutral-900 dark:text-neutral-100">
+                Categoria
+              </Label>
               <Select
                 name="category"
                 value={categoryId}
@@ -196,8 +204,8 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
               <Label
                 className={
                   category && !category.requiresPhoneme
-                    ? 'text-sm text-neutral-400'
-                    : 'text-sm text-neutral-900'
+                    ? 'text-sm text-neutral-400 dark:text-neutral-500'
+                    : 'text-sm text-neutral-900 dark:text-neutral-100'
                 }
               >
                 Fonema
@@ -236,7 +244,10 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
           </div>
 
           <div>
-            <Label htmlFor="files" className="text-sm text-neutral-900">
+            <Label
+              htmlFor="files"
+              className="text-sm text-neutral-900 dark:text-neutral-100"
+            >
               Arquivo (PDF ou imagem, até 4 MB)
             </Label>
             <Input
@@ -251,7 +262,7 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
           {error && (
             <p
               role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-800 dark:text-red-200"
             >
               {error}
             </p>
@@ -271,7 +282,7 @@ export function NewActivityDialog({ onSuccess }: NewActivityDialogProps) {
             <Button
               type="submit"
               size="sm"
-              className="h-9 bg-neutral-900 text-sm text-white hover:bg-neutral-800"
+              className="h-9 bg-neutral-900 dark:bg-neutral-100 text-sm text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
               disabled={submitting}
             >
               {submitting ? 'Criando...' : 'Criar atividade'}

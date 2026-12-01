@@ -95,10 +95,10 @@ export default function AuditTrailPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-violet-950">
+        <h1 className="text-2xl font-bold text-violet-950 dark:text-violet-100">
           Registro de auditoria
         </h1>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Ações de administradores sobre dados pessoais e eventos de segurança.
           Somente leitura. Os registros guardam apenas identificadores (sem
           nomes nem e-mails) e são apagados após 6 meses.
@@ -121,26 +121,28 @@ export default function AuditTrailPage() {
       </div>
 
       {error && (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-red-600 dark:text-red-400">
           Não foi possível carregar o registro.
         </p>
       )}
       {!loading && !error && rows.length === 0 && (
-        <p className="text-sm text-neutral-600">Nenhum evento registrado.</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Nenhum evento registrado.
+        </p>
       )}
 
-      <div className="divide-y rounded-lg border bg-white">
+      <div className="divide-y rounded-lg border bg-white dark:bg-neutral-900">
         {rows.map((e) => (
           <div key={e.id} className="space-y-1 p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
                 {ACTION_LABEL[e.action] ?? e.action}
               </span>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">
                 {new Date(e.createdAt).toLocaleString('pt-BR')}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
               <Badge variant="outline">{ACTOR_LABEL[e.actorType]}</Badge>
               {e.actorId && <span>autor: {e.actorId}</span>}
               {e.targetType && (
@@ -152,7 +154,7 @@ export default function AuditTrailPage() {
               {e.ip && <span>IP {e.ip}</span>}
             </div>
             {e.metadata && Object.keys(e.metadata).length > 0 && (
-              <p className="font-mono text-xs text-neutral-500">
+              <p className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
                 {Object.entries(e.metadata)
                   .map(([k, v]) => `${k}=${String(v)}`)
                   .join('  ')}
@@ -175,7 +177,10 @@ export default function AuditTrailPage() {
         <div role="status" aria-live="polite" className="space-y-2">
           <span className="sr-only">Carregando...</span>
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-lg bg-white" />
+            <Skeleton
+              key={i}
+              className="h-14 w-full rounded-lg bg-white dark:bg-neutral-900"
+            />
           ))}
         </div>
       )}

@@ -106,7 +106,7 @@ export default function LibraryIndexPage() {
       >
         <div className="relative mt-6 max-w-md">
           <Search
-            className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-600"
+            className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-600 dark:text-neutral-400"
             aria-hidden
           />
           <Input
@@ -115,14 +115,14 @@ export default function LibraryIndexPage() {
             aria-label="Buscar atividade"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-12 rounded-2xl border-0 bg-white pl-10 pr-10 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-violet-950"
+            className="h-12 rounded-2xl border-0 bg-white dark:bg-neutral-900 pl-10 pr-10 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-violet-950 dark:focus-visible:ring-violet-300"
           />
           {searchInput && (
             <button
               type="button"
               onClick={() => setSearchInput('')}
               aria-label="Limpar busca"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-600 hover:text-neutral-900"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -133,7 +133,7 @@ export default function LibraryIndexPage() {
       {createdName && (
         <div
           role="status"
-          className="mx-4 mt-4 flex flex-col gap-2 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900 sm:flex-row sm:items-center sm:justify-between"
+          className="mx-4 mt-4 flex flex-col gap-2 rounded-2xl border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 px-4 py-3 text-sm text-green-900 dark:text-green-200 sm:flex-row sm:items-center sm:justify-between"
         >
           <p>
             &ldquo;{createdName}&rdquo; foi criada e está aguardando revisão.
@@ -149,7 +149,7 @@ export default function LibraryIndexPage() {
             <button
               type="button"
               onClick={() => setCreatedName(null)}
-              className="text-green-900"
+              className="text-green-900 dark:text-green-200"
               aria-label="Fechar aviso"
             >
               ×
@@ -159,8 +159,8 @@ export default function LibraryIndexPage() {
       )}
 
       {search ? (
-        <div className="m-4 rounded-3xl bg-white p-6">
-          <h2 className="mb-1 font-display text-lg font-bold text-violet-950">
+        <div className="m-4 rounded-3xl bg-white dark:bg-neutral-900 p-6">
+          <h2 className="mb-1 font-display text-lg font-bold text-violet-950 dark:text-violet-100">
             Resultados para &ldquo;{search}&rdquo;
           </h2>
           <ActivityBrowser
@@ -173,7 +173,7 @@ export default function LibraryIndexPage() {
       ) : (
         <div className="p-4">
           {isError ? (
-            <div className="py-16 text-center text-sm text-neutral-600">
+            <div className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
               <p>Não foi possível carregar a biblioteca.</p>
               <button
                 type="button"

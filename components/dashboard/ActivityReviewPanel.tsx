@@ -110,13 +110,13 @@ export function ActivityReviewPanel() {
       {/* Left: Activity list */}
       <div className="lg:col-span-1 space-y-1">
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-xs font-medium text-neutral-600 uppercase tracking-wide">
+          <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide">
             Pendentes ({pending.length})
           </span>
         </div>
 
         {pending.length === 0 && published.length === 0 && (
-          <div className="text-center py-8 text-sm text-neutral-600">
+          <div className="text-center py-8 text-sm text-neutral-600 dark:text-neutral-400">
             Nenhuma atividade para revisar
           </div>
         )}
@@ -127,7 +127,7 @@ export function ActivityReviewPanel() {
             onClick={() => setSelectedId(activity.id)}
             className={`w-full text-left p-3 rounded-lg border transition-all ${
               selectedId === activity.id
-                ? 'border-coral-200 bg-coral-50/50 dark:bg-coral-900/10'
+                ? 'border-coral-200 dark:border-coral-900 bg-coral-50/50 dark:bg-coral-900/10'
                 : 'border-transparent hover:bg-neutral-50 dark:hover:bg-neutral-800'
             }`}
           >
@@ -138,7 +138,7 @@ export function ActivityReviewPanel() {
               <Clock className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
             </div>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs text-neutral-600">
+              <span className="text-xs text-neutral-600 dark:text-neutral-400">
                 {subjectLabel(activity.phoneme, activity.type)}
               </span>
             </div>
@@ -148,7 +148,7 @@ export function ActivityReviewPanel() {
         {published.length > 0 && (
           <>
             <div className="flex items-center gap-3 mt-6 mb-2">
-              <span className="text-xs font-medium text-neutral-600 uppercase tracking-wide">
+              <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide">
                 Publicados ({published.length})
               </span>
             </div>
@@ -158,17 +158,17 @@ export function ActivityReviewPanel() {
                 onClick={() => setSelectedId(activity.id)}
                 className={`w-full text-left p-3 rounded-lg border transition-all ${
                   selectedId === activity.id
-                    ? 'border-coral-200 bg-coral-50/50'
-                    : 'border-transparent hover:bg-neutral-50'
+                    ? 'border-coral-200 dark:border-coral-900 bg-coral-50/50 dark:bg-coral-900/50'
+                    : 'border-transparent hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-neutral-700 truncate">
+                  <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300 truncate">
                     {activity.name}
                   </span>
                   <Check className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />
                 </div>
-                <span className="text-xs text-neutral-600">
+                <span className="text-xs text-neutral-600 dark:text-neutral-400">
                   {subjectLabel(activity.phoneme, activity.type)}
                 </span>
               </button>
@@ -182,7 +182,7 @@ export function ActivityReviewPanel() {
         {actionError && (
           <p
             role="alert"
-            className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800"
+            className="mb-4 rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-4 py-2 text-sm text-red-800 dark:text-red-200"
           >
             {actionError}
           </p>
@@ -201,10 +201,10 @@ export function ActivityReviewPanel() {
                   <Badge
                     className={`text-xs ${
                       selected.status === 'PUBLISHED'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900'
                         : selected.status === 'REJECTED'
-                          ? 'bg-red-50 text-red-700 border-red-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                          ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900'
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900'
                     }`}
                     variant="outline"
                   >
@@ -220,7 +220,7 @@ export function ActivityReviewPanel() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-red-600 hover:bg-red-50 border-red-200"
+                    className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border-red-200 dark:border-red-900"
                     onClick={() => handleReject(selected.id)}
                   >
                     <X className="h-4 w-4 mr-1" />
@@ -294,7 +294,7 @@ export function ActivityReviewPanel() {
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-center h-64 text-sm text-neutral-600 border border-dashed border-neutral-200 rounded-xl">
+          <div className="flex items-center justify-center h-64 text-sm text-neutral-600 dark:text-neutral-400 border border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl">
             Selecione uma atividade para visualizar
           </div>
         )}
@@ -319,13 +319,13 @@ function ActivityPreviewImage({ activityId }: { activityId: string }) {
 
   if (!url)
     return (
-      <div className="w-full h-48 bg-neutral-100 rounded-lg animate-pulse" />
+      <div className="w-full h-48 bg-neutral-100 dark:bg-neutral-800 rounded-lg animate-pulse" />
     );
   return (
     <img
       src={url}
       alt=""
-      className="w-full rounded-lg border border-neutral-200"
+      className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800"
     />
   );
 }
@@ -335,25 +335,31 @@ function ExerciseContent({ description }: { description: string }) {
   try {
     data = JSON.parse(description);
   } catch {
-    return <p className="text-sm text-neutral-600">{description}</p>;
+    return (
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        {description}
+      </p>
+    );
   }
 
   return (
     <div className="space-y-4">
       {data.objetivo && typeof data.objetivo === 'string' && (
         <div>
-          <h4 className="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide mb-1">
             Objetivo
           </h4>
-          <p className="text-sm text-neutral-700">{data.objetivo}</p>
+          <p className="text-sm text-neutral-700 dark:text-neutral-300">
+            {data.objetivo}
+          </p>
         </div>
       )}
       {Array.isArray(data.instrucoes) && (
         <div>
-          <h4 className="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide mb-1">
             Instruções
           </h4>
-          <ol className="list-decimal list-inside space-y-1 text-sm text-neutral-700">
+          <ol className="list-decimal list-inside space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
             {data.instrucoes.map((step, i) => (
               <li key={i}>{step}</li>
             ))}
@@ -362,10 +368,10 @@ function ExerciseContent({ description }: { description: string }) {
       )}
       {Array.isArray(data.materiais) && (
         <div>
-          <h4 className="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide mb-1">
             Materiais
           </h4>
-          <ul className="list-disc list-inside text-sm text-neutral-700">
+          <ul className="list-disc list-inside text-sm text-neutral-700 dark:text-neutral-300">
             {data.materiais.map((m, i) => (
               <li key={i}>{m}</li>
             ))}
@@ -374,18 +380,22 @@ function ExerciseContent({ description }: { description: string }) {
       )}
       {data.tempo && typeof data.tempo === 'string' && (
         <div>
-          <h4 className="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide mb-1">
             Tempo
           </h4>
-          <p className="text-sm text-neutral-700">{data.tempo}</p>
+          <p className="text-sm text-neutral-700 dark:text-neutral-300">
+            {data.tempo}
+          </p>
         </div>
       )}
       {data.observacoes && typeof data.observacoes === 'string' && (
         <div>
-          <h4 className="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-1">
+          <h4 className="text-xs font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wide mb-1">
             Observações
           </h4>
-          <p className="text-sm text-neutral-700">{data.observacoes}</p>
+          <p className="text-sm text-neutral-700 dark:text-neutral-300">
+            {data.observacoes}
+          </p>
         </div>
       )}
     </div>

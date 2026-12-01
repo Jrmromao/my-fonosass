@@ -11,7 +11,7 @@ export default function SubscribePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto flex min-h-[50vh] max-w-md items-center justify-center px-6 text-center text-sm text-neutral-600">
+        <div className="mx-auto flex min-h-[50vh] max-w-md items-center justify-center px-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
           A abrir o pagamento…
         </div>
       }

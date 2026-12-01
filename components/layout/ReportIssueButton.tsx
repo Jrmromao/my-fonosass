@@ -71,9 +71,12 @@ export function ReportIssueButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 print:hidden"
+        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 shadow-lg transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 print:hidden"
       >
-        <Flag className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+        <Flag
+          className="h-4 w-4 text-neutral-500 dark:text-neutral-400"
+          aria-hidden="true"
+        />
         Reportar problema
       </button>
 
@@ -109,7 +112,7 @@ export function ReportIssueButton() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="issue-category"
-                  className="text-sm font-medium text-neutral-900"
+                  className="text-sm font-medium text-neutral-900 dark:text-neutral-100"
                 >
                   Tipo
                 </label>
@@ -117,7 +120,7 @@ export function ReportIssueButton() {
                   id="issue-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as IssueCategory)}
-                  className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700"
+                  className="h-9 w-full rounded-md border border-input bg-white dark:bg-neutral-900 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700"
                 >
                   {ISSUE_CATEGORIES.map((value) => (
                     <option key={value} value={value}>
@@ -130,7 +133,7 @@ export function ReportIssueButton() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="issue-message"
-                  className="text-sm font-medium text-neutral-900"
+                  className="text-sm font-medium text-neutral-900 dark:text-neutral-100"
                 >
                   Descrição
                 </label>
@@ -142,13 +145,16 @@ export function ReportIssueButton() {
                   rows={5}
                   placeholder="O que você estava tentando fazer e o que aconteceu?"
                 />
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Mínimo de {ISSUE_MESSAGE_MIN} caracteres.
                 </p>
               </div>
 
               {status === 'error' && (
-                <p role="alert" className="text-sm text-red-700">
+                <p
+                  role="alert"
+                  className="text-sm text-red-700 dark:text-red-300"
+                >
                   Não foi possível enviar. Tente novamente em instantes.
                 </p>
               )}

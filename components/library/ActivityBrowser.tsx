@@ -119,7 +119,10 @@ export function ActivityBrowser({
   return (
     <>
       {!isLoading && !isError && (
-        <p className="mb-4 text-sm text-neutral-600" aria-live="polite">
+        <p
+          className="mb-4 text-sm text-neutral-600 dark:text-neutral-400"
+          aria-live="polite"
+        >
           {total} {total === 1 ? 'atividade' : 'atividades'}
         </p>
       )}
@@ -127,7 +130,7 @@ export function ActivityBrowser({
       {lastDownloaded && (
         <p
           role="status"
-          className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-900"
+          className="mb-4 rounded-md border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 px-4 py-2 text-sm text-green-900 dark:text-green-200"
         >
           &ldquo;{lastDownloaded}&rdquo; baixada. Confira a pasta de downloads.
         </p>
@@ -135,7 +138,7 @@ export function ActivityBrowser({
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800"
+          className="mb-4 rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-4 py-2 text-sm text-red-800 dark:text-red-200"
         >
           {error}
         </p>
@@ -150,7 +153,7 @@ export function ActivityBrowser({
           ))}
         </Grid>
       ) : isError ? (
-        <div className="py-16 text-center text-sm text-neutral-600">
+        <div className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
           <p>Não foi possível carregar as atividades.</p>
           <Button
             variant="outline"
@@ -162,7 +165,7 @@ export function ActivityBrowser({
           </Button>
         </div>
       ) : activities.length === 0 ? (
-        <div className="py-16 text-center text-sm text-neutral-600">
+        <div className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
           <p>{emptyText}</p>
         </div>
       ) : (
@@ -200,7 +203,7 @@ export function ActivityBrowser({
         <DialogContent className="flex max-h-[85vh] max-w-lg flex-col gap-0 overflow-hidden p-0">
           {details && (
             <>
-              <DialogHeader className="shrink-0 border-b border-neutral-200 px-6 py-4 pr-12">
+              <DialogHeader className="shrink-0 border-b border-neutral-200 dark:border-neutral-800 px-6 py-4 pr-12">
                 <DialogTitle className="text-base font-semibold">
                   {details.name}
                 </DialogTitle>
@@ -214,21 +217,21 @@ export function ActivityBrowser({
                   onPickAll={() => setPicked(details.files.map((f) => f.id))}
                   onPickNone={() => setPicked([])}
                 />
-                <p className="text-sm text-neutral-600">
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">
                   {subjectLabel(details.phoneme, details.type)}
                 </p>
                 {details.description.trim() && (
-                  <p className="whitespace-pre-line text-sm text-neutral-600">
+                  <p className="whitespace-pre-line text-sm text-neutral-600 dark:text-neutral-400">
                     {details.description}
                   </p>
                 )}
               </div>
               {(details.files[0] || details.description.trim()) && (
-                <div className="flex shrink-0 flex-col gap-2 border-t border-neutral-200 bg-white px-6 py-4 sm:flex-row">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-6 py-4 sm:flex-row">
                   {details.files[0] &&
                     (details.canDownload ? (
                       <Button
-                        className="h-10 flex-1 bg-neutral-900 text-sm text-white hover:bg-neutral-800"
+                        className="h-10 flex-1 bg-neutral-900 dark:bg-neutral-100 text-sm text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
                         onClick={() =>
                           start(
                             details,
@@ -259,7 +262,7 @@ export function ActivityBrowser({
                   {details.description.trim() && (
                     <Button
                       variant="outline"
-                      className="h-10 flex-1 border-neutral-300 text-sm font-semibold"
+                      className="h-10 flex-1 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
                       onClick={printInstructions}
                     >
                       <Printer className="mr-2 h-4 w-4" aria-hidden />
@@ -337,18 +340,24 @@ function DetailsPages({
         large
         className="rounded border"
       />
-      <p className="text-xs text-neutral-600" aria-live="polite">
+      <p
+        className="text-xs text-neutral-600 dark:text-neutral-400"
+        aria-live="polite"
+      >
         Página {selected + 1} de {pages.length}
       </p>
       {picked && (
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-neutral-600" aria-live="polite">
+          <span
+            className="text-neutral-600 dark:text-neutral-400"
+            aria-live="polite"
+          >
             {picked.length} de {pages.length} páginas para baixar
           </span>
           <button
             type="button"
             onClick={picked.length === pages.length ? onPickNone : onPickAll}
-            className="font-semibold text-coral-800 underline-offset-2 hover:underline"
+            className="font-semibold text-coral-800 dark:text-coral-300 underline-offset-2 hover:underline"
           >
             {picked.length === pages.length
               ? 'Limpar seleção'
@@ -367,10 +376,10 @@ function DetailsPages({
               onClick={() => setSelected(i)}
               aria-label={`Ver página ${i + 1}`}
               aria-current={i === selected ? 'true' : undefined}
-              className={`block w-full overflow-hidden rounded border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 ${
+              className={`block w-full overflow-hidden rounded border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300 ${
                 i === selected
-                  ? 'border-violet-950'
-                  : 'border-neutral-200 hover:border-neutral-400'
+                  ? 'border-violet-950 dark:border-violet-300'
+                  : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600'
               }`}
             >
               {PREVIEWABLE(page.fileType) ? (
@@ -380,13 +389,13 @@ function DetailsPages({
                   className="aspect-[3/4]"
                 />
               ) : (
-                <span className="flex aspect-[3/4] items-center justify-center bg-neutral-50 text-xs text-neutral-500">
+                <span className="flex aspect-[3/4] items-center justify-center bg-neutral-50 dark:bg-neutral-800/50 text-xs text-neutral-500 dark:text-neutral-400">
                   {i + 1}
                 </span>
               )}
             </button>
             {picked && (
-              <label className="mt-1 flex cursor-pointer items-center justify-center gap-1.5 py-1 text-xs text-neutral-900">
+              <label className="mt-1 flex cursor-pointer items-center justify-center gap-1.5 py-1 text-xs text-neutral-900 dark:text-neutral-100">
                 <Checkbox
                   checked={picked.includes(page.id)}
                   onCheckedChange={() => onToggle(page.id)}
@@ -445,16 +454,21 @@ function Preview({
         alt={`Prévia de ${activity.name}`}
         loading="lazy"
         onError={() => setFailedSrc(src)}
-        className={`w-full bg-white object-contain ${className}`}
+        className={`w-full bg-white dark:bg-neutral-900 object-contain ${className}`}
       />
     );
   }
   return (
     <div
-      className={`flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 bg-neutral-50 px-3 text-center ${className}`}
+      className={`flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 bg-neutral-50 dark:bg-neutral-800/50 px-3 text-center ${className}`}
     >
-      <FileText className="h-8 w-8 text-neutral-400" aria-hidden />
-      <span className="text-xs text-neutral-500">Prévia indisponível</span>
+      <FileText
+        className="h-8 w-8 text-neutral-400 dark:text-neutral-500"
+        aria-hidden
+      />
+      <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        Prévia indisponível
+      </span>
     </div>
   );
 }
@@ -489,14 +503,14 @@ function ActivityThumb({
             ? `Baixar ${activity.name}`
             : `${activity.name}: assine para baixar`
         }
-        className="flex flex-1 flex-col rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 disabled:cursor-wait"
+        className="flex flex-1 flex-col rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300 disabled:cursor-wait"
       >
         <div
           className={`relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-2xl ring-2 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none ${tone.tile}`}
         >
           <Preview activity={activity} className="h-full" />
           {!activity.canDownload && (
-            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-violet-950 shadow-sm">
+            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-white/95 dark:bg-neutral-900/95 px-2 py-0.5 text-[11px] font-semibold text-violet-950 dark:text-violet-100 shadow-sm">
               <Lock className="h-3 w-3" aria-hidden />
               Assinantes
             </span>
@@ -507,18 +521,18 @@ function ActivityThumb({
             </span>
           )}
           {activity.canDownload && (
-            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-violet-950 px-2.5 py-1 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-violet-950 dark:bg-violet-200 px-2.5 py-1 text-xs font-semibold text-white dark:text-neutral-900 opacity-0 transition-opacity group-hover:opacity-100">
               <Download className="h-3.5 w-3.5" aria-hidden />
               {downloading ? 'Baixando…' : 'Baixar'}
             </span>
           )}
         </div>
         <span className="flex flex-col gap-0.5 px-1 pt-2">
-          <span className="text-sm font-bold text-violet-950">
+          <span className="text-sm font-bold text-violet-950 dark:text-violet-100">
             {activity.name}
           </span>
           {showSubject && (
-            <span className="text-xs text-neutral-600">
+            <span className="text-xs text-neutral-600 dark:text-neutral-400">
               {subjectLabel(activity.phoneme, activity.type)}
             </span>
           )}
@@ -529,7 +543,7 @@ function ActivityThumb({
         onClick={onDetails}
         aria-label={`Ver detalhes de ${activity.name}`}
         title="Ver detalhes"
-        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow-sm transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900"
+        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 dark:bg-neutral-900/95 text-neutral-800 dark:text-neutral-200 shadow-sm transition-colors hover:bg-neutral-900 dark:hover:bg-neutral-100 hover:text-white dark:hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-neutral-100"
       >
         <Eye className="h-4 w-4" aria-hidden />
       </button>

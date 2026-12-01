@@ -115,11 +115,11 @@ function ProfileSettings() {
           aria-label="Seções de configurações"
           // Stays in view while the section scrolls (desktop; on mobile it is a
           // horizontal strip above the content).
-          className="h-fit rounded-3xl bg-white p-3 md:sticky md:top-4 md:w-56 md:shrink-0 md:self-start"
+          className="h-fit rounded-3xl bg-white dark:bg-neutral-900 p-3 md:sticky md:top-4 md:w-56 md:shrink-0 md:self-start"
         >
           {groups.map((group) => (
             <div key={group.title} className="mb-4 last:mb-0">
-              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-neutral-600">
+              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400">
                 {group.title}
               </p>
               <ul className="flex gap-1 overflow-x-auto md:flex-col">
@@ -132,10 +132,10 @@ function ProfileSettings() {
                         onClick={() => setSection(section.value)}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'w-full rounded-2xl px-4 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-950',
+                          'w-full rounded-2xl px-4 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-950 dark:focus-visible:outline-violet-300',
                           active
                             ? 'bg-sun-300 font-semibold text-violet-950'
-                            : 'text-neutral-600 hover:bg-violet-50 hover:text-violet-950'
+                            : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100'
                         )}
                       >
                         {section.label}
@@ -148,11 +148,11 @@ function ProfileSettings() {
           ))}
         </nav>
 
-        <section className="min-w-0 max-w-3xl flex-1 rounded-3xl bg-white p-6">
-          <h2 className="font-display text-xl font-bold text-violet-950">
+        <section className="min-w-0 max-w-3xl flex-1 rounded-3xl bg-white dark:bg-neutral-900 p-6">
+          <h2 className="font-display text-xl font-bold text-violet-950 dark:text-violet-100">
             {current.title}
           </h2>
-          <p className="mt-1 mb-6 text-sm text-neutral-600">
+          <p className="mt-1 mb-6 text-sm text-neutral-600 dark:text-neutral-400">
             {current.description}
           </p>
 
@@ -215,24 +215,26 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
   return (
     <div className="space-y-6">
       {/* Who you are */}
-      <div className="relative overflow-hidden rounded-3xl bg-sun-200 p-6">
+      <div className="relative overflow-hidden rounded-3xl bg-sun-200 dark:bg-sun-500/20 p-6">
         <span
-          className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-white/40"
+          className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-white/40 dark:bg-neutral-900/40"
           aria-hidden
         />
         <div className="relative flex flex-wrap items-center gap-4">
-          <Avatar className="h-16 w-16 ring-4 ring-white">
-            <AvatarFallback className="bg-white font-display text-xl font-black text-violet-950">
+          <Avatar className="h-16 w-16 ring-4 ring-white dark:ring-neutral-900">
+            <AvatarFallback className="bg-white dark:bg-neutral-900 font-display text-xl font-black text-violet-950 dark:text-violet-100">
               {initials}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-xl font-black text-violet-950">
+            <p className="truncate font-display text-xl font-black text-violet-950 dark:text-violet-100">
               {name}
             </p>
-            <p className="truncate text-sm text-violet-950/80">{email}</p>
+            <p className="truncate text-sm text-violet-950/80 dark:text-violet-100/80">
+              {email}
+            </p>
           </div>
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-950">
+          <span className="rounded-full bg-white dark:bg-neutral-900 px-3 py-1 text-xs font-bold text-violet-950 dark:text-violet-100">
             {planLabel}
           </span>
         </div>
@@ -249,7 +251,7 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
           <button
             type="button"
             onClick={() => onSection('assinatura')}
-            className="mt-2 text-sm font-semibold text-coral-800 hover:underline"
+            className="mt-2 text-sm font-semibold text-coral-800 dark:text-coral-300 hover:underline"
           >
             {subscribed ? 'Gerenciar assinatura' : 'Ver planos'}
           </button>
@@ -259,10 +261,10 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
 
       {/* Account details: read-only, so a list, not a form */}
       <div>
-        <h3 className="mb-2 font-display text-base font-bold text-violet-950">
+        <h3 className="mb-2 font-display text-base font-bold text-violet-950 dark:text-violet-100">
           Dados da conta
         </h3>
-        <dl className="divide-y divide-violet-200/70 rounded-2xl bg-violet-50 px-5">
+        <dl className="divide-y divide-violet-200/70 dark:divide-neutral-800/70 rounded-2xl bg-violet-50 dark:bg-violet-950/40 px-5">
           <DetailRow label="Nome" value={name} />
           <DetailRow
             label="E-mail"
@@ -274,19 +276,19 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
 
       {phonemes.length > 0 && (
         <div>
-          <h3 className="font-display text-base font-bold text-violet-950">
+          <h3 className="font-display text-base font-bold text-violet-950 dark:text-violet-100">
             Preferências
           </h3>
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-400">
             O que você escolheu ao começar.
           </p>
-          <div className="space-y-4 rounded-2xl bg-violet-50 p-5">
+          <div className="space-y-4 rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-5">
             {phonemes.length > 0 && (
               <ChipGroup label="Fonemas">
                 {phonemes.map((code) => (
                   <span
                     key={code}
-                    className={`rounded-full px-3 py-1 font-mono text-xs font-semibold text-violet-950 ring-1 ${toneForPhoneme(code).tile}`}
+                    className={`rounded-full px-3 py-1 font-mono text-xs font-semibold text-violet-950 dark:text-violet-100 ring-1 ${toneForPhoneme(code).tile}`}
                   >
                     {phonemeLabel(code)}
                   </span>
@@ -313,8 +315,10 @@ function InfoTile({
 }) {
   return (
     <div className={`rounded-2xl p-4 ring-2 ${tone.tile}`}>
-      <p className="text-xs font-semibold text-violet-950/80">{title}</p>
-      <p className="mt-1 font-display text-2xl font-black text-violet-950">
+      <p className="text-xs font-semibold text-violet-950/80 dark:text-violet-100/80">
+        {title}
+      </p>
+      <p className="mt-1 font-display text-2xl font-black text-violet-950 dark:text-violet-100">
         {value}
       </p>
       {children}
@@ -333,12 +337,18 @@ function DetailRow({
 }) {
   return (
     <div className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4">
-      <dt className="text-sm font-semibold text-neutral-600">{title}</dt>
+      <dt className="text-sm font-semibold text-neutral-600 dark:text-neutral-400">
+        {title}
+      </dt>
       <dd className="min-w-0">
-        <span className="block break-words text-sm text-neutral-900">
+        <span className="block break-words text-sm text-neutral-900 dark:text-neutral-100">
           {value}
         </span>
-        {hint && <span className="text-xs text-neutral-600">{hint}</span>}
+        {hint && (
+          <span className="text-xs text-neutral-600 dark:text-neutral-400">
+            {hint}
+          </span>
+        )}
       </dd>
     </div>
   );
@@ -353,7 +363,9 @@ function ChipGroup({
 }) {
   return (
     <div>
-      <p className="mb-2 text-sm font-semibold text-neutral-600">{title}</p>
+      <p className="mb-2 text-sm font-semibold text-neutral-600 dark:text-neutral-400">
+        {title}
+      </p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );

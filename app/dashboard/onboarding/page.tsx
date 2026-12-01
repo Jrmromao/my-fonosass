@@ -40,25 +40,25 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-violet-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-lg border-neutral-200">
+    <div className="min-h-screen bg-violet-50 dark:bg-violet-950/40 flex items-center justify-center p-4">
+      <Card className="w-full max-w-lg border-neutral-200 dark:border-neutral-800">
         <CardContent className="p-8">
           {/* Progress */}
           <div className="flex gap-2 mb-8">
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-coral-700' : 'bg-neutral-200'}`}
+                className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-coral-700' : 'bg-neutral-200 dark:bg-neutral-700'}`}
               />
             ))}
           </div>
 
           {step === 0 && (
             <div>
-              <h1 className="text-xl font-bold text-violet-950 mb-2">
+              <h1 className="text-xl font-bold text-violet-950 dark:text-violet-100 mb-2">
                 Bem-vindo ao Almanaque da Fala
               </h1>
-              <p className="text-sm text-neutral-600 mb-6">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6">
                 Vamos personalizar a sua experiência. Leva menos de 1 minuto.
               </p>
               <Button
@@ -72,16 +72,16 @@ export default function OnboardingPage() {
 
           {step === 1 && (
             <div>
-              <h2 className="text-lg font-bold text-neutral-900 mb-2">
+              <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-2">
                 Quais fonemas você mais trabalha?
               </h2>
-              <p className="text-sm text-neutral-600 mb-4">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
                 Selecione os principais.
               </p>
               <div className="mb-6 max-h-[50vh] space-y-4 overflow-y-auto pr-1">
                 {PHONEME_GROUPS.map((group) => (
                   <div key={group.id}>
-                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                       {group.title}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -101,8 +101,8 @@ export default function OnboardingPage() {
                             }
                             className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
                               selected
-                                ? 'border-coral-700 bg-coral-50 text-coral-800'
-                                : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                                ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/20 text-coral-800 dark:text-coral-300'
+                                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                             }`}
                           >
                             {phonemeLabel(entry.code)}

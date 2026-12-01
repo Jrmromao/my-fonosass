@@ -27,7 +27,7 @@ export function PageHeader({
         className={`relative overflow-hidden rounded-3xl px-6 py-8 sm:px-8 sm:py-10 ${band}`}
       >
         <span
-          className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/35"
+          className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/35 dark:bg-neutral-900/35"
           aria-hidden
         />
         <span
@@ -39,12 +39,12 @@ export function PageHeader({
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 {title && (
-                  <h1 className="font-display text-3xl font-black leading-tight text-violet-950 sm:text-4xl">
+                  <h1 className="font-display text-3xl font-black leading-tight text-violet-950 dark:text-violet-100 sm:text-4xl">
                     {title}
                   </h1>
                 )}
                 {description && (
-                  <p className="mt-2 max-w-xl text-violet-950/80">
+                  <p className="mt-2 max-w-xl text-violet-950/80 dark:text-violet-100/80">
                     {description}
                   </p>
                 )}

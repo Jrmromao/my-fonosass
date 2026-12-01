@@ -174,7 +174,7 @@ export default function ResourceFileUpload({
             `}
           >
             <input {...getInputProps()} />
-            <Upload className="h-12 w-12 mx-auto mb-4 text-neutral-600" />
+            <Upload className="h-12 w-12 mx-auto mb-4 text-neutral-600 dark:text-neutral-400" />
             <p className="text-lg font-medium text-neutral-900 dark:text-white mb-2">
               {isDragActive
                 ? 'Solte os arquivos aqui'
@@ -213,7 +213,7 @@ export default function ResourceFileUpload({
                       {file.status === 'uploading' && (
                         <div className="mt-2">
                           <Progress value={file.progress} className="h-2" />
-                          <p className="text-xs text-neutral-600 mt-1">
+                          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                             {file.progress}% enviado
                           </p>
                         </div>
@@ -224,7 +224,7 @@ export default function ResourceFileUpload({
                     {file.status === 'success' && (
                       <Badge
                         variant="outline"
-                        className="text-green-600 border-green-600"
+                        className="text-green-600 dark:text-green-400 border-green-600"
                       >
                         <CheckCircle className="h-3 w-3 mr-1" />
                         Enviado
@@ -233,7 +233,7 @@ export default function ResourceFileUpload({
                     {file.status === 'error' && (
                       <Badge
                         variant="outline"
-                        className="text-red-600 border-red-600"
+                        className="text-red-600 dark:text-red-400 border-red-600"
                       >
                         <AlertCircle className="h-3 w-3 mr-1" />
                         Erro
@@ -243,7 +243,7 @@ export default function ResourceFileUpload({
                       variant="ghost"
                       size="sm"
                       onClick={() => removeFile(file.id)}
-                      className="text-red-600 hover:text-red-700"
+                      className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                     >
                       <X className="h-4 w-4" />
                     </Button>

@@ -44,28 +44,28 @@ export default function LibraryTopicPage() {
       <PageHeader band={tone.band}>
         <Link
           href={LIBRARY_PATH}
-          className="mb-4 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-violet-950 shadow-sm hover:bg-violet-50"
+          className="mb-4 inline-flex items-center gap-1 rounded-full bg-white dark:bg-neutral-900 px-3 py-1.5 text-sm font-semibold text-violet-950 dark:text-violet-100 shadow-sm hover:bg-violet-50 dark:hover:bg-violet-950/40"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />
           Biblioteca
         </Link>
-        <h1 className="font-display text-3xl font-black leading-tight text-violet-950 sm:text-4xl">
+        <h1 className="font-display text-3xl font-black leading-tight text-violet-950 dark:text-violet-100 sm:text-4xl">
           {topic.title}
         </h1>
         {isLoading ? (
           <div className="mt-3 max-w-xl space-y-2" aria-hidden>
-            <Skeleton className="h-4 w-full bg-white/60" />
-            <Skeleton className="h-4 w-2/3 bg-white/60" />
+            <Skeleton className="h-4 w-full bg-white/60 dark:bg-neutral-900/60" />
+            <Skeleton className="h-4 w-2/3 bg-white/60 dark:bg-neutral-900/60" />
           </div>
         ) : (
           // On error the default text is shown.
-          <p className="mt-2 max-w-xl whitespace-pre-line leading-relaxed text-violet-950/80">
+          <p className="mt-2 max-w-xl whitespace-pre-line leading-relaxed text-violet-950/80 dark:text-violet-100/80">
             {about ?? topic.about}
           </p>
         )}
       </PageHeader>
 
-      <div className="m-4 rounded-3xl bg-white p-6">
+      <div className="m-4 rounded-3xl bg-white dark:bg-neutral-900 p-6">
         <ActivityBrowser
           filter={topic.filter}
           tone={tone}

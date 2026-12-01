@@ -86,7 +86,7 @@ export function SubscriptionPanel() {
         {checkout === 'success' && (
           <p
             role="status"
-            className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
+            className="rounded-md border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 px-4 py-3 text-sm text-green-800 dark:text-green-200"
           >
             {sub?.subscribed
               ? 'Pagamento confirmado. Sua assinatura está ativa.'
@@ -96,7 +96,7 @@ export function SubscriptionPanel() {
         {checkout === 'canceled' && (
           <p
             role="status"
-            className="rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-900"
+            className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 px-4 py-3 text-sm text-neutral-900 dark:text-neutral-100"
           >
             Pagamento cancelado. Nenhuma cobrança foi feita.
           </p>
@@ -109,22 +109,24 @@ export function SubscriptionPanel() {
             Não foi possível carregar a sua assinatura. Atualize a página.
           </p>
         ) : sub.subscribed ? (
-          <section className="rounded-2xl bg-violet-50 p-6 space-y-4">
+          <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6 space-y-4">
             <div>
-              <p className="text-sm text-neutral-600">Plano atual</p>
-              <p className="text-lg font-semibold text-neutral-900">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Plano atual
+              </p>
+              <p className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                 {PRO_PLAN.name}
               </p>
             </div>
             {periodEnd && (
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
                 {sub.cancelAtPeriodEnd
                   ? `Cancelada. Você mantém o acesso até ${periodEnd}.`
                   : `Renova em ${periodEnd}.`}
               </p>
             )}
             {sub.status === 'PAST_DUE' && (
-              <p className="text-sm text-amber-800">
+              <p className="text-sm text-amber-800 dark:text-amber-200">
                 Há um pagamento pendente. Atualize a forma de pagamento.
               </p>
             )}
@@ -136,13 +138,13 @@ export function SubscriptionPanel() {
             {sub.canManage && (
               <div className="space-y-2">
                 <Button
-                  className="h-10 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold"
+                  className="h-10 bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 text-sm font-semibold"
                   onClick={openPortal}
                   loading={portalLoading}
                 >
                   {portalLoading ? 'Abrindo...' : 'Gerenciar assinatura'}
                 </Button>
-                <p className="text-sm text-neutral-600">
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">
                   No portal você atualiza o cartão, vê as faturas e cancela
                   quando quiser.
                 </p>
@@ -150,28 +152,30 @@ export function SubscriptionPanel() {
             )}
           </section>
         ) : sub.isAdmin ? (
-          <section className="rounded-2xl bg-violet-50 p-6">
-            <p className="text-sm text-neutral-900">
+          <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
+            <p className="text-sm text-neutral-900 dark:text-neutral-100">
               Sua conta é de administrador e tem acesso a toda a biblioteca.
             </p>
           </section>
         ) : (
-          <section className="rounded-2xl bg-violet-50 p-6 space-y-4">
+          <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6 space-y-4">
             <div>
-              <p className="text-sm text-neutral-600">Plano atual</p>
-              <p className="text-lg font-semibold text-neutral-900">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Plano atual
+              </p>
+              <p className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                 Sem assinatura
               </p>
-              <p className="text-sm text-neutral-600 mt-1">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
                 Você pode baixar as amostras grátis. Assine para baixar toda a
                 biblioteca.
               </p>
             </div>
-            <div className="rounded-xl bg-sun-100 p-4 ring-1 ring-sun-300 space-y-2">
-              <p className="text-base font-semibold text-neutral-900">
+            <div className="rounded-xl bg-sun-100 p-4 ring-1 ring-sun-300 dark:bg-sun-500/15 dark:ring-sun-500/40 space-y-2">
+              <p className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
                 {PRO_PLAN.name}: {formatBRL(PRO_PLAN.monthlyPrice)}/mês
               </p>
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
                 Ou {formatBRL(PRO_PLAN.yearlyPrice)} por ano:{' '}
                 {yearlyDiscountText()}.
               </p>
@@ -179,10 +183,10 @@ export function SubscriptionPanel() {
                 {PRO_PLAN.features.map((f) => (
                   <li
                     key={f}
-                    className="flex items-start gap-2 text-sm text-neutral-900"
+                    className="flex items-start gap-2 text-sm text-neutral-900 dark:text-neutral-100"
                   >
                     <Check
-                      className="h-4 w-4 mt-0.5 shrink-0 text-neutral-900"
+                      className="h-4 w-4 mt-0.5 shrink-0 text-neutral-900 dark:text-neutral-100"
                       aria-hidden
                     />
                     {f}

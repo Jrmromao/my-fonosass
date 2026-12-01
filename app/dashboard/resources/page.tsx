@@ -468,16 +468,16 @@ export default function AdminResourcesPage() {
             {/* Filters */}
             <div className="flex flex-col lg:flex-row gap-4">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-600" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-600 dark:text-neutral-400" />
                 <Input
                   placeholder="Buscar recursos..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-white border-neutral-200"
+                  className="pl-10 bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800"
                 />
               </div>
               <Select value={selectedType} onValueChange={setSelectedType}>
-                <SelectTrigger className="w-[180px] bg-white">
+                <SelectTrigger className="w-[180px] bg-white dark:bg-neutral-900">
                   <SelectValue placeholder="Todos os tipos" />
                 </SelectTrigger>
                 <SelectContent>
@@ -493,7 +493,7 @@ export default function AdminResourcesPage() {
                 value={selectedCategory}
                 onValueChange={setSelectedCategory}
               >
-                <SelectTrigger className="w-[180px] bg-white">
+                <SelectTrigger className="w-[180px] bg-white dark:bg-neutral-900">
                   <SelectValue placeholder="Todas as categorias" />
                 </SelectTrigger>
                 <SelectContent>
@@ -545,7 +545,7 @@ export default function AdminResourcesPage() {
                                 {resource.isFeatured && (
                                   <Badge
                                     variant="outline"
-                                    className="text-amber-600 border-yellow-600"
+                                    className="text-amber-600 dark:text-amber-400 border-yellow-600"
                                   >
                                     <Star className="h-3 w-3 mr-1" />
                                     Destaque
@@ -554,7 +554,7 @@ export default function AdminResourcesPage() {
                                 {resource.isFree && (
                                   <Badge
                                     variant="outline"
-                                    className="text-green-600 border-green-600"
+                                    className="text-green-600 dark:text-green-400 border-green-600"
                                   >
                                     Gratuito
                                   </Badge>
@@ -594,7 +594,7 @@ export default function AdminResourcesPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleDeleteResource(resource.id)}
-                              className="text-red-600 hover:text-red-700"
+                              className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

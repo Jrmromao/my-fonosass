@@ -52,8 +52,8 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl bg-violet-50 p-6">
-      <h3 className="mb-5 text-xs font-semibold uppercase tracking-wide text-neutral-600">
+    <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
+      <h3 className="mb-5 text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400">
         {title}
       </h3>
       {children}
@@ -77,11 +77,14 @@ function Row({
       <div>
         <Label
           htmlFor={id}
-          className="text-sm font-medium text-neutral-900 cursor-pointer"
+          className="text-sm font-medium text-neutral-900 dark:text-neutral-100 cursor-pointer"
         >
           {title}
         </Label>
-        <p id={`${id}-desc`} className="mt-0.5 text-sm text-neutral-600">
+        <p
+          id={`${id}-desc`}
+          className="mt-0.5 text-sm text-neutral-600 dark:text-neutral-400"
+        >
           {description}
         </p>
       </div>
@@ -310,13 +313,15 @@ export function PrivacyPanel() {
       <Card title="Seus dados">
         <div className="space-y-6">
           <div>
-            <p className="text-sm font-medium text-neutral-900">Exportar</p>
-            <p className="mt-0.5 mb-3 text-sm text-neutral-600">
+            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              Exportar
+            </p>
+            <p className="mt-0.5 mb-3 text-sm text-neutral-600 dark:text-neutral-400">
               Baixe tudo o que guardamos sobre você em um arquivo JSON.
             </p>
             <Button
               variant="outline"
-              className="h-10 border-neutral-300 text-sm font-semibold"
+              className="h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
               onClick={exportData}
               disabled={exporting}
             >
@@ -329,11 +334,11 @@ export function PrivacyPanel() {
             )}
           </div>
 
-          <div className="border-t border-neutral-200 pt-6">
-            <p className="text-sm font-medium text-neutral-900">
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-6">
+            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
               Corrigir dados
             </p>
-            <p className="mt-0.5 mb-3 text-sm text-neutral-600">
+            <p className="mt-0.5 mb-3 text-sm text-neutral-600 dark:text-neutral-400">
               Algum dado seu está errado ou desatualizado? Conte o que precisa
               mudar. Para mudar o email da conta, use o menu da sua foto
               (Gerenciar conta).
@@ -351,7 +356,7 @@ export function PrivacyPanel() {
             />
             <Button
               variant="outline"
-              className="mt-3 h-10 border-neutral-300 text-sm font-semibold"
+              className="mt-3 h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
               onClick={sendCorrection}
               disabled={correctionSending || correction.trim().length < 10}
             >
@@ -360,18 +365,18 @@ export function PrivacyPanel() {
             {correctionMsg && (
               <p
                 role={correctionMsg.ok ? 'status' : 'alert'}
-                className={`mt-2 text-sm ${correctionMsg.ok ? 'text-neutral-700' : 'text-destructive'}`}
+                className={`mt-2 text-sm ${correctionMsg.ok ? 'text-neutral-700 dark:text-neutral-300' : 'text-destructive'}`}
               >
                 {correctionMsg.text}
               </p>
             )}
           </div>
 
-          <div className="border-t border-neutral-200 pt-6">
-            <p className="text-sm font-medium text-neutral-900">
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-6">
+            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
               Excluir conta
             </p>
-            <p className="mt-0.5 mb-3 text-sm text-neutral-600">
+            <p className="mt-0.5 mb-3 text-sm text-neutral-600 dark:text-neutral-400">
               Apaga a sua conta e todos os seus dados. Não dá para desfazer.
             </p>
             <Button
@@ -403,8 +408,10 @@ export function PrivacyPanel() {
             detail="Escreva para o encarregado de dados e informe o que deve ser corrigido."
           />
           <div className="flex gap-1.5">
-            <dt className="font-medium text-neutral-900">Contato:</dt>
-            <dd className="text-neutral-600">
+            <dt className="font-medium text-neutral-900 dark:text-neutral-100">
+              Contato:
+            </dt>
+            <dd className="text-neutral-600 dark:text-neutral-400">
               <a
                 href={`mailto:${DPO_EMAIL}`}
                 className="underline underline-offset-2"
@@ -415,7 +422,7 @@ export function PrivacyPanel() {
           </div>
           <LegalRow term="Prazo de resposta" detail={PRIVACY_RESPONSE_TIME} />
         </dl>
-        <p className="mt-4 text-sm text-neutral-600">
+        <p className="mt-4 text-sm text-neutral-600 dark:text-neutral-400">
           <Link
             href="/privacidade"
             className="underline underline-offset-2"
@@ -439,14 +446,14 @@ export function PrivacyPanel() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir a sua conta?</AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm text-neutral-600">
+              <div className="space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
                 <p>
                   Vamos apagar a sua conta, o histórico de downloads e as suas
                   preferências. Você perde o acesso na hora. Só mantemos
                   contagens anônimas de downloads, que não identificam você.
                 </p>
                 {subscription?.data?.subscribed && (
-                  <p className="font-medium text-neutral-900">
+                  <p className="font-medium text-neutral-900 dark:text-neutral-100">
                     Sua assinatura será cancelada agora, sem reembolso do
                     período já pago.
                   </p>
@@ -458,7 +465,7 @@ export function PrivacyPanel() {
           <div className="space-y-1.5">
             <Label
               htmlFor="delete-confirm"
-              className="text-sm text-neutral-900"
+              className="text-sm text-neutral-900 dark:text-neutral-100"
             >
               Digite {DELETE_CONFIRMATION_WORD} para confirmar
             </Label>
@@ -500,8 +507,10 @@ export function PrivacyPanel() {
 function LegalRow({ term, detail }: { term: string; detail: string }) {
   return (
     <div className="flex flex-wrap gap-x-1.5">
-      <dt className="font-medium text-neutral-900">{term}:</dt>
-      <dd className="text-neutral-600">{detail}</dd>
+      <dt className="font-medium text-neutral-900 dark:text-neutral-100">
+        {term}:
+      </dt>
+      <dd className="text-neutral-600 dark:text-neutral-400">{detail}</dd>
     </div>
   );
 }

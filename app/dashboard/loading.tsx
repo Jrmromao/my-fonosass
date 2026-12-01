@@ -11,7 +11,7 @@ export default function DashboardLoading() {
     <LoadingShell>
       <HeaderBandSkeleton />
       <div className="p-4">
-        <Skeleton className="h-72 w-full rounded-2xl bg-white" />
+        <Skeleton className="h-72 w-full rounded-2xl bg-white dark:bg-neutral-900" />
       </div>
     </LoadingShell>
   );

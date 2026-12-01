@@ -69,17 +69,17 @@ export default function StartCheckout() {
           </p>
           <a
             href="/dashboard/profile?tab=assinatura"
-            className="mt-4 text-sm font-semibold text-coral-800 underline underline-offset-4"
+            className="mt-4 text-sm font-semibold text-coral-800 dark:text-coral-300 underline underline-offset-4"
           >
             Ir para assinatura
           </a>
         </>
       ) : (
         <>
-          <p className="font-display text-lg font-bold text-violet-950">
+          <p className="font-display text-lg font-bold text-violet-950 dark:text-violet-100">
             A abrir o pagamento…
           </p>
-          <p className="mt-2 text-sm text-neutral-600">
+          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
             Plano {interval === 'yearly' ? 'anual' : 'mensal'}. Não feche esta
             página.
           </p>

@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // `dark:` follows the `.dark` class on <html>, which only the dashboard sets
+  // (components/theme/DashboardThemeProvider.tsx). Public pages stay light.
+  darkMode: 'class',
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',

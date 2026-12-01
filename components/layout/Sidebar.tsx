@@ -90,13 +90,13 @@ export function Sidebar({ className }: SidebarProps) {
     <Button
       variant="ghost"
       size="icon"
-      className="md:hidden fixed top-4 left-4 z-50 rounded-full bg-white shadow-md hover:bg-neutral-100"
+      className="md:hidden fixed top-4 left-4 z-50 rounded-full bg-white dark:bg-neutral-900 shadow-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
       onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
     >
       {isMobileMenuOpen ? (
-        <X className="h-5 w-5 text-neutral-700" />
+        <X className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
       ) : (
-        <Menu className="h-5 w-5 text-neutral-700" />
+        <Menu className="h-5 w-5 text-neutral-700 dark:text-neutral-300" />
       )}
     </Button>
   );
@@ -117,7 +117,7 @@ export function Sidebar({ className }: SidebarProps) {
       <aside
         className={cn(
           // "Lúdico refinado": a white rounded card floating on the lavender.
-          'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-100 transition-all duration-200',
+          'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-100 dark:bg-background transition-all duration-200',
           isCollapsed ? 'w-20' : 'w-64',
           isMobileMenuOpen
             ? 'translate-x-0'
@@ -126,7 +126,7 @@ export function Sidebar({ className }: SidebarProps) {
         )}
         suppressHydrationWarning={true}
       >
-        <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm">
+        <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-white dark:bg-neutral-900 shadow-sm">
           {/* Logo area. The collapse/expand toggle lives here in both states:
               beside the logo when open, right under it when collapsed. */}
           <div
@@ -153,7 +153,7 @@ export function Sidebar({ className }: SidebarProps) {
                 title={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
                 aria-expanded={!isCollapsed}
                 className={cn(
-                  'hidden h-7 w-7 rounded-md p-0 text-neutral-600 hover:bg-violet-50 hover:text-violet-950 md:flex',
+                  'hidden h-7 w-7 rounded-md p-0 text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100 md:flex',
                   !isCollapsed && 'ml-auto mr-2'
                 )}
                 onClick={() => setIsCollapsed(!isCollapsed)}
@@ -189,7 +189,7 @@ export function Sidebar({ className }: SidebarProps) {
                           : 'px-4 py-3',
                         isActive
                           ? 'bg-sun-300 text-violet-950'
-                          : 'text-neutral-600 hover:bg-violet-50 hover:text-violet-950'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100'
                       )}
                       title={
                         !isHydrated || isCollapsed ? item.title : undefined
@@ -200,8 +200,8 @@ export function Sidebar({ className }: SidebarProps) {
                           className={cn(
                             'flex-shrink-0 transition-colors',
                             isActive
-                              ? 'text-violet-950'
-                              : 'text-neutral-600 group-hover:text-violet-950',
+                              ? 'text-violet-950' // on the sun-300 pill in both themes
+                              : 'text-neutral-600 dark:text-neutral-400 group-hover:text-violet-950 dark:group-hover:text-violet-100',
                             'h-5 w-5'
                           )}
                         />
@@ -224,7 +224,7 @@ export function Sidebar({ className }: SidebarProps) {
 
           {/* User profile section */}
           {user && (
-            <div className="mt-auto border-t border-violet-100 p-3 overflow-hidden">
+            <div className="mt-auto border-t border-violet-100 dark:border-neutral-800 p-3 overflow-hidden">
               <div
                 className={cn(
                   'flex items-center',

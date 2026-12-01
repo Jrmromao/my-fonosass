@@ -260,26 +260,28 @@ body {
     --sidebar-border: 214 20% 92%;
     --sidebar-ring: 4 90% 68%;
   }
+  /* Dashboard dark theme (DashboardThemeProvider). Navy-tinted to match the
+     neutral ramp: background 6%, cards = neutral-900 (10%), borders = 15%. */
   .dark {
     --background: 215 28% 6%;
     --foreground: 210 20% 95%;
-    --card: 215 28% 8%;
+    --card: 215 28% 10%;
     --card-foreground: 210 20% 95%;
-    --popover: 215 28% 8%;
+    --popover: 215 28% 10%;
     --popover-foreground: 210 20% 95%;
     --primary: 210 20% 95%;
     --primary-foreground: 215 28% 6%;
-    --secondary: 215 20% 14%;
+    --secondary: 215 25% 15%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
+    --muted: 215 25% 15%;
+    --muted-foreground: 215 12% 65%;
+    --accent: 215 25% 15%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 72% 62%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 215 25% 15%;
+    --input: 215 18% 25%;
+    --ring: 4 90% 68%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;

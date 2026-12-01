@@ -49,18 +49,20 @@ export function LibraryTopicsCard() {
   const customCount = data?.filter((t) => t.customAbout !== null).length ?? 0;
 
   return (
-    <section className="rounded-2xl bg-violet-50 p-6">
-      <h3 className="text-base font-semibold text-neutral-900">
+    <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
+      <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
         Textos da biblioteca
       </h3>
-      <p className="mt-1 mb-5 text-sm text-neutral-600">
+      <p className="mt-1 mb-5 text-sm text-neutral-600 dark:text-neutral-400">
         O parágrafo que aparece no topo da página de cada fonema e tema. Sem
         texto próprio, a página usa o texto padrão.
         {data && ` ${customCount} de ${data.length} personalizados.`}
       </p>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-600">Carregando…</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Carregando…
+        </p>
       ) : isError || !data ? (
         <p role="alert" className="text-sm text-destructive">
           Não foi possível carregar os textos.{' '}
@@ -73,31 +75,31 @@ export function LibraryTopicsCard() {
           </button>
         </p>
       ) : (
-        <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200">
+        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-md border border-neutral-200 dark:border-neutral-800">
           {data.map((topic) => (
             <li key={topic.slug}>
               <button
                 type="button"
                 aria-expanded={open === topic.slug}
                 onClick={() => setOpen(open === topic.slug ? null : topic.slug)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="text-sm font-medium text-neutral-900">
+                  <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {topic.title}
                   </span>
                   <span
                     className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${
                       topic.customAbout !== null
                         ? 'bg-sun-200 text-violet-950'
-                        : 'bg-neutral-100 text-neutral-600'
+                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                     }`}
                   >
                     {topic.customAbout !== null ? 'Personalizado' : 'Padrão'}
                   </span>
                 </span>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-neutral-600 transition-transform ${
+                  className={`h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-400 transition-transform ${
                     open === topic.slug ? 'rotate-180' : ''
                   }`}
                   aria-hidden
@@ -169,7 +171,7 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
   const fieldId = `topic-about-${topic.slug}`;
 
   return (
-    <div className="space-y-3 border-t border-neutral-100 bg-neutral-50 px-4 py-4">
+    <div className="space-y-3 border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 px-4 py-4">
       <label htmlFor={fieldId} className="sr-only">
         Texto de {topic.title}
       </label>
@@ -178,14 +180,16 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={4}
-        className="bg-white text-sm"
+        className="bg-white dark:bg-neutral-900 text-sm"
         aria-describedby={`${fieldId}-count`}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span
           id={`${fieldId}-count`}
           className={
-            tooLong ? 'font-semibold text-destructive' : 'text-neutral-600'
+            tooLong
+              ? 'font-semibold text-destructive'
+              : 'text-neutral-600 dark:text-neutral-400'
           }
         >
           {text.length}/{MAX} caracteres
@@ -193,14 +197,14 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
         <Link
           href={`${LIBRARY_PATH}/${topic.slug}`}
           target="_blank"
-          className="inline-flex items-center gap-1 font-semibold text-neutral-900 underline underline-offset-2"
+          className="inline-flex items-center gap-1 font-semibold text-neutral-900 dark:text-neutral-100 underline underline-offset-2"
         >
           Ver página
           <ExternalLink className="h-3 w-3" aria-hidden />
         </Link>
       </div>
       {topic.customAbout !== null && (
-        <details className="text-xs text-neutral-600">
+        <details className="text-xs text-neutral-600 dark:text-neutral-400">
           <summary className="cursor-pointer font-semibold">
             Ver texto padrão
           </summary>
@@ -210,7 +214,7 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          className="h-9 bg-neutral-900 text-white hover:bg-neutral-800"
+          className="h-9 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
           disabled={saving || !csrfToken || !dirty || tooLong || !text.trim()}
           onClick={() => send('PUT')}
         >
@@ -220,7 +224,7 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
           <Button
             size="sm"
             variant="outline"
-            className="h-9 border-neutral-300"
+            className="h-9 border-neutral-300 dark:border-neutral-700"
             disabled={saving || !csrfToken}
             onClick={() => send('DELETE')}
           >
@@ -232,7 +236,9 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
           className={`text-sm ${
-            message.kind === 'error' ? 'text-destructive' : 'text-green-800'
+            message.kind === 'error'
+              ? 'text-destructive'
+              : 'text-green-800 dark:text-green-200'
           }`}
         >
           {message.text}

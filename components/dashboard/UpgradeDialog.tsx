@@ -63,7 +63,7 @@ export function UpgradeDialog({
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
             Com o plano {PRO_PLAN.name} você baixa todas as atividades, com
             novidades todo mês. Cancele quando quiser.
           </p>
@@ -87,7 +87,7 @@ export function UpgradeDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full h-10 border-neutral-300 text-sm font-semibold"
+                  className="w-full h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
                   disabled={loading !== null}
                   loading={loading === 'monthly'}
                   onClick={() => startCheckout('monthly')}
@@ -111,7 +111,7 @@ export function UpgradeDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full h-10 border-neutral-300 text-sm font-semibold"
+                  className="w-full h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
                   disabled={loading !== null}
                   loading={loading === 'yearly'}
                   onClick={() => startCheckout('yearly')}

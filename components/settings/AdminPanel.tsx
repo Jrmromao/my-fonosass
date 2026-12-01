@@ -49,9 +49,13 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl bg-violet-50 p-6">
-      <h3 className="text-base font-semibold text-neutral-900">{title}</h3>
-      <p className="mt-1 mb-5 text-sm text-neutral-600">{description}</p>
+    <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
+      <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+        {title}
+      </h3>
+      <p className="mt-1 mb-5 text-sm text-neutral-600 dark:text-neutral-400">
+        {description}
+      </p>
       {children}
     </section>
   );
@@ -60,10 +64,10 @@ function Card({
 function ActivityLine({ activity }: { activity: SampleActivity }) {
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="truncate text-sm font-medium text-neutral-900">
+      <span className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
         {activity.name}
       </span>
-      <span className="text-sm text-neutral-600">
+      <span className="text-sm text-neutral-600 dark:text-neutral-400">
         {subjectLabel(activity.phoneme, activity.type)}
       </span>
     </span>
@@ -114,7 +118,7 @@ function ViewAsCard() {
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          className="h-10 border-neutral-300 text-sm font-semibold"
+          className="h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
           disabled={saving || !csrfToken}
           onClick={() => setMode('assinante')}
         >
@@ -122,7 +126,7 @@ function ViewAsCard() {
         </Button>
         <Button
           variant="outline"
-          className="h-10 border-neutral-300 text-sm font-semibold"
+          className="h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
           disabled={saving || !csrfToken}
           onClick={() => setMode('sem-assinatura')}
         >
@@ -230,7 +234,7 @@ function FreeSamplesCard() {
       <div
         role="group"
         aria-label="Mês"
-        className="mb-4 inline-flex rounded-md border border-neutral-200 p-0.5"
+        className="mb-4 inline-flex rounded-md border border-neutral-200 dark:border-neutral-800 p-0.5"
       >
         {[0, 1].map((offset) => {
           const key = monthKey(offset);
@@ -246,8 +250,8 @@ function FreeSamplesCard() {
               }}
               className={`h-8 rounded px-3 text-sm capitalize ${
                 month === key
-                  ? 'bg-neutral-100 font-semibold text-neutral-900'
-                  : 'text-neutral-600 hover:text-neutral-900'
+                  ? 'bg-neutral-100 dark:bg-neutral-800 font-semibold text-neutral-900 dark:text-neutral-100'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
               }`}
             >
               {monthLabel(key)}
@@ -257,20 +261,22 @@ function FreeSamplesCard() {
       </div>
 
       {isLoading || !current ? (
-        <p className="text-sm text-neutral-600">Carregando...</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Carregando...
+        </p>
       ) : !editing ? (
         <div className="space-y-4">
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
             {current.source === 'manual'
               ? 'Escolhidas por um administrador.'
               : 'Padrão: atividades do /s/.'}
           </p>
           {current.samples.length === 0 ? (
-            <p className="text-sm text-neutral-900">
+            <p className="text-sm text-neutral-900 dark:text-neutral-100">
               Ainda não há atividades publicadas com imagem.
             </p>
           ) : (
-            <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200">
+            <ul className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-md border border-neutral-200 dark:border-neutral-800">
               {current.samples.map((a) => (
                 <li key={a.id} className="px-4 py-3">
                   <ActivityLine activity={a} />
@@ -280,7 +286,7 @@ function FreeSamplesCard() {
           )}
           <div className="flex flex-wrap gap-2">
             <Button
-              className="h-10 bg-neutral-900 text-sm font-semibold text-white hover:bg-neutral-800"
+              className="h-10 bg-neutral-900 dark:bg-neutral-100 text-sm font-semibold text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
               onClick={() => {
                 setSelected(current.samples);
                 setEditing(true);
@@ -291,7 +297,7 @@ function FreeSamplesCard() {
             {current.source === 'manual' && (
               <Button
                 variant="outline"
-                className="h-10 border-neutral-300 text-sm font-semibold"
+                className="h-10 border-neutral-300 dark:border-neutral-700 text-sm font-semibold"
                 disabled={saving || !csrfToken}
                 onClick={backToRotation}
               >
@@ -302,7 +308,7 @@ function FreeSamplesCard() {
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-neutral-900">
+          <p className="text-sm text-neutral-900 dark:text-neutral-100">
             Selecionadas: {selected.length} de {FREE_SAMPLE_COUNT}
           </p>
           <Input
@@ -312,7 +318,7 @@ function FreeSamplesCard() {
             onChange={(e) => setSearch(e.target.value)}
             className="h-10"
           />
-          <ul className="max-h-80 divide-y divide-neutral-200 overflow-y-auto rounded-md border border-neutral-200">
+          <ul className="max-h-80 divide-y divide-neutral-200 dark:divide-neutral-800 overflow-y-auto rounded-md border border-neutral-200 dark:border-neutral-800">
             {(candidates?.data ?? []).map((a) => {
               const checked = selected.some((s) => s.id === a.id);
               const full = !checked && selected.length >= FREE_SAMPLE_COUNT;
@@ -320,7 +326,9 @@ function FreeSamplesCard() {
                 <li key={a.id}>
                   <label
                     className={`flex items-center gap-3 px-4 py-3 ${
-                      full ? 'opacity-50' : 'cursor-pointer hover:bg-neutral-50'
+                      full
+                        ? 'opacity-50'
+                        : 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
                     }`}
                   >
                     <input
@@ -336,7 +344,7 @@ function FreeSamplesCard() {
               );
             })}
             {candidates?.data?.length === 0 && (
-              <li className="px-4 py-3 text-sm text-neutral-600">
+              <li className="px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400">
                 Nenhuma atividade publicada com imagem encontrada.
               </li>
             )}
@@ -348,7 +356,7 @@ function FreeSamplesCard() {
           )}
           <div className="flex flex-wrap gap-2">
             <Button
-              className="h-10 bg-neutral-900 text-sm font-semibold text-white hover:bg-neutral-800"
+              className="h-10 bg-neutral-900 dark:bg-neutral-100 text-sm font-semibold text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
               disabled={
                 saving || !csrfToken || selected.length !== FREE_SAMPLE_COUNT
               }

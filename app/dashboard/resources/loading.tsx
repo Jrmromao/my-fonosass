@@ -10,7 +10,10 @@ export default function ResourcesLoading() {
       <div className="container mx-auto space-y-4 px-4 py-8">
         <AdminHeadingSkeleton />
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-lg bg-white" />
+          <Skeleton
+            key={i}
+            className="h-28 w-full rounded-lg bg-white dark:bg-neutral-900"
+          />
         ))}
       </div>
     </LoadingShell>

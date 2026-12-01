@@ -168,18 +168,20 @@ function GroupCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl bg-white p-6">
+    <section className="rounded-3xl bg-white dark:bg-neutral-900 p-6">
       <div className="mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${chip}`}>
             {ready} de {total}
             <span className="sr-only"> com atividades</span>
           </span>
-          <h2 className="font-display text-xl font-black text-violet-950">
+          <h2 className="font-display text-xl font-black text-violet-950 dark:text-violet-100">
             {title}
           </h2>
         </div>
-        <p className="mt-1 text-sm text-neutral-600">{description}</p>
+        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+          {description}
+        </p>
       </div>
       {children}
     </section>

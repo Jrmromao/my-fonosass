@@ -3,10 +3,12 @@
 import { ReportIssueButton } from '@/components/layout/ReportIssueButton';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ViewAsBanner } from '@/components/layout/ViewAsBanner';
+import { DashboardThemeProvider } from '@/components/theme/DashboardThemeProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
-/** Signed-in app frame: sidebar + content, with the shared query client. */
+/** Signed-in app frame: sidebar + content, with the shared query client and
+ * the dashboard theme (light / dark / system). */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -22,16 +24,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* overflow-x-clip, not -hidden: hidden makes these boxes scroll
+      <DashboardThemeProvider>
+        {/* overflow-x-clip, not -hidden: hidden makes these boxes scroll
           containers, which breaks position: sticky in the pages. */}
-      <div className="flex min-h-screen bg-violet-100 text-neutral-900 overflow-x-clip">
-        <Sidebar />
-        <main className="flex-1 overflow-x-clip min-w-0">
-          <ViewAsBanner />
-          {children}
-        </main>
-        <ReportIssueButton />
-      </div>
+        <div className="flex min-h-screen bg-violet-100 dark:bg-background text-neutral-900 dark:text-neutral-100 overflow-x-clip">
+          <Sidebar />
+          <main className="flex-1 overflow-x-clip min-w-0">
+            <ViewAsBanner />
+            {children}
+          </main>
+          <ReportIssueButton />
+        </div>
+      </DashboardThemeProvider>
     </QueryClientProvider>
   );
 }
