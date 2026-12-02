@@ -65,17 +65,18 @@ import { GET as waitingList } from '@/app/api/admin/waiting-list/route';
 import { POST as resolveCorrection } from '@/app/api/admin/correction-requests/[id]/route';
 import { resolveCorrectionRequest } from '@/lib/privacy/dataCorrectionRequests';
 import { AuthzError } from '@/lib/activities/approval';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 // The shared next/server jest mock only provides NextResponse, so requests
 // are plain objects with the members the routes use.
-const req = (url: string, init: any = {}) => ({
-  url,
-  method: init.method ?? 'GET',
-  headers: new Headers(init.headers ?? {}),
-  text: async () => init.body ?? '',
-  json: async () => JSON.parse(init.body ?? 'null'),
-});
+const req = (url: string, init: any = {}) =>
+  ({
+    url,
+    method: init.method ?? 'GET',
+    headers: new Headers(init.headers ?? {}),
+    text: async () => init.body ?? '',
+    json: async () => JSON.parse(init.body ?? 'null'),
+  }) as unknown as NextRequest;
 
 beforeEach(() => {
   jest.clearAllMocks();

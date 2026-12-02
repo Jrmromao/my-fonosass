@@ -79,7 +79,9 @@ const search = async (subscription: unknown) => {
 };
 
 describe('Activities search access', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('should not expose paid files to users without a subscription', async () => {
     const data = await search(null);

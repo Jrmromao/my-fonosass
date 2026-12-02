@@ -6,12 +6,21 @@ import { NextRequest } from 'next/server';
 
 // Mock NextRequest
 jest.mock('next/server', () => ({
-  NextRequest: jest.fn().mockImplementation((url, init) => ({
-    url,
-    method: init?.method || 'GET',
-    headers: new Map(Object.entries(init?.headers || {})),
-    json: jest.fn().mockResolvedValue(JSON.parse(init?.body || '{}')),
-  })),
+  NextRequest: jest.fn().mockImplementation(
+    (
+      url: string,
+      init?: {
+        method?: string;
+        headers?: Record<string, string>;
+        body?: string;
+      }
+    ) => ({
+      url,
+      method: init?.method || 'GET',
+      headers: new Map(Object.entries(init?.headers || {})),
+      json: jest.fn().mockResolvedValue(JSON.parse(init?.body || '{}')),
+    })
+  ),
 }));
 
 // Mock dependencies
@@ -68,7 +77,10 @@ jest.mock('@/lib/performance/cacheManager', () => ({
 }));
 
 const mockAuth = auth as jest.MockedFunction<typeof auth>;
-const mockPrisma = prisma as jest.Mocked<typeof prisma>;
+const mockPrisma = prisma as unknown as Record<
+  string,
+  Record<string, jest.Mock>
+>;
 const mockQueryCache = QueryCache as jest.Mocked<typeof QueryCache>;
 const mockCacheManager = CacheManager as jest.Mocked<typeof CacheManager>;
 
@@ -129,7 +141,7 @@ describe('/api/user/profile', () => {
 
   describe('GET /api/user/profile', () => {
     it('should return user profile successfully', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
 
       // Mock QueryCache.get to return the user data
       mockQueryCache.get.mockResolvedValue(mockUser);
@@ -181,7 +193,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should return 401 when user is not authenticated', async () => {
-      mockAuth.mockResolvedValue({ userId: null });
+      mockAuth.mockResolvedValue({ userId: null } as never);
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
       const response = await GET(request);
@@ -190,7 +202,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should return 404 when user is not found', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
@@ -200,7 +212,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should handle database errors', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
       mockPrisma.user.findUnique.mockRejectedValue(new Error('Database error'));
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
@@ -219,7 +231,7 @@ describe('/api/user/profile', () => {
         },
       };
 
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
 
       // Mock QueryCache.get to return the pro user data
       mockQueryCache.get.mockResolvedValue(proUser);
@@ -265,7 +277,7 @@ describe('/api/user/profile', () => {
 
     it('should update the name in Clerk first, then the database', async () => {
       const updatedUser = { ...mockUser, fullName: 'Updated Name' };
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
       mockPrisma.user.update.mockResolvedValue(updatedUser);
 
       const request = new NextRequest(
@@ -305,7 +317,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should refuse an email change (must go through Clerk)', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
 
       const request = new NextRequest(
         'http://localhost:3000/api/user/profile',
@@ -327,7 +339,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should reject an invalid name', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
 
       const request = new NextRequest(
         'http://localhost:3000/api/user/profile',
@@ -345,7 +357,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should return 401 when user is not authenticated', async () => {
-      mockAuth.mockResolvedValue({ userId: null });
+      mockAuth.mockResolvedValue({ userId: null } as never);
 
       const request = new NextRequest(
         'http://localhost:3000/api/user/profile',
@@ -366,7 +378,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should handle update errors', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
       mockPrisma.user.update.mockRejectedValue(new Error('Update failed'));
 
       const request = new NextRequest(
@@ -389,7 +401,7 @@ describe('/api/user/profile', () => {
     });
 
     it('should invalidate caches after update', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
+      mockAuth.mockResolvedValue({ userId: 'user_123' } as never);
       mockPrisma.user.update.mockResolvedValue(mockUser);
 
       const request = new NextRequest(

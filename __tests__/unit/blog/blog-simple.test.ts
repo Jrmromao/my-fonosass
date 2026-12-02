@@ -181,11 +181,12 @@ describe('Blog Functionality - Basic Tests', () => {
 
   describe('Error Handling', () => {
     it('should handle missing required fields gracefully', () => {
-      const incompletePost = {
-        slug: 'incomplete-post',
-        title: 'Incomplete Post',
-        // Missing other required fields
-      };
+      const incompletePost: { slug: string; title: string; excerpt?: string } =
+        {
+          slug: 'incomplete-post',
+          title: 'Incomplete Post',
+          // Missing other required fields
+        };
 
       // Should not crash when accessing missing fields
       expect(incompletePost.slug).toBe('incomplete-post');

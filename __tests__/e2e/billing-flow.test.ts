@@ -71,7 +71,7 @@ test.describe('Billing Flow E2E Tests', () => {
     await expect(page.getByText('Plano Pro')).toBeVisible();
     await expect(page.getByText('150 downloads realizados')).toBeVisible();
     await expect(page.getByText('Downloads ilimitados')).toBeVisible();
-    await expect(page.queryByRole('progressbar')).not.toBeVisible();
+    await expect(page.getByRole('progressbar')).not.toBeVisible();
   });
 
   test('should handle upgrade flow', async ({ page }) => {
