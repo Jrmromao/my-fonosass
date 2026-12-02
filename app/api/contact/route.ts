@@ -1,47 +1,36 @@
+import { apiError, apiOk } from '@/lib/api/response';
 import { COMPANY } from '@/lib/legal/company';
+import { logger } from '@/lib/logger';
 import { rateLimiters } from '@/lib/security/rateLimiter';
 import {
   CONTACT_SUBJECT_LABELS,
   contactMessageSchema,
 } from '@/lib/support/contactMessage';
-import { NextRequest, NextResponse } from 'next/server';
-
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
+import { NextRequest } from 'next/server';
 
 /** Public contact form: emails the message to support. */
 export async function POST(request: NextRequest) {
   try {
     const limit = await rateLimiters.userCreation.checkAsync(request);
     if (!limit.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Muitas tentativas. Tente novamente mais tarde.',
-        },
-        { status: 429, headers: NO_STORE }
-      );
+      return apiError('Muitas tentativas. Tente novamente mais tarde.', 429, {
+        noStore: true,
+      });
     }
 
     const parsed = contactMessageSchema.safeParse(
       await request.json().catch(() => null)
     );
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Confira os campos e tente novamente.',
-          fields: parsed.error.flatten().fieldErrors,
-        },
-        { status: 400, headers: NO_STORE }
-      );
+      return apiError('Confira os campos e tente novamente.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
     }
 
     // Bots fill the hidden field. Answer as if it worked so they learn nothing.
     if (parsed.data.website) {
-      return NextResponse.json(
-        { success: true },
-        { status: 201, headers: NO_STORE }
-      );
+      return apiOk(undefined, { status: 201, noStore: true });
     }
 
     // Lazy import: emailService builds a Resend client at module load.
@@ -54,18 +43,14 @@ export async function POST(request: NextRequest) {
       message: parsed.data.mensagem,
     });
 
-    return NextResponse.json(
-      { success: true },
-      { status: 201, headers: NO_STORE }
-    );
+    return apiOk(undefined, { status: 201, noStore: true });
   } catch (error) {
-    console.error('Error sending contact message:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: `Não foi possível enviar. Tente novamente ou escreva para ${COMPANY.contactEmail}.`,
-      },
-      { status: 500, headers: NO_STORE }
+    // No sender data in the log (LGPD): the error itself is enough to triage.
+    logger.error('contact', 'Failed to send contact message', error);
+    return apiError(
+      `Não foi possível enviar. Tente novamente ou escreva para ${COMPANY.contactEmail}.`,
+      500,
+      { noStore: true }
     );
   }
 }

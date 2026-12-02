@@ -37,7 +37,7 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - Never fetch entire collections client-side
 - URL-based state for filters (useSearchParams)
 - React Query with appropriate staleTime (30s for lists, 60s for stats)
-- API routes return: `{ success: boolean, data?: T, error?: string, pagination?: {...} }`
+- API routes return the standard shape: see "API responses" below
 
 ### Database
 - ALL schema changes via Prisma migrations only (`yarn prisma migrate dev --name <desc>`)
@@ -107,6 +107,42 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - Clerk for user auth. No token-based access: the Telegram review links
   (`approvalToken`, `/api/exercises/[id]/approve|reject`) were removed on
   2026-12-01; the `approvalToken` column stays until a later migration drops it
+
+### API responses
+- Every API route answers with one shape, built by `lib/api/response.ts`:
+  - success: `apiOk(data, { status, noStore, pagination })` returns
+    `{ success: true, data?, pagination? }`
+  - failure: `apiError(message, status, { noStore, fields })` returns
+    `{ success: false, error, fields? }`
+- `error` is a short pt-BR message the user can read. Never put stack traces,
+  SQL, Stripe/Resend/S3 messages or ids of other users in it.
+- Use `noStore: true` for anything that depends on the signed-in user.
+- Status codes mean what they say: 400 invalid input, 401 not signed in,
+  403 signed in but not allowed, 404 not found (also for "exists but not
+  yours"), 429 rate limited, 500 unexpected.
+- Exceptions, only where a contract requires another shape: webhooks
+  (Stripe, Svix), redirects, files and images, sitemap/robots.
+- Changing the shape of an existing route changes what its client reads:
+  update the client (and its test) in the same commit.
+
+### Logging
+- Server and shared code log through `lib/logger.ts`, never `console.*`:
+  `logger.error(scope, message, error, context)`, `logger.warn`,
+  `logger.info`, `logger.debug` (dev only).
+- `scope` is a short area name (`'contact'`, `'stripe-webhook'`, `'sitemap'`).
+- `logger.error` also reports to Sentry. Use it for failures someone must
+  look at; use `warn` for handled, expected problems.
+- LGPD: context carries ids and short codes only. Never names, emails, CPF,
+  phone numbers, message bodies, tokens or patient data. The logger scrubs
+  emails, CPF and phones as a safety net, not as permission.
+- ESLint warns on `console.*` in `app/`, `lib/`, `services/`, `components/`
+  and `hooks/`. Scripts (`scripts/`) and tests may use `console`.
+
+### Gradual migration (boy scout rule)
+- Many routes and files predate these two rules. Don't rewrite them in bulk.
+- When you change a file for any reason, also move that file to `apiOk` /
+  `apiError` and `logger` in the same PR, with its client and tests.
+- New files follow both rules from the start.
 
 ### Package Manager
 - ALWAYS use yarn (never npm)
