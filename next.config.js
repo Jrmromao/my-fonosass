@@ -21,7 +21,14 @@ const nextConfig = {
 
   // Native / large server-only packages used by the library previews
   // (lib/files/preview.ts): loaded from node_modules, not bundled.
-  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],
+  serverExternalPackages: [
+    'pdfjs-dist',
+    '@napi-rs/canvas',
+    // Turbopack dev bundled it under /ROOT/node_modules, where Sentry's
+    // runtime import can't find it ("Channel-based integrations will not
+    // record spans"). Load it from node_modules instead.
+    '@sentry/server-runtime-injection',
+  ],
 
   // Performance optimizations
   experimental: {
