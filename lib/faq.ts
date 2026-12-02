@@ -1,74 +1,145 @@
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
+import { COMPANY } from '@/lib/legal/company';
 import { PRO_PLAN, YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
 
-// FAQ content: shown on /faq (components/faq/FAQClient.tsx) and published as
+// FAQ content: shown on /faq (components/faq/FAQContent.tsx) and published as
 // FAQPage structured data for search engines (app/faq/page.tsx). One source,
 // so what Google shows always matches the page. Client-safe.
+//
+// Answers about plans, refunds, licence and accounts restate the Termos de
+// Uso (app/termos/page.tsx). If the terms change, update these too.
 
 export interface FaqEntry {
   question: string;
   answer: string;
 }
 
-export const FAQ_CATEGORIES = ['Geral', 'Planos', 'Conteúdo'] as const;
+export const FAQ_CATEGORIES = [
+  'Geral',
+  'Planos e pagamento',
+  'Materiais e uso',
+  'Conta e privacidade',
+] as const;
 
 export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
   Geral: [
     {
       question: 'O que é o Almanaque da Fala?',
       answer:
-        'Uma plataforma de materiais de apoio à terapia para fonoaudiólogos. Atividades imprimíveis organizadas por fonema, criadas e revisadas por profissional.',
+        'Uma biblioteca on-line de atividades de fonoaudiologia para baixar e imprimir, organizadas por fonema e por tema. Os materiais são criados e revisados por fonoaudióloga.',
     },
     {
       question: 'Para quem é a plataforma?',
       answer:
-        'Para fonoaudiólogos que atendem crianças e precisam de materiais prontos para usar em sessões.',
+        'Para fonoaudiólogos e estudantes de fonoaudiologia maiores de 18 anos, principalmente quem atende crianças e precisa de material pronto para as sessões.',
     },
     {
-      question: 'Substitui a terapia presencial?',
+      question: 'Sou mãe ou pai. Posso usar?',
       answer:
-        'Não. O Almanaque da Fala é uma ferramenta complementar. Os materiais são usados pelo profissional durante as sessões.',
+        'A plataforma é feita para profissionais. Se o seu filho faz terapia, o fonoaudiólogo dele pode usar as atividades e entregar cópias impressas para a prática em casa.',
+    },
+    {
+      question: 'Substitui a terapia?',
+      answer:
+        'Não. As atividades são material de apoio. A escolha, a adaptação e o uso com cada paciente dependem da avaliação do profissional responsável pelo atendimento.',
     },
   ],
-  Planos: [
+  'Planos e pagamento': [
     {
       question: 'Quanto custa?',
       answer: `Com a conta gratuita você baixa todo mês as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”. O plano ${PRO_PLAN.name} libera a biblioteca inteira, com downloads ilimitados, por ${formatBRL(PRO_PLAN.monthlyPrice)}/mês ou ${formatBRL(PRO_PLAN.yearlyPrice)}/ano (${YEARLY_DISCOUNT.percent}% de desconto no plano anual).`,
     },
     {
-      question: 'Posso cancelar a qualquer momento?',
-      answer:
-        'Sim. Sem multas ou taxas. O acesso permanece ativo até o fim do período pago.',
-    },
-    {
       question: 'Existe período de teste?',
-      answer: `Não há período de teste. Com a conta gratuita você explora a biblioteca e baixa todo mês as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem prazo para acabar.`,
+      answer: `Não. Com a conta gratuita você explora a biblioteca e baixa todo mês as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem prazo para acabar. As atividades grátis podem mudar de um mês para o outro.`,
     },
     {
-      question: 'Como funciona o pagamento?',
+      question: 'Quais formas de pagamento são aceitas?',
       answer:
-        'Aceitamos cartão de crédito via Stripe. A cobrança é recorrente (mensal ou anual) e pode ser cancelada a qualquer momento.',
+        'Cartão de crédito e Pix, processados pelo Stripe. Com Pix, o acesso é liberado assim que o pagamento é confirmado.',
+    },
+    {
+      question: 'A assinatura renova automaticamente?',
+      answer:
+        'Sim. No fim de cada período (mensal ou anual), a cobrança é feita no mesmo meio de pagamento, até você cancelar. Se o preço mudar, avisamos por e-mail antes, e o novo valor só vale a partir da renovação seguinte ao aviso.',
+    },
+    {
+      question: 'Como cancelo a assinatura?',
+      answer:
+        'Em Perfil, na aba Assinatura, quando quiser e sem multa. O acesso continua até o fim do período já pago, e não há nova cobrança.',
+    },
+    {
+      question: 'Posso pedir reembolso?',
+      answer: `Sim, em até 7 dias da contratação. É o direito de arrependimento (art. 49 do Código de Defesa do Consumidor): você desiste e recebe de volta o valor pago. Peça pelo e-mail ${COMPANY.contactEmail}.`,
+    },
+    {
+      question: 'Como troco o cartão de cobrança?',
+      answer:
+        'Em Perfil, na aba Assinatura, use o botão “Gerenciar assinatura”. Ele abre a página de pagamento do Stripe, onde você atualiza o cartão.',
+    },
+    {
+      // Relies on "Invoice history" being enabled in the Stripe customer
+      // portal settings (Dashboard → Settings → Billing → Customer portal).
+      question: 'Onde encontro as faturas e os recibos?',
+      answer:
+        'Em Perfil, na aba Assinatura, use o botão “Gerenciar assinatura”. Ele abre a página do Stripe com o histórico de cobranças, onde você baixa a fatura e o recibo de cada pagamento em PDF.',
+    },
+    {
+      question: 'O que acontece se um pagamento falhar?',
+      answer:
+        'O acesso às atividades pagas pode ser suspenso até a regularização. Atualize o meio de pagamento em Perfil, na aba Assinatura.',
     },
   ],
-  Conteúdo: [
+  'Materiais e uso': [
     {
       question: 'Quem cria os materiais?',
       answer:
-        'Todos os exercícios são desenvolvidos e revisados por fonoaudióloga com experiência clínica em atendimento infantil.',
+        'Todas as atividades são desenvolvidas e revisadas por fonoaudióloga com experiência clínica em atendimento infantil.',
     },
     {
-      question: 'Com que frequência novos materiais são adicionados?',
+      question: 'Quais fonemas e tipos de atividade existem?',
+      answer:
+        'A biblioteca é organizada por fonema, com atividades como encontre e circule, caça-palavras, jogo de tabuleiro e colorir e falar. Os fonemas que ainda não têm material aparecem como “Em breve”. A lista completa fica na página inicial.',
+    },
+    {
+      question: 'Com que frequência entram atividades novas?',
       answer: 'Todo mês. As atividades novas entram no plano sem custo extra.',
     },
     {
-      question: 'Quantos fonemas estão disponíveis?',
+      question: 'Em que formato as atividades vêm?',
       answer:
-        'Atualmente 16 fonemas cobertos, cada um com 4 tipos de atividade (encontre e circule, caça-palavras, jogo de tabuleiro, colorir e falar).',
+        'Em PDF, prontas para imprimir, com a marca d’água e o aviso de direitos autorais do Almanaque da Fala.',
     },
     {
-      question: 'Posso imprimir os materiais?',
+      question: 'Posso entregar as atividades aos pacientes?',
       answer:
-        'Sim. Todos os materiais vêm em formato pronto para impressão com a marca Almanaque da Fala.',
+        'Sim. Você pode imprimir e usar as atividades nos seus atendimentos e entregar cópias impressas a pacientes e familiares para a prática em casa. Não é permitido compartilhar os arquivos digitais (em grupos, redes sociais ou sites), revendê-los ou remover a marca d’água.',
+    },
+    {
+      question: 'Se eu cancelar, perco as atividades que já baixei?',
+      answer:
+        'Não. A licença das atividades baixadas durante a assinatura continua valendo para uso nos seus atendimentos depois do cancelamento. Novos downloads de atividades pagas exigem assinatura ativa.',
+    },
+  ],
+  'Conta e privacidade': [
+    {
+      question: 'Posso compartilhar a minha conta?',
+      answer:
+        'Não. A conta é pessoal e não deve ser compartilhada com outras pessoas, mesmo da mesma clínica. Cada profissional precisa da própria conta.',
+    },
+    {
+      question:
+        'Qual é a diferença entre cancelar a assinatura e excluir a conta?',
+      answer:
+        'Cancelar mantém o acesso até o fim do período já pago. Excluir a conta, em Perfil, na aba Privacidade, cancela a assinatura na hora e encerra o acesso, inclusive ao período restante.',
+    },
+    {
+      question: 'Como meus dados pessoais são tratados?',
+      answer: `Conforme a LGPD, como explicado na Política de Privacidade. Em Perfil, na aba Privacidade, você baixa uma cópia dos seus dados, pede correções e exclui a conta. Outros pedidos podem ser feitos pelo e-mail ${COMPANY.privacyEmail}, com resposta em até 15 dias.`,
+    },
+    {
+      question: 'Preciso de ajuda com a minha conta. Com quem falo?',
+      answer: 'Pela página de contato. Respondemos em até 24 horas úteis.',
     },
   ],
 };

@@ -1,13 +1,13 @@
 import { faqJsonLd } from '@/lib/faq';
 import { safeJsonLd } from '@/lib/security/jsonLd';
-import FAQClient from '@/components/faq/FAQClient';
+import FAQContent from '@/components/faq/FAQContent';
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { Metadata } from 'next';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'Perguntas Frequentes - Almanaque da Fala',
+  title: 'Perguntas Frequentes | Almanaque da Fala',
   description:
     'Encontre respostas para as principais dúvidas sobre a plataforma Almanaque da Fala. Saiba como funciona, preços, funcionalidades e muito mais.',
   keywords: [
@@ -24,6 +24,7 @@ export const metadata: Metadata = {
       'Encontre respostas para as principais dúvidas sobre a plataforma Almanaque da Fala.',
     url: 'https://www.almanaquedafala.com.br/faq',
   },
+  alternates: { canonical: 'https://www.almanaquedafala.com.br/faq' },
 };
 
 export default function FAQPage() {
@@ -31,7 +32,7 @@ export default function FAQPage() {
   const faqSchema = faqJsonLd();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-indigo-900 dark:via-indigo-800 dark:to-purple-900">
+    <div className="min-h-screen bg-violet-100 text-violet-950">
       <Script
         id="faq-schema"
         type="application/ld+json"
@@ -39,9 +40,9 @@ export default function FAQPage() {
           __html: safeJsonLd(faqSchema),
         }}
       />
-      <SharedNavbar />
-      <main className="pt-24">
-        <FAQClient />
+      <SharedNavbar tone="lavender" />
+      <main id="main-content" className="pb-16 pt-28 md:pb-20 md:pt-32">
+        <FAQContent />
       </main>
       <LandingFooter />
     </div>
