@@ -1,9 +1,11 @@
-import { getTopicAbout } from '@/lib/libraryTopicContent';
+import { apiError, apiOk } from '@/lib/api/response';
+import { getTopicAbout, getTopicPublicBody } from '@/lib/libraryTopicContent';
+import { logger } from '@/lib/logger';
 import { auth } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-// Paragraph of a library topic page (admin text or the default).
+// Paragraph of a library topic page (admin text or the default), and whether
+// the topic has a longer public text (/atividades/[slug]#sobre) to link to.
 
 const paramsSchema = z.object({ slug: z.string().regex(/^[a-z0-9-]{1,40}$/) });
 
@@ -13,37 +15,38 @@ export async function GET(
 ) {
   const { userId } = await auth();
   if (!userId) {
-    return NextResponse.json(
-      { success: false, error: 'Unauthorized' },
-      { status: 401 }
-    );
+    return apiError('Unauthorized', 401, { noStore: true });
   }
   const parsed = paramsSchema.safeParse(await params);
   if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: 'Tema inválido' },
-      { status: 400 }
-    );
+    return apiError('Tema inválido', 400, { noStore: true });
   }
 
   try {
-    const about = await getTopicAbout(parsed.data.slug);
+    const { slug } = parsed.data;
+    const [about, publicBody] = await Promise.all([
+      getTopicAbout(slug),
+      // Optional: a failure only hides the link.
+      getTopicPublicBody(slug).catch((error) => {
+        logger.warn('library-topic', 'Could not check public text', {
+          slug,
+          reason: error instanceof Error ? error.message : 'unknown',
+        });
+        return null;
+      }),
+    ]);
     if (about === null) {
-      return NextResponse.json(
-        { success: false, error: 'Tema não encontrado' },
-        { status: 404 }
-      );
+      return apiError('Tema não encontrado', 404, { noStore: true });
     }
-    return NextResponse.json(
-      { success: true, data: { about } },
-      // No HTTP cache: an admin's edit must show on the next visit.
-      { headers: { 'Cache-Control': 'private, no-store' } }
+    // No HTTP cache: an admin's edit must show on the next visit.
+    return apiOk(
+      { about, hasPublicText: publicBody !== null },
+      { noStore: true }
     );
   } catch (error) {
-    console.error('[library-topic] failed', error);
-    return NextResponse.json(
-      { success: false, error: 'Falha ao carregar o texto' },
-      { status: 500 }
-    );
+    logger.error('library-topic', 'Failed to load topic text', error, {
+      slug: parsed.data.slug,
+    });
+    return apiError('Falha ao carregar o texto', 500, { noStore: true });
   }
 }
