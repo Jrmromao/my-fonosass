@@ -196,6 +196,8 @@ O trabalho com fonemas nasais requer paciência e consistência. Cada paciente a
 
 A combinação de exercícios estruturados com atividades lúdicas e funcionais aumenta significativamente as chances de sucesso terapêutico. Mantenha sempre o foco na comunicação efetiva e na qualidade de vida do paciente.
 
+Para apoiar os exercícios acima, as [atividades do fonema /m/](/atividades/fonema-m) e do [fonema /n/](/atividades/fonema-n) do Almanaque da Fala estão prontas para imprimir.
+
 ---
 
 *Este artigo foi elaborado com base em evidências científicas e experiência clínica dos autores. Para dúvidas específicas sobre casos clínicos, consulte sempre um fonoaudiólogo especializado.*

@@ -27,6 +27,8 @@ O fonema /l/ é classificado como líquido lateral, produzido com a ponta da lí
 - /l/ medial: "bola", "calça", "mel"
 - /l/ final: "sal", "mel", "azul"
 
+Atividades para imprimir: [fonema /l/](/atividades/fonema-l) e [encontro consonantal com /l/](/atividades/encontro-l), como em "planta".
+
 ### Fonema /r/
 
 O fonema /r/ apresenta maior complexidade, com diferentes realizações dependendo da posição na palavra.
@@ -34,8 +36,10 @@ O fonema /r/ apresenta maior complexidade, com diferentes realizações dependen
 **Variações do /r/:**
 - /r/ inicial: "rato", "rosa", "rua"
 - /r/ medial simples: "cara", "pera", "cora"
-- /r/ medial duplo: "carro", "ferro", "terro"
+- /r/ medial duplo: "carro", "ferro", "torre"
 - /r/ final: "mar", "cor", "amor"
+
+Atividades para imprimir, uma para cada caso: [/R/ forte](/atividades/fonema-r-forte) (inicial e duplo), [/r/ fraco](/atividades/fonema-r-fraco) (entre vogais), [arquifonema /R/](/atividades/arquifonema-r) (final de sílaba) e [encontro consonantal com /r/](/atividades/encontro-r), como em "prato".
 
 ## Dificuldades Comuns e Classificação
 

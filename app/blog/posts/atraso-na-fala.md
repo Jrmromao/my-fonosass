@@ -64,7 +64,7 @@ A intervenção fonoaudiológica é personalizada e baseada em evidências cient
 *   **Desenvolvimento do Vocabulário e da Estrutura Frasal:** Atividades lúdicas e estruturadas para expandir o repertório de palavras e a capacidade de construir frases.
 *   **Comunicação Alternativa e Aumentativa (CAA):** Em casos mais severos, o uso de sistemas de comunicação não-verbal (como figuras, pranchas de comunicação ou dispositivos eletrônicos) pode ser introduzido.
 
-No Almanaque da Fala, disponibilizamos atividades ilustradas e prontas para imprimir que trabalham exatamente esse fonema. [Experimente grátis](/cadastro).
+No Almanaque da Fala, há [atividades de linguagem](/atividades/linguagem) e de vocabulário, como [cores](/atividades/cores) e [animais](/atividades/animais), prontas para imprimir e usar na sessão.
 
 ### Dicas Práticas para Fonoaudiólogos e Pais
 

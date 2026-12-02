@@ -6,9 +6,9 @@ author: "Eliane Mota"
 tags: ["fonema /r/", "terapia fonoaudiológica", "exercícios em casa", "linguagem infantil", "dislalia", "fonoaudiologia brasileira"]
 featured: false
 seo:
-  title: "Exercícios de Fonema /r/ para Fazer em Casa | Almanaque da Fala"
-  description: "Estratégias eficazes para auxiliar na produção do fonema /r/ em casa com orientação fonoaudiológica."
-  keywords: ["fonema r", "exercícios fonema", "dislalia", "fonoaudiologia crianças"]
+  title: "Fonema R: exercícios e atividades para treinar em casa | Almanaque da Fala"
+  description: "Exercícios para treinar o fonema R em casa: r fraco, R forte (vibrante) e encontros como pr e tr, com orientações de fonoaudióloga."
+  keywords: ["fonema r", "atividades fonema r", "r vibrante", "exercícios fonema r", "treino fonema r"]
 ---
 
 ## Dominando o Fonema /r/: Exercícios Práticos para Fazer em Casa com Orientação Fonoaudiológica
@@ -67,6 +67,8 @@ Este é frequentemente o primeiro tipo de /r/ a ser trabalhado. A chave é a vib
     *   **"Trem descarrilhado":** Use um brinquedo de trem e diga que ele "saiu dos trilhos" e faz o som "rrrrrr".
 *   **Palavras de Transição:** Uma vez que a criança consiga produzir o som isoladamente ou em sílabas simples (ex: "tra", "dra"), o fonoaudiólogo indicará palavras com /r/ vibrante simples para serem praticadas. Comece com palavras curtas e com sons conhecidos.
 
+Para a sessão ou para a prática em casa, veja as [atividades do /r/ fraco para imprimir](/atividades/fonema-r-fraco), com palavras como "arara" e "barata".
+
 #### 3. Exercícios para o /r/ em Grupo (ex: "prato", "fruta", "trem")
 
 Os encontros consonantais que envolvem o /r/ são mais complexos, pois exigem a articulação sequencial de dois sons.
@@ -80,6 +82,8 @@ Os encontros consonantais que envolvem o /r/ são mais complexos, pois exigem a 
     *   **"Fruta gostosa":** Diga que a fruta é tão gostosa que faz "ffff" e depois um som de "rrrrr". Juntar para "fr".
 *   **Jogos de Associação:** Crie cartões com imagens de objetos que contenham os encontros consonantais em questão (ex: prato, trem, flor, dragão, escova). Peça para a criança nomeá-los, focando na produção correta do som.
 
+Há também [atividades de encontro consonantal com /r/](/atividades/encontro-r), com palavras como "prato" e "bruxa", prontas para imprimir.
+
 #### 4. Exercícios para o /rr/ Vibrante Múltiplo (ex: "carro", "terra")
 
 O /rr/ múltiplo é a versão mais longa e intensa do /r/ vibrante.
@@ -89,6 +93,8 @@ O /rr/ múltiplo é a versão mais longa e intensa do /r/ vibrante.
     *   **"Motor barulhento":** Peça para a criança fazer um som de motor de carro bem forte e vibrante ("rrrrrr").
     *   **"Tigre bravo":** Incentive a imitação do rugido de um tigre.
 *   **Palavras com /rr/:** Comece com palavras curtas e com o /rr/ em posição intervocálica (entre vogais), onde é mais fácil de obter o som.
+
+Para praticar, veja as [atividades do /R/ forte para imprimir](/atividades/fonema-r-forte), com palavras como "rato" e "carro".
 
 #### Dicas Essenciais para o Sucesso em Casa:
 
@@ -105,3 +111,5 @@ O /rr/ múltiplo é a versão mais longa e intensa do /r/ vibrante.
 A jornada para dominar o fonema /r/ pode ser desafiadora, mas com a parceria entre fonoaudiólogo e família, e a aplicação de estratégias e exercícios consistentes em casa, o sucesso é totalmente alcançável. Lembrem-se que a paciência, a diversão e o reforço positivo são ferramentas poderosas nesse processo. A fonoaudiologia brasileira, através de seus profissionais qualificados e do compromisso com a atualização e a prática baseada em evidências, está pronta para guiar essa jornada, garantindo que cada criança possa se expressar plenamente e com confiança.
 
 Se você é um fonoaudiólogo, encoraje seus pacientes a integrarem essas práticas em suas rotinas. Se você é um pai ou cuidador, converse com o fonoaudiólogo de seu filho para adaptar essas sugestões à realidade terapêutica dele. Juntos, podemos ajudar a construir um futuro de comunicação mais clara e confiante para nossas crianças.
+
+No Almanaque da Fala, as atividades separam cada tipo de R: [/r/ fraco](/atividades/fonema-r-fraco), [/R/ forte](/atividades/fonema-r-forte), [encontro consonantal com /r/](/atividades/encontro-r) e [arquifonema /R/](/atividades/arquifonema-r), como em "porta" e "mar". Todas prontas para imprimir.

@@ -25,6 +25,11 @@ export default function LandingFooter() {
             </h4>
             <ul className="space-y-3">
               <li>
+                <Link href="/atividades" className={linkClass}>
+                  Atividades por fonema
+                </Link>
+              </li>
+              <li>
                 <Link href="/blog" className={linkClass}>
                   Blog
                 </Link>

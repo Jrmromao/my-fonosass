@@ -47,11 +47,11 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
   'Planos e pagamento': [
     {
       question: 'Quanto custa?',
-      answer: `Com a conta gratuita você baixa todo mês as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”. O plano ${PRO_PLAN.name} libera a biblioteca inteira, com downloads ilimitados, por ${formatBRL(PRO_PLAN.monthlyPrice)}/mês ou ${formatBRL(PRO_PLAN.yearlyPrice)}/ano (${YEARLY_DISCOUNT.percent}% de desconto no plano anual).`,
+      answer: `Com a conta gratuita você baixa as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”. O plano ${PRO_PLAN.name} libera a biblioteca inteira, com downloads ilimitados, por ${formatBRL(PRO_PLAN.monthlyPrice)}/mês ou ${formatBRL(PRO_PLAN.yearlyPrice)}/ano (${YEARLY_DISCOUNT.percent}% de desconto no plano anual).`,
     },
     {
       question: 'Existe período de teste?',
-      answer: `Não. Com a conta gratuita você explora a biblioteca e baixa todo mês as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem prazo para acabar. As atividades grátis podem mudar de um mês para o outro.`,
+      answer: `Não. Com a conta gratuita você explora a biblioteca e baixa as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem prazo para acabar. As demais fazem parte da assinatura.`,
     },
     {
       question: 'Quais formas de pagamento são aceitas?',
@@ -108,7 +108,7 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
     {
       question: 'Em que formato as atividades vêm?',
       answer:
-        'Em PDF, prontas para imprimir, com a marca d’água e o aviso de direitos autorais do Almanaque da Fala.',
+        'Em PDF ou em imagem (PNG ou JPG), prontas para imprimir, com a marca d’água e o aviso de direitos autorais do Almanaque da Fala. Quando você baixa várias páginas de uma vez, elas vêm juntas em um arquivo ZIP.',
     },
     {
       question: 'Posso entregar as atividades aos pacientes?',

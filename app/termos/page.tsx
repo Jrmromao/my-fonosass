@@ -62,10 +62,9 @@ export default function TermsPage() {
 
       <Section id="gratis" title="3. O que é grátis">
         <p>
-          Com uma conta gratuita, você baixa todo mês as {FREE_SAMPLE_COUNT}{' '}
-          atividades marcadas como &ldquo;Grátis&rdquo;. As demais atividades
-          exigem assinatura. Podemos mudar quais atividades são grátis a cada
-          mês.
+          Com uma conta gratuita, você baixa as {FREE_SAMPLE_COUNT} atividades
+          marcadas como &ldquo;Grátis&rdquo;. As demais atividades exigem
+          assinatura. Podemos mudar quais são as atividades grátis.
         </p>
       </Section>
 

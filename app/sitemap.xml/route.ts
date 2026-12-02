@@ -1,5 +1,7 @@
 import { prisma } from '@/app/db';
 import { getAllPosts } from '@/lib/blog';
+import { getPublicTopicCounts } from '@/lib/publicCatalog';
+import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { NextResponse } from 'next/server';
 
 const BASE_URL = 'https://www.almanaquedafala.com.br';
@@ -52,6 +54,22 @@ async function getResourceEntries(): Promise<SitemapEntry[]> {
   }
 }
 
+// Topic pages appear once they have activities; refresh hourly so new ones
+// show up without a deploy.
+export const revalidate = 3600;
+
+async function getTopicEntries(): Promise<SitemapEntry[]> {
+  const counts = await getPublicTopicCounts();
+  return [
+    { url: `${BASE_URL}${PUBLIC_ACTIVITIES_PATH}` },
+    ...listPublicTopics()
+      .filter((topic) => (counts.get(topic.publicSlug) ?? 0) > 0)
+      .map((topic) => ({
+        url: `${BASE_URL}${PUBLIC_ACTIVITIES_PATH}/${topic.publicSlug}`,
+      })),
+  ];
+}
+
 export async function GET() {
   const posts = getAllPosts();
 
@@ -67,6 +85,7 @@ export async function GET() {
       url: `${BASE_URL}/blog/${post.slug}`,
       lastModified: toDate(post.date),
     })),
+    ...(await getTopicEntries()),
     ...(await getResourceEntries()),
   ];
 

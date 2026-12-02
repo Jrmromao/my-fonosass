@@ -5,6 +5,9 @@ User-agent: *
 Disallow: /painel/
 Disallow: /dashboard/
 Disallow: /api/
+# Public watermarked thumbnails shown on /atividades: let crawlers render them.
+Allow: /api/public-preview/
+Allow: /api/free-preview/
 Disallow: /admin/
 Disallow: /consent-dashboard/
 Disallow: /data-rights/
