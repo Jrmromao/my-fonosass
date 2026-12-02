@@ -107,7 +107,7 @@ export default function TopicTabs({
       <div
         role="tablist"
         aria-label="Conteúdo do tema"
-        className="-mt-2 flex gap-6 overflow-x-auto border-b border-neutral-200"
+        className="-mt-2 flex gap-6 border-b border-neutral-200"
       >
         {tabs.map((tab) => {
           const selected = active === tab.key;
