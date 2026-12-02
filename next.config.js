@@ -118,6 +118,26 @@ const nextConfig = {
         destination: '/blog/exercicios-fonemas-criancas',
         permanent: true,
       },
+      // Misspelled URLs that got Google impressions and clicks (Search
+      // Console, Dec 2026). Send them to the real posts.
+      ...[
+        'exercicios-de-fonema-r-para-fazem-em-casa',
+        'exercicios-de-fonema-r-para-fazendo-em-casa',
+        'exercicios-de-fonema-r-para-faz-em-casa',
+        'exercicios-de-fonema-r-para-fazert-em-casa',
+        'exercicios-de-fonema-r-para-fazer-in-casa',
+        'exercicios-de-fonema-r-para-fazer-en-casa',
+        'exercicios-de-fono-r-para-fazer-em-casa',
+      ].map((slug) => ({
+        source: `/blog/${slug}`,
+        destination: '/blog/exercicios-de-fonema-r-para-fazer-em-casa',
+        permanent: true,
+      })),
+      {
+        source: '/blog/quando-procurar-fonoaudiologo',
+        destination: '/blog/quando-procurar-um-fonoaudiologo-para-meu-filho',
+        permanent: true,
+      },
       // One sitemap lists every page; the old extra ones point to it.
       {
         source: '/sitemap-index.xml',

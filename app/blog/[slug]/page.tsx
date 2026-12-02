@@ -9,6 +9,11 @@ interface BlogPostPageProps {
   }>;
 }
 
+// Every post is a file in the repo and is built ahead of time, so any other
+// slug is a real 404. Without this, the root loading.tsx starts streaming
+// before notFound() runs and unknown slugs answered 200 ("soft 404").
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const posts = getAllPosts();
   return posts.map((post) => ({

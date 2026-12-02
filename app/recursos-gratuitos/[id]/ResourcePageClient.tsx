@@ -72,11 +72,8 @@ export default function ResourcePageClient({
     },
     isAccessibleForFree: resource.isFree,
     downloadUrl: `https://www.almanaquedafala.com.br/api/resources/${resource.id}/file`,
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: resource.rating,
-      ratingCount: Math.floor(resource.downloadCount / 10), // Estimate based on downloads
-    },
+    // No aggregateRating: there are no real user reviews, and an estimated
+    // count breaks Google's review snippet rules (risk of a manual action).
     interactionStatistic: [
       {
         '@type': 'InteractionCounter',
