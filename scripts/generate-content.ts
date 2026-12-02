@@ -8,6 +8,7 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { BLOG_SLUG_PATTERN, parseBlogPost } from '../lib/blog';
+import { listPublicTopics, topicHeading } from '../lib/publicTopics';
 import { generateActivityContent } from '../lib/activities/generateContent';
 import { checkCoherence } from '../lib/activities/coherenceGate';
 import { ActivityPDFRenderer } from '../lib/activities/pdfRenderer';
@@ -495,7 +496,11 @@ Requisitos:
 - Público: fonoaudiólogos e pais de crianças em terapia
 
 IMPORTANTE - Conversão:
-- No meio do artigo, inclua um parágrafo natural mencionando que o Almanaque da Fala oferece atividades prontas para imprimir sobre este tema. Use algo como: "No Almanaque da Fala, disponibilizamos atividades ilustradas e prontas para imprimir que trabalham exatamente esse fonema. [Experimente grátis](/cadastro)."
+- Quando o artigo tratar de um fonema ou tema desta lista, inclua no máximo 3 links naturais para as páginas de atividades correspondentes, no formato markdown [texto](URL). Use SOMENTE estas URLs, nunca invente outras:
+${listPublicTopics()
+  .map((t) => `  - ${topicHeading(t)}: /atividades/${t.publicSlug}`)
+  .join('\n')}
+- Se nenhum tema da lista se aplicar, use um único link para /atividades.
 - No final, inclua um CTA claro: "Quer receber atividades prontas para usar na sua prática? Cadastre-se gratuitamente no Almanaque da Fala e acesse nossa biblioteca de materiais."
 - NÃO seja agressivo na venda. O CTA deve ser natural e útil, como uma recomendação de colega.
 

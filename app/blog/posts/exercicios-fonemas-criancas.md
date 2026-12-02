@@ -47,12 +47,14 @@ Os **fonemas** são as menores unidades sonoras da linguagem que distinguem o si
 - Imite o som de passos: /p/, /p/, /p/
 - Use movimentos corporais
 - Torne lúdico e divertido
+- Atividades para imprimir: [fonema /p/](/atividades/fonema-p), [/b/](/atividades/fonema-b) e [/m/](/atividades/fonema-m)
 
 #### Exercícios de Fonemas Dentais
 **Atividade - "Tic-Tac"**:
 - Imite o som do relógio
 - Use gestos com as mãos
 - Varie a velocidade
+- Atividades para imprimir: [fonema /t/](/atividades/fonema-t) e [/d/](/atividades/fonema-d)
 
 ### Para Crianças de 4-5 anos
 
@@ -61,12 +63,14 @@ Os **fonemas** são as menores unidades sonoras da linguagem que distinguem o si
 - Imite o som da serpente: /s/
 - Use movimento ondulante
 - Trabalhe continuidade do som
+- Atividades para imprimir: [fonema /s/](/atividades/fonema-s) e [/z/](/atividades/fonema-z)
 
 #### Exercícios de Fonemas Líquidos
 **Atividade - "Leão"**:
 - Imite o rugido: /r/
 - Use gestos dramáticos
 - Trabalhe força e clareza
+- Atividades para imprimir: [fonema /l/](/atividades/fonema-l), [/r/ fraco](/atividades/fonema-r-fraco) e [/R/ forte](/atividades/fonema-r-forte)
 
 ## Etapas da Terapia de Fonemas
 
@@ -137,6 +141,7 @@ Cada criança tem um ritmo próprio, mas o processo costuma seguir uma sequênci
 - **Sondas**: Para posicionamento
 - **Espátulas**: Para exercícios de língua
 - **Aplicativos**: Para exercícios interativos
+- **Atividades impressas**: [atividades por fonema](/atividades), prontas para imprimir
 
 ## Quando Buscar Ajuda Profissional
 

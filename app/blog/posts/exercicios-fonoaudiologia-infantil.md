@@ -51,9 +51,9 @@ Os **exercícios de fonoaudiologia infantil** podem ser categorizados de diversa
     *   **Manipulação de fonemas:** "Se tirarmos o /p/ de 'pato', o que sobra?" (ato).
 
 2.  **Exercícios de Articulação e Produção de Fonemas:** Focados em ensinar a criança a posicionar corretamente a língua, lábios e mandíbula para produzir sons específicos.
-    *   **Para o fonema /r/ vibrante:** Exercícios de vibração de língua, imitação de sons de motor, ou trava-línguas adaptados.
-    *   **Para o fonema /s/:** Exercícios para posicionamento da língua atrás dos dentes superiores, sopro direcionado.
-    *   **Para o fonema /l/:** Exercícios de elevação da ponta da língua, imitação de sons de sino.
+    *   **Para o fonema [/r/ vibrante](/atividades/fonema-r-forte):** Exercícios de vibração de língua, imitação de sons de motor, ou trava-línguas adaptados.
+    *   **Para o fonema [/s/](/atividades/fonema-s):** Exercícios para posicionamento da língua atrás dos dentes superiores, sopro direcionado.
+    *   **Para o fonema [/l/](/atividades/fonema-l):** Exercícios de elevação da ponta da língua, imitação de sons de sino.
 
 3.  **Exercícios de Linguagem Expressiva e Receptiva:**
     *   **Vocabulário:** Apresentação de figuras, objetos, e nomeação. Jogos de memória com imagens e palavras.
@@ -82,7 +82,7 @@ A colaboração entre o fonoaudiólogo e a família é um pilar para o sucesso d
 *   **Seja Claro e Conciso:** Explique as instruções de forma simples e objetiva.
 *   **Ofereça Feedback Positivo:** Reforce os acertos e incentive o esforço.
 *   **Oriente os Pais:** Ensine os familiares a dar continuidade aos exercícios em casa, de forma prazerosa.
-*   **Varie os Materiais:** Mantenha a motivação utilizando diferentes recursos. No Almanaque da Fala, disponibilizamos atividades ilustradas e prontas para imprimir que trabalham exatamente esse fonema. [Experimente grátis](/cadastro).
+*   **Varie os Materiais:** Mantenha a motivação utilizando diferentes recursos. As [atividades por fonema do Almanaque da Fala](/atividades) estão prontas para imprimir e ajudam a variar o material entre as sessões.
 
 **Para Pais:**
 
