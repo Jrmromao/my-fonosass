@@ -80,22 +80,37 @@ export class InputValidator {
 
   // Sanitize string input to prevent XSS and injection attacks
   static sanitizeString(input: string): string {
-    return input
-      .replace(/[<>]/g, '') // Remove HTML tags
-      .replace(/['"]/g, '') // Remove quotes
-      .replace(/[;]/g, '') // Remove semicolons
-      .replace(/[--]/g, '') // Remove SQL comments
-      .replace(/\/\*[\s\S]*?\*\//g, '') // Remove SQL block comments
-      .replace(/script/gi, '') // Remove script tags
-      .replace(/javascript:/gi, '') // Remove javascript: protocol
-      .replace(/on\w+\s*=/gi, '') // Remove event handlers
-      .trim();
+    return (
+      input
+        .replace(/[<>]/g, '') // Remove HTML tags
+        .replace(/['"]/g, '') // Remove quotes
+        .replace(/[;]/g, '') // Remove semicolons
+        // "--" only. Was /[--]/, a character class that removed EVERY hyphen
+        // ("guarda-chuva" -> "guardachuva", "Ana-Maria" -> "AnaMaria").
+        .replace(/--/g, '') // Remove SQL comments
+        .replace(/\/\*[\s\S]*?\*\//g, '') // Remove SQL block comments
+        // Protocol before the bare word: removing "script" first left
+        // "java:" behind, so this rule never matched.
+        .replace(/javascript:/gi, '') // Remove javascript: protocol
+        .replace(/script/gi, '') // Remove script tags
+        .replace(/on\w+\s*=/gi, '') // Remove event handlers
+        .trim()
+    );
   }
 
   // Validate and sanitize object recursively
   static sanitizeObject<T>(obj: T): T {
     if (typeof obj !== 'object' || obj === null) {
       return obj;
+    }
+
+    // Arrays stay arrays. Before, { tags: ['a'] } became { tags: { 0: 'a' } }.
+    if (Array.isArray(obj)) {
+      return obj.map((item) =>
+        typeof item === 'string'
+          ? this.sanitizeString(item)
+          : this.sanitizeObject(item)
+      ) as T;
     }
 
     const sanitized = {} as T;
@@ -213,7 +228,7 @@ export class InputValidator {
         const sanitizedValue = value
           .replace(/['"]/g, '') // Remove quotes
           .replace(/[;]/g, '') // Remove semicolons
-          .replace(/[--]/g, '') // Remove SQL comments
+          .replace(/--/g, '') // Remove SQL comments (was /[--]/: every hyphen)
           .replace(/\/\*[\s\S]*?\*\//g, '') // Remove block comments
           .replace(/union/gi, '') // Remove UNION
           .replace(/select/gi, '') // Remove SELECT
