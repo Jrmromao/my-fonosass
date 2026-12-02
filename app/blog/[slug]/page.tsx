@@ -29,8 +29,15 @@ export async function generateMetadata({
     };
   }
 
+  // The root layout's title template appends "| Almanaque da Fala", and most
+  // posts already end their SEO title with it. Strip it to avoid doubling.
+  const seoTitle = (post.seo?.title || post.title).replace(
+    /\s*\|\s*Almanaque da Fala\s*$/i,
+    ''
+  );
+
   return {
-    title: post.seo?.title || post.title,
+    title: seoTitle,
     description: post.seo?.description || post.excerpt,
     keywords: post.seo?.keywords || post.tags,
     alternates: {
@@ -56,12 +63,17 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
-  // Get related articles
-  const allPosts = getAllPosts();
-  const relatedPosts = allPosts
-    .filter((p) => p.slug !== post.slug)
-    .filter((p) => p.tags?.some((tag) => post.tags?.includes(tag)))
-    .slice(0, 3);
+  // Every post links to 3 others, so crawlers can reach all posts from any
+  // one of them. Posts sharing a tag come first, then the most recent ones
+  // (tags rarely match exactly, which left many posts with no links).
+  const others = getAllPosts().filter((p) => p.slug !== post.slug);
+  const byTag = others.filter((p) =>
+    p.tags.some((tag) => post.tags.includes(tag))
+  );
+  const relatedPosts = [
+    ...byTag,
+    ...others.filter((p) => !byTag.includes(p)),
+  ].slice(0, 3);
 
   return <BlogPostClient post={post} relatedPosts={relatedPosts} />;
 }

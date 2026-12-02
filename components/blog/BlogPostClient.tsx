@@ -289,16 +289,42 @@ export default function BlogPostClient({
                   <ConversionCTA variant="article" className="mt-10" />
                 </div>
 
-                <div className="mt-6 lg:hidden">
-                  <PopularPosts limit={5} sortBy="engagement" />
-                </div>
+                {relatedPosts.length > 0 && (
+                  <section
+                    aria-labelledby="continue-lendo"
+                    className="mt-6 rounded-3xl bg-white p-6 sm:p-8"
+                  >
+                    <h2
+                      id="continue-lendo"
+                      className="font-display text-xl font-bold text-violet-950"
+                    >
+                      Continue lendo
+                    </h2>
+                    <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+                      {relatedPosts.slice(0, 3).map((related) => (
+                        <li key={related.slug}>
+                          <Link
+                            href={`/blog/${related.slug}`}
+                            className="block h-full rounded-2xl border border-neutral-200 p-4 transition-colors hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+                          >
+                            <span className="line-clamp-3 text-sm font-semibold leading-snug text-neutral-900">
+                              {related.title}
+                            </span>
+                            <span className="mt-2 line-clamp-3 block text-xs leading-relaxed text-neutral-600">
+                              {related.excerpt}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </article>
 
-              {/* self-start: grid items stretch by default, which leaves a
-                  sticky element no room to move. The max height and scroll
-                  keep a tall sidebar reachable on short screens. The padding
-                  stops overflow from clipping focus rings. */}
-              <aside className="space-y-4 lg:sticky lg:top-28 lg:col-span-1 lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:p-1">
+              {/* Short enough to fit on screen, so it stays pinned under the
+                  navbar without inner scrolling. self-start keeps the grid
+                  from stretching it, which would leave sticky no room. */}
+              <aside className="space-y-4 lg:sticky lg:top-28 lg:col-span-1 lg:self-start">
                 <div className="rounded-3xl bg-white p-5">
                   <h2 className="text-sm font-semibold text-violet-950">
                     Neste artigo
@@ -333,34 +359,7 @@ export default function BlogPostClient({
                   </dl>
                 </div>
 
-                <div className="hidden lg:block">
-                  <PopularPosts limit={5} sortBy="engagement" />
-                </div>
-
-                {relatedPosts.length > 0 && (
-                  <div className="rounded-3xl bg-white p-5">
-                    <h2 className="text-sm font-semibold text-violet-950">
-                      Relacionados
-                    </h2>
-                    <ul className="mt-4 space-y-3">
-                      {relatedPosts.slice(0, 3).map((related) => (
-                        <li key={related.slug}>
-                          <Link
-                            href={`/blog/${related.slug}`}
-                            className="block rounded-xl p-2 transition-colors hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700"
-                          >
-                            <span className="text-sm font-medium leading-snug text-neutral-900">
-                              {related.title}
-                            </span>
-                            <span className="mt-1 line-clamp-2 block text-xs text-neutral-600">
-                              {related.excerpt}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                <PopularPosts limit={3} sortBy="engagement" />
               </aside>
             </div>
           </div>
