@@ -3,7 +3,9 @@ import 'server-only';
 import { prisma } from '@/app/db';
 import { getFreeSamples } from '@/lib/access';
 import { TYPE_LABELS, label } from '@/lib/activityLabels';
-import { getTopicAbout } from '@/lib/libraryTopicContent';
+import { getTopicAbout, getTopicPublicBody } from '@/lib/libraryTopicContent';
+import { sanitizeHtml } from '@/lib/security/sanitizeHtml';
+import { marked } from 'marked';
 import {
   findPublicTopic,
   listPublicTopics,
@@ -39,8 +41,17 @@ export interface PublicFreeSample {
 export interface PublicTopicData {
   count: number;
   about: string;
+  /** Sanitized HTML of the clinical team's public text, or null. */
+  publicHtml: string | null;
   activities: PublicActivity[];
   freeSamples: PublicFreeSample[];
+}
+
+/** Admin markdown to safe HTML (same pipeline as the blog). */
+function renderMarkdown(markdown: string): string {
+  return sanitizeHtml(
+    marked.parse(markdown, { gfm: true, async: false }) as string
+  );
 }
 
 // Names are stored as "Animais (Fonema /S/)"; the page already names the phoneme.
@@ -104,11 +115,19 @@ const loadTopicData = cache(async function loadTopicData(
   publicSlug: string
 ): Promise<PublicTopicData> {
   const topic = findPublicTopic(publicSlug);
-  if (!topic) return { count: 0, about: '', activities: [], freeSamples: [] };
+  if (!topic) {
+    return {
+      count: 0,
+      about: '',
+      publicHtml: null,
+      activities: [],
+      freeSamples: [],
+    };
+  }
   const fallbackAbout = publicAbout(topic.about);
   try {
     const where = whereFor(topic);
-    const [count, rows, about, samples] = await Promise.all([
+    const [count, rows, about, samples, publicBody] = await Promise.all([
       prisma.activity.count({ where }),
       prisma.activity.findMany({
         where,
@@ -118,6 +137,12 @@ const loadTopicData = cache(async function loadTopicData(
       }),
       getTopicAbout(topic.slug),
       getFreeSamples(),
+      // Optional text: a failure here (e.g. a preview database without the
+      // latest migration) must not empty the whole page.
+      getTopicPublicBody(topic.slug).catch((error) => {
+        console.error(`[atividades] no public text for ${topic.slug}`, error);
+        return null;
+      }),
     ]);
 
     const inTopic = samples.filter((s) =>
@@ -129,6 +154,7 @@ const loadTopicData = cache(async function loadTopicData(
     return {
       count,
       about: about ? publicAbout(about) : fallbackAbout,
+      publicHtml: publicBody ? renderMarkdown(publicBody) : null,
       activities: rows.map((row) => ({
         id: row.id,
         title: cleanTitle(row.name),
@@ -143,6 +169,12 @@ const loadTopicData = cache(async function loadTopicData(
     };
   } catch (error) {
     console.error(`[atividades] failed to load ${topic.publicSlug}`, error);
-    return { count: 0, about: fallbackAbout, activities: [], freeSamples: [] };
+    return {
+      count: 0,
+      about: fallbackAbout,
+      publicHtml: null,
+      activities: [],
+      freeSamples: [],
+    };
   }
 });

@@ -5,6 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useCSRF } from '@/hooks/useCSRF';
 import { LIBRARY_PATH } from '@/lib/libraryUrl';
+import {
+  listPublicTopics,
+  PUBLIC_ACTIVITIES_PATH,
+  topicNoun,
+} from '@/lib/publicTopics';
+import {
+  TEMPLATE_PLACEHOLDER,
+  topicPublicTemplate,
+} from '@/lib/topicPublicTemplate';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -13,8 +22,10 @@ import { useState } from 'react';
 // Admin: edit the paragraph shown at the top of each library topic page.
 // Saved in LibraryTopicContent; "Restaurar padrão" deletes the custom text.
 
-// Keep in sync with TOPIC_ABOUT_MAX (lib/libraryTopicContent.ts, server-only).
+// Keep in sync with TOPIC_ABOUT_MAX / TOPIC_PUBLIC_MAX
+// (lib/libraryTopicContent.ts, server-only).
 const MAX = 800;
+const PUBLIC_MAX = 6000;
 
 interface TopicContent {
   slug: string;
@@ -22,6 +33,8 @@ interface TopicContent {
   defaultAbout: string;
   customAbout: string | null;
   updatedAt: string | null;
+  publicBody: string | null;
+  publicUpdatedAt: string | null;
 }
 
 interface ListResponse {
@@ -48,6 +61,7 @@ export function LibraryTopicsCard() {
   });
   const [open, setOpen] = useState<string | null>(null);
   const customCount = data?.filter((t) => t.customAbout !== null).length ?? 0;
+  const publicCount = data?.filter((t) => t.publicBody !== null).length ?? 0;
 
   return (
     <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
@@ -56,8 +70,11 @@ export function LibraryTopicsCard() {
       </h3>
       <p className="mt-1 mb-5 text-sm text-neutral-600 dark:text-neutral-400">
         O parágrafo que aparece no topo da página de cada fonema e tema. Sem
-        texto próprio, a página usa o texto padrão.
-        {data && ` ${customCount} de ${data.length} personalizados.`}
+        texto próprio, a página usa o texto padrão. Cada tema também pode ter um
+        texto mais longo para a página pública (/atividades), que ajuda a página
+        a aparecer no Google.
+        {data &&
+          ` ${customCount} de ${data.length} parágrafos personalizados, ${publicCount} com texto da página pública.`}
       </p>
 
       {isLoading ? (
@@ -102,6 +119,11 @@ export function LibraryTopicsCard() {
                   >
                     {topic.customAbout !== null ? 'Personalizado' : 'Padrão'}
                   </span>
+                  {topic.publicBody !== null && (
+                    <span className="rounded-sm bg-sky-200 px-1.5 py-0.5 text-[11px] font-semibold text-violet-950">
+                      Página pública
+                    </span>
+                  )}
                 </span>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-400 transition-transform ${
@@ -234,6 +256,181 @@ function TopicEditor({ topic }: { topic: TopicContent }) {
             onClick={() => send('DELETE')}
           >
             Restaurar padrão
+          </Button>
+        )}
+      </div>
+      {message && (
+        <p
+          role={message.kind === 'error' ? 'alert' : 'status'}
+          className={`text-sm ${
+            message.kind === 'error'
+              ? 'text-destructive'
+              : 'text-green-800 dark:text-green-200'
+          }`}
+        >
+          {message.text}
+        </p>
+      )}
+
+      <PublicTextEditor topic={topic} />
+    </div>
+  );
+}
+
+/**
+ * Longer public text of the topic (/atividades/[slug]), in markdown. Saved in
+ * LibraryTopicPublicContent; "Remover" deletes it (the page then shows only
+ * the short paragraph and the activities).
+ */
+function PublicTextEditor({ topic }: { topic: TopicContent }) {
+  const queryClient = useQueryClient();
+  const { csrfToken } = useCSRF();
+  const publicTopic = listPublicTopics().find((t) => t.slug === topic.slug);
+  const [text, setText] = useState(topic.publicBody ?? '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+
+  const dirty = text.trim() !== (topic.publicBody ?? '').trim();
+  const tooLong = text.length > PUBLIC_MAX;
+  const hasPlaceholder = TEMPLATE_PLACEHOLDER.test(text);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+
+  const send = async (method: 'PUT' | 'DELETE') => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/library-topics/${encodeURIComponent(topic.slug)}/public`,
+        {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken ?? '',
+          },
+          body: method === 'PUT' ? JSON.stringify({ body: text }) : undefined,
+        }
+      );
+      const json: { success?: boolean; error?: string } = await res
+        .json()
+        .catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Não foi possível salvar.');
+      }
+      if (method === 'DELETE') setText('');
+      setMessage({
+        kind: 'ok',
+        text:
+          method === 'PUT'
+            ? 'Texto da página pública salvo.'
+            : 'Texto da página pública removido.',
+      });
+      await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    } catch (error) {
+      setMessage({
+        kind: 'error',
+        text:
+          error instanceof Error ? error.message : 'Não foi possível salvar.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!publicTopic) return null;
+  const fieldId = `topic-public-${topic.slug}`;
+  const publicPath = `${PUBLIC_ACTIVITIES_PATH}/${publicTopic.publicSlug}`;
+
+  return (
+    <div className="mt-2 space-y-3 border-t border-neutral-200 dark:border-neutral-700 pt-4">
+      <div>
+        <label
+          htmlFor={fieldId}
+          className="text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+        >
+          Texto da página pública
+        </label>
+        <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
+          Aparece abaixo das atividades em {publicPath}. Use títulos com
+          &ldquo;##&rdquo; e listas com &ldquo;-&rdquo;. Entre 200 e 400
+          palavras é o ideal.
+        </p>
+      </div>
+      {!text.trim() && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 border-neutral-300 dark:border-neutral-700"
+          onClick={() =>
+            setText(
+              topicPublicTemplate(topicNoun(publicTopic), publicTopic.isPhoneme)
+            )
+          }
+        >
+          Inserir estrutura sugerida
+        </Button>
+      )}
+      <Textarea
+        id={fieldId}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={14}
+        className="bg-white dark:bg-neutral-900 font-mono text-xs"
+        aria-describedby={`${fieldId}-count`}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span
+          id={`${fieldId}-count`}
+          className={
+            tooLong
+              ? 'font-semibold text-destructive'
+              : 'text-neutral-600 dark:text-neutral-400'
+          }
+        >
+          {words} palavras · {text.length}/{PUBLIC_MAX} caracteres
+        </span>
+        <Link
+          href={publicPath}
+          target="_blank"
+          className="inline-flex items-center gap-1 font-semibold text-neutral-900 dark:text-neutral-100 underline underline-offset-2"
+        >
+          Ver página pública
+          <ExternalLink className="h-3 w-3" aria-hidden />
+        </Link>
+      </div>
+      {hasPlaceholder && (
+        <p className="text-xs text-amber-800 dark:text-amber-200">
+          Complete ou apague os trechos &ldquo;[Escreva aqui…]&rdquo; antes de
+          salvar.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          className="h-9 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200"
+          disabled={
+            saving ||
+            !csrfToken ||
+            !dirty ||
+            tooLong ||
+            hasPlaceholder ||
+            !text.trim()
+          }
+          onClick={() => send('PUT')}
+        >
+          {saving ? 'Salvando…' : 'Salvar texto da página'}
+        </Button>
+        {topic.publicBody !== null && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-9 border-neutral-300 dark:border-neutral-700"
+            disabled={saving || !csrfToken}
+            onClick={() => send('DELETE')}
+          >
+            Remover
           </Button>
         )}
       </div>

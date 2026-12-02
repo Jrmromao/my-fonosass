@@ -610,6 +610,20 @@ model LibraryTopicContent {
   @@map("library_topic_contents")
 }
 
+/// Longer public text of a topic page (/atividades/[slug]), written by the
+/// clinical team in markdown: how the sound is produced, common substitutions,
+/// words to practise, how to use the activities. Separate from the short
+/// library paragraph (LibraryTopicContent). No row = the page shows no text.
+model LibraryTopicPublicContent {
+  /// Topic slug as in the library URL: "s", "r-forte", "arquifonema-s", "cores".
+  slug        String   @id
+  body        String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("library_topic_public_contents")
+}
+
 /// Append-only trail of admin actions on personal data and of security
 /// events. Deliberately NO foreign keys and NO personal data (no names, emails
 /// or free text): ids and action codes only, so the trail survives account

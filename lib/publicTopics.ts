@@ -71,6 +71,19 @@ export function topicHeading(topic: PublicTopic): string {
   return `Atividades de ${topic.shortName.charAt(0).toLowerCase()}${topic.shortName.slice(1)}`;
 }
 
+/**
+ * The topic inside a sentence, notation untouched: "o fonema /R/ forte",
+ * "o arquifonema /S/", "o encontro consonantal /r/", "cores".
+ */
+export function topicNoun(topic: PublicTopic): string {
+  if (!topic.isPhoneme) {
+    return topic.shortName.charAt(0).toLowerCase() + topic.shortName.slice(1);
+  }
+  const code = (topic.filter as { phoneme: string }).phoneme;
+  if (NOTATION_CODES.has(code)) return `o fonema ${topic.shortName}`;
+  return `o ${topic.shortName.charAt(0).toLowerCase()}${topic.shortName.slice(1)}`;
+}
+
 // The library paragraphs end with an instruction for signed-in users.
 const LIBRARY_CLOSING = /\s*Clique na atividade para baixar e imprimir\.?\s*$/i;
 

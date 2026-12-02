@@ -13,6 +13,7 @@ import {
   findPublicTopic,
   listPublicTopics,
   topicHeading,
+  topicNoun,
 } from '@/lib/publicTopics';
 import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
@@ -37,6 +38,15 @@ interface PageProps {
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+
+// Same reading style as the blog posts, for the clinical team's text.
+const PROSE_CLASS =
+  'prose max-w-none ' +
+  'prose-headings:font-display prose-headings:font-bold prose-headings:text-violet-950 ' +
+  'prose-h2:mt-8 prose-h2:mb-3 prose-h2:text-lg ' +
+  'prose-p:text-base prose-p:leading-relaxed prose-p:text-neutral-700 ' +
+  'prose-li:text-neutral-700 prose-strong:text-neutral-900 ' +
+  'prose-a:font-medium prose-a:text-coral-800 prose-a:no-underline hover:prose-a:underline';
 
 const countLabel = (n: number) =>
   `${n} ${n === 1 ? 'atividade' : 'atividades'}`;
@@ -78,6 +88,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
   const data = await getPublicTopicData(topic);
   const heading = topicHeading(topic);
   const tone = toneFor(topic.groupId);
+  const noun = topicNoun(topic);
   const siblings = listPublicTopics().filter(
     (t) => t.groupId === topic.groupId && t.publicSlug !== topic.publicSlug
   );
@@ -178,45 +189,64 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
           </header>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-3 lg:gap-8">
-            <section
-              aria-labelledby="lista-atividades"
-              className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 lg:col-span-2"
-            >
-              <h2
-                id="lista-atividades"
-                className="font-display text-xl font-bold text-violet-950"
+            <div className="space-y-6 lg:col-span-2">
+              <section
+                aria-labelledby="lista-atividades"
+                className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8"
               >
-                Atividades disponíveis
-              </h2>
+                <h2
+                  id="lista-atividades"
+                  className="font-display text-xl font-bold text-violet-950"
+                >
+                  Atividades disponíveis
+                </h2>
 
-              {cards.length > 0 ? (
-                <ActivityCardGrid
-                  cards={cards}
-                  libraryPath={topic.libraryPath}
-                  topicPhrase={heading.replace(/^Atividades /, '')}
-                  totalCount={data.count}
-                />
-              ) : (
-                <p className="mt-4 text-base text-neutral-600">
-                  As atividades deste tema estão em produção e entram na
-                  biblioteca nos próximos meses, sem custo extra para
-                  assinantes.
-                </p>
-              )}
+                {cards.length > 0 ? (
+                  <ActivityCardGrid
+                    cards={cards}
+                    libraryPath={topic.libraryPath}
+                    topicPhrase={heading.replace(/^Atividades /, '')}
+                    totalCount={data.count}
+                  />
+                ) : (
+                  <p className="mt-4 text-base text-neutral-600">
+                    As atividades deste tema estão em produção e entram na
+                    biblioteca nos próximos meses, sem custo extra para
+                    assinantes.
+                  </p>
+                )}
 
-              {data.freeSamples.length > 0 && (
-                <p className="mt-6 text-sm text-neutral-600">
-                  As marcadas como &ldquo;Grátis&rdquo; você baixa criando uma
-                  conta. As demais fazem parte da assinatura.
-                </p>
-              )}
+                {data.freeSamples.length > 0 && (
+                  <p className="mt-6 text-sm text-neutral-600">
+                    As marcadas como &ldquo;Grátis&rdquo; você baixa criando uma
+                    conta. As demais fazem parte da assinatura.
+                  </p>
+                )}
 
-              {data.count > cards.length && (
-                <p className="mt-4 text-sm text-neutral-600">
-                  E mais {data.count - cards.length} na biblioteca.
-                </p>
+                {data.count > cards.length && (
+                  <p className="mt-4 text-sm text-neutral-600">
+                    E mais {data.count - cards.length} na biblioteca.
+                  </p>
+                )}
+              </section>
+              {data.publicHtml && (
+                <section
+                  aria-labelledby="sobre-tema"
+                  className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8"
+                >
+                  <h2
+                    id="sobre-tema"
+                    className="font-display text-xl font-bold text-violet-950"
+                  >
+                    Sobre {noun}
+                  </h2>
+                  <div
+                    className={`mt-4 ${PROSE_CLASS}`}
+                    dangerouslySetInnerHTML={{ __html: data.publicHtml }}
+                  />
+                </section>
               )}
-            </section>
+            </div>
 
             <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
               <section className="rounded-2xl border border-neutral-200 bg-white p-6">
