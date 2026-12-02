@@ -24,11 +24,10 @@ export async function GET(request: NextRequest) {
       message: 'CSRF token generated successfully',
     });
   } catch (error) {
+    // Never return error.message: it can name missing configuration.
+    console.error('[csrf-token] failed to generate token', error);
     return NextResponse.json(
-      {
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
+      { success: false, error: 'Internal server error' },
       { status: 500 }
     );
   }
