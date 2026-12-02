@@ -60,3 +60,6 @@ next-env.d.ts
 # Database/activity backups: full data dumps, never in git (they held
 # working approval tokens; see .gitleaksignore).
 /backups/
+
+# Per-worktree dev ports and containers (scripts/dev.sh)
+.dev-instance

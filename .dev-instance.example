@@ -1,0 +1,8 @@
+# Copy to .dev-instance (gitignored) in a second worktree so `yarn dev` there
+# uses its own Postgres, LocalStack and port, separate from the main checkout.
+DEV_PG_NAME=fonosass-postgres-uat
+DEV_PG_PORT=5437
+DEV_PG_VOLUME=fonosass-postgres-uat-data
+DEV_S3_NAME=fonosass-localstack-uat
+DEV_S3_PORT=4567
+PORT=3002

@@ -2,7 +2,7 @@
 //
 // - Production: always.
 // - Preview: only when PREVIEW_RUN_MIGRATIONS=true. Set it in Vercel for
-//   Preview *scoped to the UAT branch* (feat/stripe-billing), whose
+//   Preview *scoped to the UAT branch* (uat), whose
 //   DATABASE_URL/DIRECT_URL point at the separate preview database
 //   (AdF_preview). Other preview branches never migrate, so an unmerged
 //   branch can't change a database it shares with others.
