@@ -13,6 +13,7 @@ import { getPublicTopicData } from '@/lib/publicCatalog';
 import {
   ABOUT_TAB_HASH,
   PUBLIC_ACTIVITIES_PATH,
+  TEASER_VERSION,
   findPublicTopic,
   listPublicTopics,
   topicHeading,
@@ -118,7 +119,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
       .map((a) => ({
         ...a,
         free: false,
-        src: `/api/public-preview/${a.id}`,
+        src: `/api/public-preview/${a.id}?v=${TEASER_VERSION}`,
       })),
   ];
 

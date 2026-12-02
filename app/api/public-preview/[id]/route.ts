@@ -18,8 +18,11 @@ export const runtime = 'nodejs';
 // Source width (the cached library thumbnail) and what visitors get.
 const SOURCE_WIDTH = 480;
 const WIDTH = 320;
-// Gaussian sigma at 320px: text unreadable, shapes and colors still visible.
-const BLUR_SIGMA = 6;
+// Gaussian sigma at 320px. 6 still showed lines of text as readable-ish
+// dark bars; 14 leaves soft shapes and colors only. (Shrinking to a tiny
+// image and enlarging it was tried: the cubic upscale re-sharpens edges into
+// fake text.) Changing this? Bump TEASER_VERSION so the CDN refetches.
+const BLUR_SIGMA = 14;
 // Production ids are cuids; seeds and imports may use other short ids. Any
 // short id of safe characters (the query is parameterized anyway).
 const paramsSchema = z.object({
