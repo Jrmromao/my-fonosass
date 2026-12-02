@@ -123,7 +123,21 @@ const nextConfig = {
 
   // Headers for performance
   async headers() {
+    // UAT and preview deployments (e.g. uat.almanaquedafala.com.br) must not
+    // be indexed: they duplicate the real site. Vercel only adds this header
+    // to *.vercel.app URLs, not to custom domains, so set it here.
+    const noindexNonProduction =
+      process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production'
+        ? [
+            {
+              source: '/(.*)',
+              headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+            },
+          ]
+        : [];
+
     return [
+      ...noindexNonProduction,
       {
         source: '/(.*)',
         headers: [
