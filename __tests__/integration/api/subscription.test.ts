@@ -36,7 +36,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert
@@ -83,7 +85,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert
@@ -107,7 +111,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert
@@ -137,7 +143,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert
@@ -173,7 +181,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert
@@ -205,7 +215,9 @@ describe('Subscription API Endpoints', () => {
         headers: new Headers(),
       } as any;
 
-      const response = await POST(request);
+      const response = await (POST as (r: unknown) => Promise<Response>)(
+        request
+      );
       const data = await response.json();
 
       // Assert

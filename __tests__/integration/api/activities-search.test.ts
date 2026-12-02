@@ -25,7 +25,7 @@ jest.mock('@aws-sdk/client-s3', () => ({
 }));
 
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: jest.fn().mockResolvedValue('https://s3.example.com/signed'),
+  getSignedUrl: jest.fn(async () => 'https://s3.example.com/signed'),
 }));
 
 describe('Activities Search API', () => {

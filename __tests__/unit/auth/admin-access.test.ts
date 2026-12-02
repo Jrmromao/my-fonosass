@@ -37,7 +37,9 @@ const signedInAs = (role: 'ADMIN' | 'USER' | null) => {
 };
 
 describe('createActivity', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('should refuse when user is not authenticated', async () => {
     signedInAs(null);
@@ -144,7 +146,9 @@ describe('createActivity', () => {
 });
 
 describe('getCurrentUserRole', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('should return GUEST when user is not authenticated', async () => {
     signedInAs(null);

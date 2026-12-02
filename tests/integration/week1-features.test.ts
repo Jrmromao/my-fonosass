@@ -82,7 +82,7 @@ test.describe('Week 1 MVP Features - Integration Tests', () => {
 
     // Should show exercises with /p/ phoneme
     const tableRows = page.locator('tbody tr');
-    await expect(tableRows).toHaveCountGreaterThan(0);
+    expect(await tableRows.count()).toBeGreaterThan(0);
   });
 
   test('should search exercises by name', async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe('Week 1 MVP Features - Integration Tests', () => {
 
     // Should show filtered results
     const tableRows = page.locator('tbody tr');
-    await expect(tableRows).toHaveCountGreaterThan(0);
+    expect(await tableRows.count()).toBeGreaterThan(0);
   });
 
   test('should display exercise categories and types', async ({ page }) => {
@@ -120,7 +120,7 @@ test.describe('Week 1 MVP Features - Integration Tests', () => {
     // Should filter by type
     await page.waitForTimeout(1000);
     const tableRows = page.locator('tbody tr');
-    await expect(tableRows).toHaveCountGreaterThan(0);
+    expect(await tableRows.count()).toBeGreaterThan(0);
   });
 
   test('should show exercise difficulty badges', async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe('Week 1 MVP Features - Integration Tests', () => {
 
     // Should show at least 10 seeded exercises
     const tableRows = page.locator('tbody tr');
-    await expect(tableRows).toHaveCountGreaterThanOrEqual(10);
+    expect(await tableRows.count()).toBeGreaterThanOrEqual(10);
 
     // Should show specific seeded exercises
     await expect(page.locator('text=Exercício de Fonema /P/')).toBeVisible();

@@ -145,7 +145,9 @@ describe('/api/user/profile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Setup default mocks
-    QueryCache.get.mockImplementation((key, fn) => fn());
+    QueryCache.get.mockImplementation((_key: unknown, fn: () => unknown) =>
+      fn()
+    );
     CacheManager.get.mockReturnValue(null);
     CacheManager.set.mockImplementation(() => {});
     mockPrisma.downloadHistory.count.mockResolvedValue(5);
@@ -180,7 +182,9 @@ describe('/api/user/profile', () => {
       });
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -209,7 +213,9 @@ describe('/api/user/profile', () => {
       mockAuth.mockResolvedValue({ userId: null });
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(401);
@@ -224,7 +230,9 @@ describe('/api/user/profile', () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(404);
@@ -239,7 +247,9 @@ describe('/api/user/profile', () => {
       mockPrisma.user.findUnique.mockRejectedValue(new Error('Database error'));
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(500);
@@ -284,7 +294,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -330,7 +342,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(401);
@@ -354,7 +368,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(400);
@@ -380,7 +396,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(500);

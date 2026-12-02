@@ -1,3 +1,4 @@
+import type { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 // Mock dependencies
@@ -89,7 +90,7 @@ describe('Activity Approval Workflow', () => {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -113,7 +114,7 @@ describe('Activity Approval Workflow', () => {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -144,7 +145,7 @@ describe('Activity Approval Workflow', () => {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -191,7 +192,7 @@ describe('Activity Approval Workflow', () => {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();

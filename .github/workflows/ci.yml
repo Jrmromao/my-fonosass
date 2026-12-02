@@ -68,8 +68,9 @@ jobs:
             --to-schema-datamodel prisma/schema.prisma \
             --script --exit-code
 
-      - name: Type check (application code)
-        run: npx tsc --noEmit -p tsconfig.ci.json
+      # Full project, tests included (tsconfig.ci.json skips them).
+      - name: Type check
+        run: npx tsc --noEmit
 
       - name: Unit tests
         run: npx jest --ci --coverage=false

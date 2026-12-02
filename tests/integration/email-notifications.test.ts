@@ -4,10 +4,10 @@ test.describe('Email Notifications Integration Tests', () => {
   test.beforeEach(async ({ page }) => {
     // Mock email service to prevent actual emails during testing
     await page.addInitScript(() => {
-      window.mockEmailService = {
-        sendDownloadLimitWarning: jest.fn(),
-        sendDownloadLimitReached: jest.fn(),
-        sendWelcomeEmail: jest.fn(),
+      (window as unknown as { mockEmailService: unknown }).mockEmailService = {
+        sendDownloadLimitWarning: () => {},
+        sendDownloadLimitReached: () => {},
+        sendWelcomeEmail: () => {},
       };
     });
   });
