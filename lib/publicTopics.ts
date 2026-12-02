@@ -9,6 +9,9 @@ import { PHONEME_GROUPS, exampleWordFor } from '@/lib/phonemes';
 
 export const PUBLIC_ACTIVITIES_PATH = '/atividades';
 
+/** URL hash that opens the "Sobre" tab of a topic page (#sobre). */
+export const ABOUT_TAB_HASH = 'sobre';
+
 export interface PublicTopic extends LibraryTopic {
   /** URL slug under /atividades, e.g. "fonema-s", "arquifonema-s", "cores". */
   publicSlug: string;
@@ -69,6 +72,19 @@ export function topicHeading(topic: PublicTopic): string {
     return `Atividades do fonema ${topic.shortName}`;
   }
   return `Atividades de ${topic.shortName.charAt(0).toLowerCase()}${topic.shortName.slice(1)}`;
+}
+
+/**
+ * The topic inside a sentence, notation untouched: "o fonema /R/ forte",
+ * "o arquifonema /S/", "o encontro consonantal /r/", "cores".
+ */
+export function topicNoun(topic: PublicTopic): string {
+  if (!topic.isPhoneme) {
+    return topic.shortName.charAt(0).toLowerCase() + topic.shortName.slice(1);
+  }
+  const code = (topic.filter as { phoneme: string }).phoneme;
+  if (NOTATION_CODES.has(code)) return `o fonema ${topic.shortName}`;
+  return `o ${topic.shortName.charAt(0).toLowerCase()}${topic.shortName.slice(1)}`;
 }
 
 // The library paragraphs end with an instruction for signed-in users.

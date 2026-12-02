@@ -2,6 +2,7 @@ import ActivityCardGrid, {
   type ActivityCard,
 } from '@/components/atividades/ActivityCardGrid';
 import LibraryCtaLink from '@/components/atividades/LibraryCtaLink';
+import TopicTabs from '@/components/atividades/TopicTabs';
 import ExampleWord from '@/components/landing/ExampleWord';
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
@@ -9,10 +10,12 @@ import { toneFor } from '@/components/library/tones';
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
 import { getPublicTopicData } from '@/lib/publicCatalog';
 import {
+  ABOUT_TAB_HASH,
   PUBLIC_ACTIVITIES_PATH,
   findPublicTopic,
   listPublicTopics,
   topicHeading,
+  topicNoun,
 } from '@/lib/publicTopics';
 import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
@@ -37,6 +40,20 @@ interface PageProps {
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+
+// Styles for the clinical team's markdown. Not `.prose`: the typography
+// plugin isn't installed and app/globals.css styles `.prose` for blog posts
+// (large headings, no bullets). Child selectors so headings win over the
+// sibling spacing.
+const TOPIC_TEXT_CLASS = [
+  'text-base leading-relaxed text-neutral-700',
+  '[&>*+*]:mt-4',
+  '[&>h2]:mt-8 [&>h2:first-child]:mt-0 [&>h2]:font-display [&>h2]:text-lg [&>h2]:font-bold [&>h2]:text-violet-950',
+  '[&>h3]:mt-6 [&>h3]:font-semibold [&>h3]:text-neutral-900',
+  '[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li+li]:mt-1.5',
+  '[&_strong]:font-semibold [&_strong]:text-neutral-900',
+  '[&_a]:font-medium [&_a]:text-coral-800 [&_a]:underline [&_a]:underline-offset-4',
+].join(' ');
 
 const countLabel = (n: number) =>
   `${n} ${n === 1 ? 'atividade' : 'atividades'}`;
@@ -78,6 +95,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
   const data = await getPublicTopicData(topic);
   const heading = topicHeading(topic);
   const tone = toneFor(topic.groupId);
+  const noun = topicNoun(topic);
   const siblings = listPublicTopics().filter(
     (t) => t.groupId === topic.groupId && t.publicSlug !== topic.publicSlug
   );
@@ -101,6 +119,37 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
         src: `/api/public-preview/${a.id}`,
       })),
   ];
+
+  const activitiesContent = (
+    <>
+      {cards.length > 0 ? (
+        <ActivityCardGrid
+          cards={cards}
+          libraryPath={topic.libraryPath}
+          topicPhrase={heading.replace(/^Atividades /, '')}
+          totalCount={data.count}
+        />
+      ) : (
+        <p className="text-base text-neutral-600">
+          As atividades deste tema estão em produção e entram na biblioteca nos
+          próximos meses, sem custo extra para assinantes.
+        </p>
+      )}
+
+      {data.freeSamples.length > 0 && (
+        <p className="mt-6 text-sm text-neutral-600">
+          As marcadas como &ldquo;Grátis&rdquo; você baixa criando uma conta. As
+          demais fazem parte da assinatura.
+        </p>
+      )}
+
+      {data.count > cards.length && (
+        <p className="mt-4 text-sm text-neutral-600">
+          E mais {data.count - cards.length} na biblioteca.
+        </p>
+      )}
+    </>
+  );
 
   const breadcrumb = generateBreadcrumbStructuredData([
     { name: 'Início', url: SITE },
@@ -161,6 +210,14 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
                     ? `${countLabel(data.count)} prontas para imprimir`
                     : 'Em breve na biblioteca'}
                 </p>
+                {data.publicHtml && (
+                  <a
+                    href={`#${ABOUT_TAB_HASH}`}
+                    className={`mt-3 inline-block rounded-sm text-sm font-semibold text-neutral-900 underline decoration-neutral-400 underline-offset-4 hover:decoration-neutral-900 ${focusRing}`}
+                  >
+                    Saiba mais sobre {noun}
+                  </a>
+                )}
               </div>
               {topic.example && (
                 <div className="shrink-0 rounded-2xl bg-white px-8 py-6 text-center">
@@ -178,45 +235,45 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
           </header>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-3 lg:gap-8">
-            <section
-              aria-labelledby="lista-atividades"
-              className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 lg:col-span-2"
-            >
-              <h2
-                id="lista-atividades"
-                className="font-display text-xl font-bold text-violet-950"
-              >
-                Atividades disponíveis
-              </h2>
-
-              {cards.length > 0 ? (
-                <ActivityCardGrid
-                  cards={cards}
-                  libraryPath={topic.libraryPath}
-                  topicPhrase={heading.replace(/^Atividades /, '')}
-                  totalCount={data.count}
+            <div className="lg:col-span-2">
+              {data.publicHtml ? (
+                <TopicTabs
+                  activitiesLabel="Atividades"
+                  activitiesCount={data.count}
+                  aboutLabel={`Sobre ${noun}`}
+                  aboutShortLabel="Sobre"
+                  activities={
+                    <>
+                      <h2 className="sr-only">Atividades disponíveis</h2>
+                      {activitiesContent}
+                    </>
+                  }
+                  about={
+                    <>
+                      {/* The tab already shows this title. */}
+                      <h2 className="sr-only">Sobre {noun}</h2>
+                      <div
+                        className={TOPIC_TEXT_CLASS}
+                        dangerouslySetInnerHTML={{ __html: data.publicHtml }}
+                      />
+                    </>
+                  }
                 />
               ) : (
-                <p className="mt-4 text-base text-neutral-600">
-                  As atividades deste tema estão em produção e entram na
-                  biblioteca nos próximos meses, sem custo extra para
-                  assinantes.
-                </p>
+                <section
+                  aria-labelledby="lista-atividades"
+                  className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8"
+                >
+                  <h2
+                    id="lista-atividades"
+                    className="font-display text-xl font-bold text-violet-950"
+                  >
+                    Atividades disponíveis
+                  </h2>
+                  <div className="mt-6">{activitiesContent}</div>
+                </section>
               )}
-
-              {data.freeSamples.length > 0 && (
-                <p className="mt-6 text-sm text-neutral-600">
-                  As marcadas como &ldquo;Grátis&rdquo; você baixa criando uma
-                  conta. As demais fazem parte da assinatura.
-                </p>
-              )}
-
-              {data.count > cards.length && (
-                <p className="mt-4 text-sm text-neutral-600">
-                  E mais {data.count - cards.length} na biblioteca.
-                </p>
-              )}
-            </section>
+            </div>
 
             <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
               <section className="rounded-2xl border border-neutral-200 bg-white p-6">

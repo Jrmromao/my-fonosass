@@ -4,7 +4,9 @@ import { errorResponse, requireAdmin } from '@/lib/activities/approval';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { TOPIC_ABOUT_MAX } from '@/lib/libraryTopicContent';
 import { isEditableTopic } from '@/lib/libraryTopics';
+import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -45,6 +47,12 @@ async function guard(
   return { slug: parsed.data.slug, adminId: dbUserId };
 }
 
+/** The paragraph also shows on /atividades/[slug]: refresh it now. */
+function refreshPublicPage(librarySlug: string) {
+  const topic = listPublicTopics().find((t) => t.slug === librarySlug);
+  if (topic) revalidatePath(`${PUBLIC_ACTIVITIES_PATH}/${topic.publicSlug}`);
+}
+
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -74,6 +82,8 @@ export async function PUT(
       metadata: { length: row.about.length },
       request,
     });
+
+    refreshPublicPage(g.slug);
 
     return NextResponse.json(
       {
@@ -106,6 +116,8 @@ export async function DELETE(
       targetId: g.slug,
       request,
     });
+
+    refreshPublicPage(g.slug);
 
     return NextResponse.json({ success: true }, { headers: NO_STORE });
   } catch (error) {

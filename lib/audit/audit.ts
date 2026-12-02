@@ -25,6 +25,8 @@ export const AuditAction = {
   FREE_SAMPLES_CLEAR: 'admin.free_samples.clear',
   LIBRARY_TOPIC_UPDATE: 'admin.library_topic.update',
   LIBRARY_TOPIC_RESET: 'admin.library_topic.reset',
+  LIBRARY_TOPIC_PUBLIC_UPDATE: 'admin.library_topic.public_update',
+  LIBRARY_TOPIC_PUBLIC_RESET: 'admin.library_topic.public_reset',
   ACTIVITY_UPDATE: 'admin.activity.update',
   ACTIVITY_ARCHIVE: 'admin.activity.archive',
   ACTIVITY_RESTORE: 'admin.activity.restore',
