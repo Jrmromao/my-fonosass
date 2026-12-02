@@ -13,6 +13,7 @@ import PhonemeLibrary, {
   type TopicCount,
 } from './PhonemeLibrary';
 import PricingSection from './PricingSection';
+import { isChristmasSeason } from '@/lib/seasonal';
 import {
   SeasonalOrnaments,
   SeasonalSantaHat,
@@ -68,7 +69,7 @@ export default function HomeLanding({
 
   return (
     <div className={`min-h-screen bg-violet-100 ${INK_CLASS}`}>
-      <SharedNavbar tone="lavender" />
+      <SharedNavbar tone="lavender" festive={isChristmasSeason()} />
 
       <main id="main-content">
         {/* Hero */}

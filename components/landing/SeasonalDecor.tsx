@@ -83,9 +83,23 @@ export function SeasonalOrnaments() {
  * inline (lucide has no Santa hat). Place it inside the sheets' `relative`
  * container and position it with `className`.
  */
-export function SeasonalSantaHat({ className = '' }: { className?: string }) {
+export function SeasonalSantaHat(props: { className?: string; size?: number }) {
   if (!isChristmasSeason()) return null;
+  return <SantaHat {...props} />;
+}
 
+/**
+ * The hat itself, with no season check: for callers that already decided
+ * (e.g. a client component given the server's answer, so server and browser
+ * render the same markup).
+ */
+export function SantaHat({
+  className = '',
+  size = 72,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
     <div
       aria-hidden
@@ -93,8 +107,8 @@ export function SeasonalSantaHat({ className = '' }: { className?: string }) {
     >
       <svg
         viewBox="0 0 72 60"
-        width={72}
-        height={60}
+        width={size}
+        height={Math.round((size * 60) / 72)}
         className="drop-shadow-sm motion-safe:animate-gentle-bob"
       >
         {/* Hat body, folding over to the right */}
