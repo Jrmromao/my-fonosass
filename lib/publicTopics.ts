@@ -12,6 +12,13 @@ export const PUBLIC_ACTIVITIES_PATH = '/atividades';
 /** URL hash that opens the "Sobre" tab of a topic page (#sobre). */
 export const ABOUT_TAB_HASH = 'sobre';
 
+/**
+ * Version of the blurred teaser images (/api/public-preview/[id]?v=N). They
+ * are cached a day at the CDN; bump this when the blur changes so visitors
+ * get the new images right away.
+ */
+export const TEASER_VERSION = 2;
+
 export interface PublicTopic extends LibraryTopic {
   /** URL slug under /atividades, e.g. "fonema-s", "arquifonema-s", "cores". */
   publicSlug: string;
