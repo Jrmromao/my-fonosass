@@ -7,13 +7,18 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 const PAGE_SIZE = 5;
 
+const PAGER_CLASS =
+  'inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+
 interface BlogPageClientProps {
   articles: BlogPost[];
+  /** From the URL, read on the server so the list is in the initial HTML. */
+  selectedTag: string | null;
+  page: number;
 }
 
 function blogHref({
@@ -30,14 +35,13 @@ function blogHref({
   return qs ? `/blog?${qs}` : '/blog';
 }
 
-export default function BlogPageClient({ articles }: BlogPageClientProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const selectedTag = searchParams.get('tag');
-  const pageParam = parseInt(searchParams.get('page') || '1', 10);
-  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-
+// No useSearchParams here: without a Suspense boundary it made Next.js skip
+// server rendering, and crawlers saw only "Carregando..." on /blog.
+export default function BlogPageClient({
+  articles,
+  selectedTag,
+  page,
+}: BlogPageClientProps) {
   const allTags = useMemo(
     () => Array.from(new Set(articles.flatMap((a) => a.tags || []))).sort(),
     [articles]
@@ -60,15 +64,6 @@ export default function BlogPageClient({ articles }: BlogPageClientProps) {
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
   const pageItems = list.slice(start, start + PAGE_SIZE);
-
-  const goPage = (next: number) => {
-    router.push(blogHref({ tag: selectedTag, page: next }));
-    // Keep the list in view after pagination.
-    if (typeof window !== 'undefined') {
-      const el = document.getElementById('artigos');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   return (
     <div className="min-h-screen bg-violet-100 text-violet-950">
@@ -253,15 +248,21 @@ export default function BlogPageClient({ articles }: BlogPageClientProps) {
                   className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-6"
                   aria-label="Paginação do blog"
                 >
-                  <button
-                    type="button"
-                    onClick={() => goPage(safePage - 1)}
-                    disabled={safePage <= 1}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden />
-                    Anterior
-                  </button>
+                  {safePage > 1 ? (
+                    <Link
+                      href={`${blogHref({ tag: selectedTag, page: safePage - 1 })}#artigos`}
+                      rel="prev"
+                      className={PAGER_CLASS}
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden />
+                      Anterior
+                    </Link>
+                  ) : (
+                    <span aria-hidden className={`${PAGER_CLASS} opacity-40`}>
+                      <ChevronLeft className="h-4 w-4" />
+                      Anterior
+                    </span>
+                  )}
                   <p className="text-sm text-neutral-600">
                     Página{' '}
                     <span className="font-semibold text-neutral-900">
@@ -269,15 +270,21 @@ export default function BlogPageClient({ articles }: BlogPageClientProps) {
                     </span>{' '}
                     de {totalPages}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => goPage(safePage + 1)}
-                    disabled={safePage >= totalPages}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
-                  >
-                    Seguinte
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                  </button>
+                  {safePage < totalPages ? (
+                    <Link
+                      href={`${blogHref({ tag: selectedTag, page: safePage + 1 })}#artigos`}
+                      rel="next"
+                      className={PAGER_CLASS}
+                    >
+                      Próxima
+                      <ChevronRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  ) : (
+                    <span aria-hidden className={`${PAGER_CLASS} opacity-40`}>
+                      Próxima
+                      <ChevronRight className="h-4 w-4" />
+                    </span>
+                  )}
                 </nav>
               )}
             </div>

@@ -1,44 +1,14 @@
+# One group for every crawler. A crawler obeys only the most specific
+# User-agent group that matches it, so a separate "User-agent: Googlebot"
+# group would make Google ignore the rules below.
 User-agent: *
-Allow: /
-
-# Sitemaps
-Sitemap: https://www.almanaquedafala.com.br/sitemap.xml
-Sitemap: https://www.almanaquedafala.com.br/sitemap-index.xml
-
-# Disallow admin and private areas
 Disallow: /painel/
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /admin/
 Disallow: /consent-dashboard/
-Disallow: /dpo/
 Disallow: /data-rights/
-Disallow: /test-consent/
-Disallow: /test-exercises/
 Disallow: /sso-callback/
-Disallow: /_next/
-Disallow: /_vercel/
+# Never block /_next/: crawlers need the JS and CSS to render pages.
 
-# Allow important pages
-Allow: /contato
-Allow: /comunidade
-Allow: /recursos-gratuitos
-Allow: /recursos/
-Allow: /faq
-Allow: /blog
-Allow: /privacidade
-Allow: /termos
-Allow: /cookies
-Allow: /lgpd
-
-# Crawl delay for respectful crawling
-Crawl-delay: 1
-
-# Additional directives for better SEO
-User-agent: Googlebot
-Allow: /
-Crawl-delay: 1
-
-User-agent: Bingbot
-Allow: /
-Crawl-delay: 1
+Sitemap: https://www.almanaquedafala.com.br/sitemap.xml

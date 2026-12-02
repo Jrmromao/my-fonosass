@@ -6,7 +6,7 @@ import Link from 'next/link';
 import ContatoClient from './ContatoClient';
 
 export const metadata: Metadata = {
-  title: 'Contato | Almanaque da Fala',
+  title: 'Contato',
   description:
     'Fale com a equipe do Almanaque da Fala: dúvidas sobre a plataforma, assinatura, suporte e parcerias.',
   alternates: { canonical: `${COMPANY.site}/contato` },

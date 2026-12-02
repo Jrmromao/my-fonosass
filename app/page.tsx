@@ -9,6 +9,12 @@ import { getFreeSamples } from '@/lib/access';
 import { TYPE_LABELS, label, phonemeLabel } from '@/lib/activityLabels';
 import { LANGUAGE_TOPIC, OTHER_TOPICS, PHONEMES } from '@/lib/phonemes';
 import { ActivityStatus } from '@prisma/client';
+import type { Metadata } from 'next';
+
+// Title and description come from the root layout.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 // Catalog numbers change at most a few times a week; refresh hourly.
 export const revalidate = 3600;

@@ -4,17 +4,13 @@ import { Metadata } from 'next';
 import RecursosClient from './RecursosClient';
 
 export const metadata: Metadata = {
-  title: 'Recursos e Materiais - Almanaque da Fala',
+  title: 'Recursos e Materiais',
   description:
     'Acesse biblioteca de exercícios, materiais didáticos e recursos para desenvolvimento da fala e linguagem.',
-  keywords: [
-    'recursos',
-    'materiais',
-    'exercícios',
-    'desenvolvimento da fala',
-    'fonoaudiologia',
-    'almanaque da fala',
-  ],
+  alternates: { canonical: '/comunidade' },
+  // No published resources yet, so the page has no content for search
+  // engines. Index it again (and re-add it to app/sitemap.xml) once it does.
+  robots: { index: false, follow: true },
 };
 
 export default function ComunidadePage() {

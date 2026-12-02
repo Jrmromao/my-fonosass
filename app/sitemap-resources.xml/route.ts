@@ -18,7 +18,7 @@ export async function GET() {
     .map(
       (resource) => `
   <url>
-    <loc>https://www.almanaquedafala.com.br/recursos/${resource.slug || resource.id}</loc>
+    <loc>https://www.almanaquedafala.com.br/recursos-gratuitos/${resource.slug || resource.id}</loc>
     <lastmod>${resource.updatedAt.toISOString()}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

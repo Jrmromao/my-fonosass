@@ -7,7 +7,7 @@ import { Metadata } from 'next';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'Perguntas Frequentes | Almanaque da Fala',
+  title: 'Perguntas Frequentes',
   description:
     'Encontre respostas para as principais dúvidas sobre a plataforma Almanaque da Fala. Saiba como funciona, preços, funcionalidades e muito mais.',
   keywords: [

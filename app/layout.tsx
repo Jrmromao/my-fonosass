@@ -60,13 +60,9 @@ export const metadata = {
     telephone: false,
   },
   metadataBase: new URL('https://www.almanaquedafala.com.br'),
-  alternates: {
-    canonical: 'https://www.almanaquedafala.com.br',
-    languages: {
-      'pt-BR': 'https://www.almanaquedafala.com.br',
-      pt: 'https://www.almanaquedafala.com.br', // Fallback for Portuguese
-    },
-  },
+  // No canonical here: a layout canonical is inherited by every page that
+  // doesn't set its own, which told Google /faq, /contato etc. were copies
+  // of the homepage. Each public page sets `alternates.canonical` itself.
   openGraph: {
     title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema',
     description:
@@ -159,10 +155,8 @@ export default function RootLayout({
           <meta name="distribution" content="global" />
           <meta name="rating" content="general" />
           <meta name="revisit-after" content="1 days" />
-          <meta
-            name="robots"
-            content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-          />
+          {/* No hand-written robots meta: it rendered on every page next to
+              the one from `metadata.robots`, including pages set to noindex. */}
 
           {/* Structured Data for Better SEO */}
           <script
