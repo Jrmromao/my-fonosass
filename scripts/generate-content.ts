@@ -7,6 +7,7 @@
  */
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { BLOG_SLUG_PATTERN, parseBlogPost } from '../lib/blog';
 import { generateActivityContent } from '../lib/activities/generateContent';
 import { checkCoherence } from '../lib/activities/coherenceGate';
 import { ActivityPDFRenderer } from '../lib/activities/pdfRenderer';
@@ -469,6 +470,12 @@ async function generateBlogPost(topic?: string) {
     .replace(/^-|-$/g, '')
     .slice(0, 60);
 
+  // An empty slug (e.g. a topic with no ASCII letters) would write "posts/.md".
+  if (!BLOG_SLUG_PATTERN.test(slug)) {
+    console.log(`  ❌ Could not derive a valid slug from "${selectedTopic}".`);
+    return;
+  }
+
   const filePath = `${postsDir}/${slug}.md`;
   if (existsSync(filePath)) {
     console.log(`  ⚠️ Post already exists: ${filePath}. Skipping.`);
@@ -521,9 +528,25 @@ REGRAS SEO OBRIGATÓRIAS:
 - Sempre incluir authorRole: "Fonoaudióloga"
 authorInstagram: "https://www.instagram.com/fonoeliane"`;
 
-  const content = await geminiText(prompt);
-  if (!content) {
+  const rawContent = await geminiText(prompt);
+  if (!rawContent) {
     console.log('❌ Failed to generate');
+    return;
+  }
+
+  // The model sometimes wraps the whole file in a ```markdown fence.
+  const content = rawContent
+    .trim()
+    .replace(/^```(?:markdown|md)?\s*\n/, '')
+    .replace(/\n```$/, '');
+
+  // Never commit a post the site cannot build.
+  try {
+    parseBlogPost(slug, content);
+  } catch (err) {
+    console.log(
+      `  ❌ Generated post failed validation: ${(err as Error).message}`
+    );
     return;
   }
 

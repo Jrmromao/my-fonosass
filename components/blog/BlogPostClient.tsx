@@ -294,7 +294,11 @@ export default function BlogPostClient({
                 </div>
               </article>
 
-              <aside className="space-y-4 lg:col-span-1">
+              {/* self-start: grid items stretch by default, which leaves a
+                  sticky element no room to move. The max height and scroll
+                  keep a tall sidebar reachable on short screens. The padding
+                  stops overflow from clipping focus rings. */}
+              <aside className="space-y-4 lg:sticky lg:top-28 lg:col-span-1 lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:p-1">
                 <div className="rounded-3xl bg-white p-5">
                   <h2 className="text-sm font-semibold text-violet-950">
                     Neste artigo

@@ -112,6 +112,12 @@ const nextConfig = {
         destination: '/painel/:path*',
         permanent: true,
       },
+      // Blog post merged into exercicios-fonemas-criancas (same search topic).
+      {
+        source: '/blog/exercicios-fonemas-criancas-desenvolvimento-fala',
+        destination: '/blog/exercicios-fonemas-criancas',
+        permanent: true,
+      },
     ];
   },
 

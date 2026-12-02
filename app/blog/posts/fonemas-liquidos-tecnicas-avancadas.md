@@ -1,6 +1,6 @@
 ---
 title: "Fonemas Líquidos: Técnicas Avançadas para Crianças com Dificuldades de Pronúncia"
-description: "Explore técnicas especializadas para trabalhar fonemas líquidos /l/ e /r/ com crianças. Métodos avançados e estratégias terapêuticas comprovadas para superar dificuldades de pronúncia."
+excerpt: "Explore técnicas especializadas para trabalhar fonemas líquidos /l/ e /r/ com crianças. Métodos avançados e estratégias terapêuticas comprovadas para superar dificuldades de pronúncia."
 date: "2025-01-22"
 author: "Eliane Mota"
 tags: ["fonemas líquidos", "dificuldades pronúncia", "técnicas avançadas", "terapia fala", "fonoaudiologia"]
@@ -8,7 +8,7 @@ category: "Exercícios Terapêuticos"
 featured: true
 seo:
   title: "Fonemas Líquidos: Técnicas Avançadas para Crianças com Dificuldades de Pronúncia | Almanaque da Fala"
-  description: ""
+  description: "Técnicas avançadas para trabalhar os fonemas líquidos /l/ e /r/ com crianças e superar dificuldades de pronúncia na terapia da fala."
   keywords: [fonemas líquidos, dificuldades pronúncia, técnicas avançadas, terapia fala, fonoaudiologia]
 ---
 

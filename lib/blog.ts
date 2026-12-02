@@ -1,74 +1,132 @@
 import fs from 'fs';
 import matter from 'gray-matter';
 import path from 'path';
-
-export interface BlogPost {
-  slug: string;
-  title: string;
-  excerpt: string;
-  content: string;
-  date: string;
-  author: string;
-  tags: string[];
-  readingTime: number;
-  featured: boolean;
-  seo: {
-    title: string;
-    description: string;
-    keywords: string[];
-  };
-}
+import { z } from 'zod';
 
 const postsDirectory = path.join(process.cwd(), 'app/blog/posts');
 
-export function getAllPosts(): BlogPost[] {
-  try {
-    const fileNames = fs.readdirSync(postsDirectory);
-    const allPostsData = fileNames
-      .filter((name) => name.endsWith('.md'))
-      .map((fileName) => {
-        const slug = fileName.replace(/\.md$/, '');
-        const fullPath = path.join(postsDirectory, fileName);
-        const fileContents = fs.readFileSync(fullPath, 'utf8');
-        const { data, content } = matter(fileContents);
+/** Same shape as real blog slugs; also blocks path traversal. */
+export const BLOG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-        const wordCount = content.split(/\s+/).length;
-        const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+const WORDS_PER_MINUTE = 200;
 
-        return {
-          slug,
-          content,
-          readingTime,
-          ...data,
-        } as BlogPost;
-      })
-      .sort((a, b) => (a.date < b.date ? 1 : -1));
+function isRealDate(value: string): boolean {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
 
-    return allPostsData;
-  } catch (error) {
-    console.error('Error reading blog posts:', error);
-    return [];
+/** YYYY-MM-DD. YAML parses unquoted dates into Date objects, so accept those too. */
+const dateSchema = z.preprocess(
+  (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : value),
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'a data deve usar o formato AAAA-MM-DD')
+    .refine(isRealDate, 'a data não existe no calendário')
+);
+
+export const blogFrontMatterSchema = z.object({
+  title: z.string().trim().min(1),
+  excerpt: z.string().trim().min(1),
+  date: dateSchema,
+  author: z.string().trim().min(1),
+  authorRole: z.string().trim().min(1).optional(),
+  authorInstagram: z.url().optional(),
+  category: z.string().trim().min(1).optional(),
+  tags: z.array(z.string().trim().min(1)).default([]),
+  featured: z.boolean().default(false),
+  seo: z
+    .object({
+      title: z.string().trim().min(1),
+      description: z.string().trim().min(1),
+      keywords: z.array(z.string().trim().min(1)).default([]),
+    })
+    .optional(),
+});
+
+export type BlogFrontMatter = z.infer<typeof blogFrontMatterSchema>;
+
+export interface BlogPost extends BlogFrontMatter {
+  slug: string;
+  content: string;
+  readingTime: number;
+}
+
+export function calculateReadingTime(content: string): number {
+  const wordCount = content.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(wordCount / WORDS_PER_MINUTE));
+}
+
+/**
+ * Parses and validates a post. Throws with the slug and every invalid field,
+ * so a malformed post fails the build instead of rendering broken pages.
+ */
+export function parseBlogPost(slug: string, fileContents: string): BlogPost {
+  if (!BLOG_SLUG_PATTERN.test(slug)) {
+    throw new Error(
+      `Post de blog "${slug}.md": o nome do arquivo deve usar letras minúsculas, números e hífens`
+    );
   }
+
+  const { data, content } = matter(fileContents);
+  const parsed = blogFrontMatterSchema.safeParse(data);
+
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(raiz)'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Post de blog "${slug}.md" inválido: ${issues}`);
+  }
+
+  return {
+    ...parsed.data,
+    slug,
+    content,
+    readingTime: calculateReadingTime(content),
+  };
+}
+
+function readPostFile(fileName: string): BlogPost {
+  const slug = fileName.replace(/\.md$/, '');
+  const fileContents = fs.readFileSync(
+    path.join(postsDirectory, fileName),
+    'utf8'
+  );
+  return parseBlogPost(slug, fileContents);
+}
+
+function compareByDateDesc(a: BlogPost, b: BlogPost): number {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return a.slug.localeCompare(b.slug);
+}
+
+// Posts are static files shipped with the deployment, so in production they
+// can be read once per process. In development the cache is skipped so edits
+// show up without a restart.
+let cachedPosts: BlogPost[] | null = null;
+
+export function getAllPosts(): BlogPost[] {
+  if (cachedPosts && process.env.NODE_ENV === 'production') {
+    return cachedPosts;
+  }
+
+  const posts = fs
+    .readdirSync(postsDirectory)
+    .filter((name) => name.endsWith('.md'))
+    .map(readPostFile)
+    .sort(compareByDateDesc);
+
+  cachedPosts = posts;
+  return posts;
 }
 
 export function getPostBySlug(slug: string): BlogPost | null {
+  if (!BLOG_SLUG_PATTERN.test(slug)) return null;
+
   try {
-    const fullPath = path.join(postsDirectory, `${slug}.md`);
-    const fileContents = fs.readFileSync(fullPath, 'utf8');
-    const { data, content } = matter(fileContents);
-
-    const wordCount = content.split(/\s+/).length;
-    const readingTime = Math.max(1, Math.ceil(wordCount / 200));
-
-    return {
-      slug,
-      content,
-      readingTime,
-      ...data,
-    } as BlogPost;
+    return readPostFile(`${slug}.md`);
   } catch (error) {
-    console.error('Error reading blog post:', error);
-    return null;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
   }
 }
 
@@ -78,12 +136,6 @@ export function getFeaturedPosts(): BlogPost[] {
 
 export function getPostsByTag(tag: string): BlogPost[] {
   return getAllPosts().filter((post) =>
-    post.tags?.some((t) => t.toLowerCase() === tag.toLowerCase())
+    post.tags.some((t) => t.toLowerCase() === tag.toLowerCase())
   );
-}
-
-export function calculateReadingTime(content: string): number {
-  const wordsPerMinute = 200;
-  const wordCount = content.split(/\s+/).length;
-  return Math.ceil(wordCount / wordsPerMinute);
 }
