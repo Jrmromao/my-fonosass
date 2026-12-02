@@ -1,13 +1,18 @@
 'use client';
 
 import { ABOUT_TAB_HASH } from '@/lib/publicTopics';
+import { BookOpen, LayoutGrid } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 type TabKey = 'atividades' | 'sobre';
 
 interface TopicTabsProps {
   activitiesLabel: string;
+  /** Shown as a small badge next to the activities tab. */
+  activitiesCount?: number;
   aboutLabel: string;
+  /** Used on small screens, where the full label doesn't fit. */
+  aboutShortLabel?: string;
   activities: React.ReactNode;
   about: React.ReactNode;
 }
@@ -24,7 +29,9 @@ const focusRing =
  */
 export default function TopicTabs({
   activitiesLabel,
+  activitiesCount,
   aboutLabel,
+  aboutShortLabel,
   activities,
   about,
 }: TopicTabsProps) {
@@ -54,9 +61,25 @@ export default function TopicTabs({
     if (focus) tabRefs.current[key]?.focus();
   };
 
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: 'atividades', label: activitiesLabel },
-    { key: 'sobre', label: aboutLabel },
+  const tabs: {
+    key: TabKey;
+    label: string;
+    shortLabel?: string;
+    icon: React.ReactNode;
+    count?: number;
+  }[] = [
+    {
+      key: 'atividades',
+      label: activitiesLabel,
+      icon: <LayoutGrid className="h-4 w-4" aria-hidden />,
+      count: activitiesCount,
+    },
+    {
+      key: 'sobre',
+      label: aboutLabel,
+      shortLabel: aboutShortLabel,
+      icon: <BookOpen className="h-4 w-4" aria-hidden />,
+    },
   ];
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -84,7 +107,7 @@ export default function TopicTabs({
       <div
         role="tablist"
         aria-label="Conteúdo do tema"
-        className="inline-flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1"
+        className="-mt-2 flex gap-6 overflow-x-auto border-b border-neutral-200"
       >
         {tabs.map((tab) => {
           const selected = active === tab.key;
@@ -102,13 +125,32 @@ export default function TopicTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.key)}
               onKeyDown={onKeyDown}
-              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${focusRing} ${
+              className={`-mb-px inline-flex shrink-0 items-center gap-2 rounded-t-sm border-b-2 px-0.5 pb-3 pt-2 text-sm font-semibold transition-colors ${focusRing} ${
                 selected
-                  ? 'bg-coral-50 text-coral-800'
-                  : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
+                  ? 'border-violet-950 text-violet-950'
+                  : 'border-transparent text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
               }`}
             >
-              {tab.label}
+              {tab.icon}
+              {tab.shortLabel ? (
+                <>
+                  <span className="sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </>
+              ) : (
+                tab.label
+              )}
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    selected
+                      ? 'bg-violet-100 text-violet-950'
+                      : 'bg-neutral-100 text-neutral-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
             </button>
           );
         })}

@@ -238,10 +238,10 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
             <div className="lg:col-span-2">
               {data.publicHtml ? (
                 <TopicTabs
-                  activitiesLabel={
-                    data.count > 0 ? `Atividades (${data.count})` : 'Atividades'
-                  }
+                  activitiesLabel="Atividades"
+                  activitiesCount={data.count}
                   aboutLabel={`Sobre ${noun}`}
+                  aboutShortLabel="Sobre"
                   activities={
                     <>
                       <h2 className="sr-only">Atividades disponíveis</h2>
