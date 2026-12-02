@@ -99,7 +99,7 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
     {
       question: 'Quais fonemas e tipos de atividade existem?',
       answer:
-        'A biblioteca é organizada por fonema, com atividades como encontre e circule, caça-palavras, jogo de tabuleiro e colorir e falar. Os fonemas que ainda não têm material aparecem como “Em breve”. A lista completa fica na página inicial.',
+        'A biblioteca é organizada por fonema e por tema (linguagem, cores, animais, números e alfabeto), com atividades como encontre e circule, caça-palavras, jogo de tabuleiro e colorir e falar. Os fonemas que ainda não têm material aparecem como “Em breve”. A lista completa fica na página inicial.',
     },
     {
       question: 'Com que frequência entram atividades novas?',

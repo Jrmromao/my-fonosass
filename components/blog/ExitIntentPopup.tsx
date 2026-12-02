@@ -73,7 +73,7 @@ export default function ExitIntentPopup({
         <p className="mt-3 text-sm leading-relaxed text-neutral-600">
           {currentArticle
             ? `Veja a biblioteca de atividades do Almanaque da Fala — a partir de ${formatBRL(PRO_PLAN.monthlyPrice)}/mês.`
-            : `Atividades imprimíveis por fonema, a partir de ${formatBRL(PRO_PLAN.monthlyPrice)}/mês.`}
+            : `Atividades imprimíveis por fonema e por tema, a partir de ${formatBRL(PRO_PLAN.monthlyPrice)}/mês.`}
         </p>
 
         <div className="mt-6 space-y-3">

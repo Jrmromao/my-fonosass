@@ -36,11 +36,12 @@ const nunito = localFont({
 
 export const metadata = {
   title: {
-    default: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema',
+    default:
+      'Almanaque da Fala | Atividades de fonoaudiologia por fonema e tema',
     template: '%s | Almanaque da Fala',
   },
   description:
-    'Biblioteca de atividades imprimíveis para fonoaudiólogos que atendem crianças. Organizadas por fonema, criadas e revisadas por fonoaudióloga.',
+    'Biblioteca de atividades imprimíveis para fonoaudiólogos que atendem crianças. Organizadas por fonema e por tema, criadas e revisadas por fonoaudióloga.',
   keywords: [
     'fonoaudiologia',
     'fonoaudiólogo',
@@ -65,9 +66,9 @@ export const metadata = {
   // doesn't set its own, which told Google /faq, /contato etc. were copies
   // of the homepage. Each public page sets `alternates.canonical` itself.
   openGraph: {
-    title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema',
+    title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema e tema',
     description:
-      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, organizadas por fonema.',
+      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, organizadas por fonema e por tema.',
     url: 'https://www.almanaquedafala.com.br',
     siteName: 'Almanaque da Fala',
     locale: 'pt_BR',
@@ -76,9 +77,9 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema',
+    title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema e tema',
     description:
-      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, organizadas por fonema.',
+      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, organizadas por fonema e por tema.',
     images: [SHARE_IMAGES[0].url],
     creator: '@almanaquedafala',
   },
@@ -161,7 +162,7 @@ export default function RootLayout({
                 '@type': 'SoftwareApplication',
                 name: 'Almanaque da Fala',
                 description:
-                  'Atividades imprimíveis de fonoaudiologia infantil, organizadas por fonema',
+                  'Atividades imprimíveis de fonoaudiologia infantil, organizadas por fonema e por tema',
                 url: 'https://www.almanaquedafala.com.br',
                 applicationCategory: 'HealthApplication',
                 operatingSystem: 'Web',

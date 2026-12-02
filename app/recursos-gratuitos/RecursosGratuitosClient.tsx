@@ -534,7 +534,8 @@ export default function RecursosGratuitosClient() {
             </h2>
             <p className="text-neutral-300 mb-6 max-w-xl mx-auto text-sm leading-relaxed">
               Além dos recursos gratuitos, a biblioteca completa traz atividades
-              novas por fonema todo mês, criadas e revisadas por fonoaudióloga.
+              novas por fonema e por tema todo mês, criadas e revisadas por
+              fonoaudióloga.
             </p>
             <AuthAwareLink
               to="/painel/biblioteca"

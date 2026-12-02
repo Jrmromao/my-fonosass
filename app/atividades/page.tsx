@@ -14,9 +14,9 @@ import Link from 'next/link';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Atividades de fonoaudiologia por fonema para imprimir',
+  title: 'Atividades de fonoaudiologia por fonema e tema para imprimir',
   description:
-    'Atividades de fonoaudiologia organizadas por fonema, para imprimir e usar na terapia da fala com crianças. Criadas e revisadas por fonoaudióloga.',
+    'Atividades de fonoaudiologia organizadas por fonema e por tema (linguagem, cores, animais, números), para imprimir e usar na terapia da fala com crianças.',
   alternates: { canonical: PUBLIC_ACTIVITIES_PATH },
 };
 
@@ -105,12 +105,12 @@ export default async function AtividadesPage() {
         <div className="mx-auto max-w-6xl px-6">
           <header className="mb-10 max-w-2xl">
             <h1 className="font-display text-3xl font-bold text-violet-950 md:text-4xl">
-              Atividades de fonoaudiologia por fonema
+              Atividades de fonoaudiologia por fonema e tema
             </h1>
             <p className="mt-3 text-base leading-relaxed text-neutral-600">
               Materiais para imprimir e usar na terapia da fala com crianças,
-              organizados por fonema e por tema. Escolha um fonema para ver as
-              atividades disponíveis.
+              organizados por fonema e por tema. Escolha um fonema ou um tema
+              para ver as atividades disponíveis.
             </p>
           </header>
 
