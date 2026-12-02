@@ -85,7 +85,7 @@ export default function ActivityCardGrid({
 
   return (
     <>
-      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
         {cards.map((card) => (
           <li key={card.id}>
             <button

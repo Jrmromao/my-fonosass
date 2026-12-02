@@ -9,6 +9,9 @@ import { PHONEME_GROUPS, exampleWordFor } from '@/lib/phonemes';
 
 export const PUBLIC_ACTIVITIES_PATH = '/atividades';
 
+/** URL hash that opens the "Sobre" tab of a topic page (#sobre). */
+export const ABOUT_TAB_HASH = 'sobre';
+
 export interface PublicTopic extends LibraryTopic {
   /** URL slug under /atividades, e.g. "fonema-s", "arquifonema-s", "cores". */
   publicSlug: string;
