@@ -15,8 +15,8 @@ export default function StructuredData({
       '@type': 'Organization',
       name: 'Almanaque da Fala',
       alternateName: 'Almanaque da Fala',
-      url: 'https://almanaquedafala.com.br',
-      logo: 'https://almanaquedafala.com.br/logo.png',
+      url: 'https://www.almanaquedafala.com.br',
+      logo: 'https://www.almanaquedafala.com.br/logo.png',
       description:
         'Biblioteca de atividades de fonoaudiologia para imprimir, organizadas por fonema, para fonoaudiólogos.',
       foundingDate: '2024',
@@ -62,15 +62,6 @@ export default function StructuredData({
           'Atividades de fonoaudiologia para imprimir, organizadas por fonema',
         inLanguage: 'pt-BR',
         isAccessibleForFree: false,
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate:
-              'https://www.almanaquedafala.com.br/painel?q={search_term_string}',
-          },
-          'query-input': 'required name=search_term_string',
-        },
         publisher: {
           '@type': 'Organization',
           name: 'Almanaque da Fala',

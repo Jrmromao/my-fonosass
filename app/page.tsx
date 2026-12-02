@@ -45,8 +45,11 @@ async function getCatalog(): Promise<{
   totalActivities: number;
 }> {
   try {
+    // Same rule as the library and /atividades: published AND public, so a
+    // tile never promises more than its page shows.
     const published = {
       status: ActivityStatus.PUBLISHED,
+      isPublic: true,
       phoneme: { not: '' },
     };
 
@@ -72,7 +75,7 @@ async function getCatalog(): Promise<{
       getFreeSamples(),
       prisma.activity.groupBy({
         by: ['type'],
-        where: { status: ActivityStatus.PUBLISHED },
+        where: { status: ActivityStatus.PUBLISHED, isPublic: true },
         _count: { _all: true },
       }),
     ]);
