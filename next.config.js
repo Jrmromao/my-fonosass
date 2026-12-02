@@ -118,6 +118,17 @@ const nextConfig = {
         destination: '/blog/exercicios-fonemas-criancas',
         permanent: true,
       },
+      // One sitemap lists every page; the old extra ones point to it.
+      {
+        source: '/sitemap-index.xml',
+        destination: '/sitemap.xml',
+        permanent: true,
+      },
+      {
+        source: '/sitemap-resources.xml',
+        destination: '/sitemap.xml',
+        permanent: true,
+      },
     ];
   },
 
