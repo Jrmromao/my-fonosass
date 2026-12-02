@@ -117,8 +117,8 @@ export default function PhonemeLibrary({
               : 'Organizada por fonema e por tema, com atividades novas todo mês.'}
           </h2>
           <p className="text-neutral-600 max-w-sm text-sm leading-relaxed">
-            Cada fonema com uma palavra de exemplo. Escolha, baixe e imprima
-            para usar na sessão.
+            Fonemas com uma palavra de exemplo e temas de linguagem e
+            vocabulário. Escolha, baixe e imprima para usar na sessão.
           </p>
         </div>
 
