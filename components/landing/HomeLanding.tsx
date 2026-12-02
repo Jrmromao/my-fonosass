@@ -13,6 +13,12 @@ import PhonemeLibrary, {
   type TopicCount,
 } from './PhonemeLibrary';
 import PricingSection from './PricingSection';
+import { isChristmasSeason } from '@/lib/seasonal';
+import {
+  SeasonalOrnaments,
+  SeasonalSantaHat,
+  SeasonalSnow,
+} from './SeasonalDecor';
 
 export type { PhonemeCount, TopicCount };
 
@@ -57,15 +63,19 @@ export default function HomeLanding({
   // Free offer: this month's free activities, after creating an account.
   const freeAvailable = freePreview.length > 0;
   const faqs = buildFaqs(freeAvailable, freeText);
+  // The Christmas details frame the hero sheets, so they need sheets to frame.
+  const hasSheets =
+    freePreview.some((a) => a.imageFileId) || samples.length > 0;
 
   return (
     <div className={`min-h-screen bg-violet-100 ${INK_CLASS}`}>
-      <SharedNavbar tone="lavender" />
+      <SharedNavbar tone="lavender" festive={isChristmasSeason()} />
 
       <main id="main-content">
         {/* Hero */}
-        <section className="pt-28 pb-20 md:pt-36 md:pb-28">
-          <div className="max-w-6xl mx-auto px-6 grid lg:grid-cols-12 gap-14 items-center">
+        <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
+          <SeasonalSnow />
+          <div className="relative max-w-6xl mx-auto px-6 grid lg:grid-cols-12 gap-14 items-center">
             <div className="lg:col-span-7">
               <h1 className="font-display text-[2.1rem] md:text-[3.25rem] font-bold leading-[1.08]">
                 Atividades de fonoaudiologia infantil, por fonema e por tema.
@@ -98,7 +108,8 @@ export default function HomeLanding({
               </p>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="relative lg:col-span-5">
+              {hasSheets && <SeasonalOrnaments />}
               {freePreview.some((a) => a.imageFileId) ? (
                 <FreeSheetStack activities={freePreview} />
               ) : (
@@ -224,6 +235,8 @@ function FreeSheetStack({ activities }: { activities: FreePreviewActivity[] }) {
           </span>
         </figure>
       ))}
+      {/* Worn by the front sheet (right-0 top-24, rotated 3deg). */}
+      <SeasonalSantaHat className="-right-3 top-14 z-[3] rotate-[14deg]" />
     </div>
   );
 }

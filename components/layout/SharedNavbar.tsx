@@ -1,6 +1,7 @@
 'use client';
 
 import { Logo } from '@/components/brand/Logo';
+import { SantaHat } from '@/components/landing/SeasonalDecor';
 import { useAuth } from '@clerk/nextjs';
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +13,8 @@ interface SharedNavbarProps {
   className?: string;
   /** Background tone; 'lavender' matches the landing page background. */
   tone?: 'white' | 'lavender';
+  /** Christmas hat on the logo. Decided by the server page (isChristmasSeason). */
+  festive?: boolean;
 }
 
 const TONE_CLASSES = {
@@ -37,6 +40,7 @@ export default function SharedNavbar({
   showWaitingList = false,
   className = '',
   tone = 'white',
+  festive = false,
 }: SharedNavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(scrolled);
@@ -63,7 +67,15 @@ export default function SharedNavbar({
             className="flex items-center gap-2"
             aria-label="Almanaque da Fala, página inicial"
           >
-            <Logo size="nav" href={null} priority />
+            <span className="relative block">
+              <Logo size="nav" href={null} priority />
+              {festive && (
+                <SantaHat
+                  size={30}
+                  className="-top-[7px] left-[49%] rotate-[28deg]"
+                />
+              )}
+            </span>
             <span
               aria-hidden
               className="text-base font-bold text-violet-950 font-display md:text-lg"

@@ -133,11 +133,31 @@ module.exports = {
       },
       keyframes: {
         'skeleton-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        // Christmas hero (components/landing/SeasonalDecor.tsx).
+        snowfall: {
+          '0%': {
+            transform: 'translate3d(0, -2rem, 0) rotate(0deg)',
+            opacity: '0',
+          },
+          '10%': { opacity: '1' },
+          '50%': { transform: 'translate3d(1.5rem, 24rem, 0) rotate(120deg)' },
+          '90%': { opacity: '1' },
+          '100%': {
+            transform: 'translate3d(-1rem, 50rem, 0) rotate(240deg)',
+            opacity: '0',
+          },
+        },
+        'gentle-bob': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-6px)' },
+        },
       },
       animation: {
         // Pulse that only appears after 150ms, so fast loads never flash.
         skeleton:
           'pulse 2s cubic-bezier(0.4,0,0.6,1) 0.15s infinite, skeleton-in 0.2s ease-out 0.15s backwards',
+        snowfall: 'snowfall 9s linear infinite',
+        'gentle-bob': 'gentle-bob 3.5s ease-in-out infinite',
       },
       borderRadius: {
         lg: 'var(--radius)',
