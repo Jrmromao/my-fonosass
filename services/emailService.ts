@@ -283,6 +283,32 @@ export class EmailService {
     );
   }
 
+  /** Forwards a message from the public contact page; replies go to the sender. */
+  static async sendContactMessage(input: {
+    supportEmail: string;
+    senderName: string;
+    senderEmail: string;
+    subjectLabel: string;
+    message: string;
+  }) {
+    await sendFromEliane(
+      'Contact message',
+      {
+        to: input.supportEmail,
+        replyTo: input.senderEmail,
+        subject: `Contato pelo site: ${input.subjectLabel}`,
+        html: baseTemplate(`
+        <p>Nova mensagem enviada pela página de contato.</p>
+        ${infoBox(
+          `<strong>${escapeHtml(input.senderName)}</strong> (${escapeHtml(input.senderEmail)})<br>Assunto: ${escapeHtml(input.subjectLabel)}<br><br>${escapeHtml(input.message).replace(/\n/g, '<br>')}`
+        )}
+        <p style="color: #64748b; font-size: 12px;">Responda este e-mail para falar direto com a pessoa.</p>
+      `),
+      },
+      { throwOnError: true }
+    );
+  }
+
   /** Tells the user their correction request was answered. */
   static async sendCorrectionRequestAnswered(input: {
     userEmail: string;
