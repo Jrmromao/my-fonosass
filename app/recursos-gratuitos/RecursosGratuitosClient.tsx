@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Resource, resourcesService } from '@/services/resourcesService';
 import { Download, FileText, Search, Star } from 'lucide-react';
+import { safeJsonLd } from '@/lib/security/jsonLd';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -201,7 +202,7 @@ export default function RecursosGratuitosClient() {
         {/* Structured Data for SEO */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
         />
 
         {/* Breadcrumbs */}

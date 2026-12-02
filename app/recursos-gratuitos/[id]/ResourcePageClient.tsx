@@ -15,6 +15,7 @@ import {
   Star,
   Tag,
 } from 'lucide-react';
+import { safeJsonLd } from '@/lib/security/jsonLd';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -94,7 +95,7 @@ export default function ResourcePageClient({
         {/* Structured Data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
         />
 
         {/* Navigation */}

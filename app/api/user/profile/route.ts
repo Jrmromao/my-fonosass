@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 import { CacheManager, QueryCache } from '@/lib/performance/cacheManager';
 import {
   EMAIL_CHANGE_VIA_CLERK,
@@ -132,7 +133,7 @@ export const GET = async (request: NextRequest) => {
       },
     });
   } catch (error) {
-    console.error('Error fetching user profile:', error);
+    logger.error('user-profile', 'Error fetching user profile', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to fetch user profile',
       500
@@ -147,7 +148,6 @@ export const PUT = async (request: NextRequest) => {
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -205,7 +205,7 @@ export const PUT = async (request: NextRequest) => {
       message: 'Profile updated successfully',
     });
   } catch (error) {
-    console.error('Error updating user profile:', error);
+    logger.error('user-profile', 'Error updating user profile', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to update profile',
       500

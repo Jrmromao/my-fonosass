@@ -99,7 +99,13 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - Singleton pattern for services (`getInstance()`)
 
 ### Security
-- Validate all inputs with Zod on server
+- Validate all inputs with Zod on server: allowed fields (`.strict()`),
+  types, lengths and enums. Store text as the user typed it.
+- Never strip characters from input (`validateInput: true` in
+  SecurityMiddleware is deprecated): Prisma parameterizes queries and React
+  escapes output, so stripping only damages data. Escape at the output:
+  `safeJsonLd` for JSON-LD, `sanitizeHtml` for HTML, and allow only `https://`,
+  `http://` or `/` URLs in links.
 - Sanitize user content before storage
 - Rate limiting on upload/generation endpoints
 - Presigned URLs for S3 file access (5 min expiry)

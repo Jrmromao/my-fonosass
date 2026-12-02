@@ -41,4 +41,31 @@ export const ActivityType = toEnum([
   'MOTOR',
   'SOCIAL',
 ] as const);
-export const $Enums = { ActivityType };
+// lib/resources/requestSchemas.ts
+export const ResourceType = toEnum([
+  'PDF',
+  'VIDEO',
+  'AUDIO',
+  'GUIDE',
+  'DOCUMENT',
+  'PRESENTATION',
+  'WORKSHEET',
+  'IMAGE',
+  'INTERACTIVE',
+] as const);
+// lib/consent/requestSchemas.ts
+export const ConsentType = toEnum([
+  'DATA_PROCESSING',
+  'MARKETING_COMMUNICATIONS',
+  'ANALYTICS_TRACKING',
+  'THIRD_PARTY_SHARING',
+  'COOKIES_ESSENTIAL',
+  'COOKIES_ANALYTICS',
+  'COOKIES_FUNCTIONAL',
+  'COOKIES_MARKETING',
+  'DATA_EXPORT',
+  'DATA_DELETION',
+  'PROFILING',
+  'AUTOMATED_DECISION_MAKING',
+] as const);
+export const $Enums = { ActivityType, ResourceType, ConsentType };
