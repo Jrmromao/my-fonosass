@@ -8,13 +8,15 @@
 // with a one-year immutable cache (next.config.js), so overwriting the same
 // file keeps the old image for a year. 1200x630.
 
-export const SHARE_IMAGE_URL = '/images/share-almanaque.png';
+// v2: phonemes AND themes. v1 stays in public/ for previews already cached
+// by WhatsApp/Facebook; delete it once those have expired.
+export const SHARE_IMAGE_URL = '/images/share-almanaque-v2.png';
 
 export const SHARE_IMAGES = [
   {
     url: SHARE_IMAGE_URL,
     width: 1200,
     height: 630,
-    alt: 'Almanaque da Fala: atividades de fonoaudiologia organizadas por fonema',
+    alt: 'Almanaque da Fala: atividades de fonoaudiologia organizadas por fonema e por tema',
   },
 ];

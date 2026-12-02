@@ -294,8 +294,8 @@ export default function BlogPageClient({
                 Atividades prontas para imprimir
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-600">
-                Materiais de apoio à terapia, organizados por fonema, criados e
-                revisados por fonoaudióloga.
+                Materiais de apoio à terapia, organizados por fonema e por tema,
+                criados e revisados por fonoaudióloga.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link

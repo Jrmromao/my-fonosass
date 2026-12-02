@@ -113,12 +113,12 @@ export default function PhonemeLibrary({
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-12">
           <h2 className="font-display text-3xl font-bold max-w-md leading-tight">
             {totalActivities >= MIN_ACTIVITIES_TO_SHOW_COUNT
-              ? `${totalActivities} atividades prontas, organizadas por fonema.`
-              : 'Organizada por fonema, com atividades novas todo mês.'}
+              ? `${totalActivities} atividades prontas, por fonema e por tema.`
+              : 'Organizada por fonema e por tema, com atividades novas todo mês.'}
           </h2>
           <p className="text-neutral-600 max-w-sm text-sm leading-relaxed">
-            Cada fonema com uma palavra de exemplo. Escolha, baixe e imprima
-            para usar na sessão.
+            Fonemas com uma palavra de exemplo e temas de linguagem e
+            vocabulário. Escolha, baixe e imprima para usar na sessão.
           </p>
         </div>
 

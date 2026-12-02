@@ -183,7 +183,7 @@ async function BrandPanel() {
         )}
 
         <p className="mt-10 font-display text-2xl font-bold leading-snug">
-          Atividades de fonoaudiologia infantil, organizadas por fonema.
+          Atividades de fonoaudiologia infantil, por fonema e por tema.
         </p>
 
         <div className="mt-6 flex items-center gap-3">

@@ -55,7 +55,7 @@ export default function SignupDialog({
 
   // Concrete, honest product facts — no hype, no fake numbers.
   const benefits = [
-    'Atividades imprimíveis organizadas por fonema',
+    'Atividades imprimíveis organizadas por fonema e por tema',
     'Criadas e revisadas por fonoaudióloga clínica',
     'Atividades novas todo mês, incluídas no plano',
   ];

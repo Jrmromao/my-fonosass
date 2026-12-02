@@ -68,11 +68,11 @@ export default function HomeLanding({
           <div className="max-w-6xl mx-auto px-6 grid lg:grid-cols-12 gap-14 items-center">
             <div className="lg:col-span-7">
               <h1 className="font-display text-[2.1rem] md:text-[3.25rem] font-bold leading-[1.08]">
-                Atividades de fonoaudiologia infantil, organizadas por fonema.
+                Atividades de fonoaudiologia infantil, por fonema e por tema.
               </h1>
               <p className="mt-6 text-lg text-neutral-600 leading-relaxed max-w-[34rem]">
-                Escolha o fonema e imprima. Materiais criados e revisados por
-                fonoaudióloga.
+                Escolha o fonema ou o tema e imprima. Materiais criados e
+                revisados por fonoaudióloga.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <AuthAwareLink
