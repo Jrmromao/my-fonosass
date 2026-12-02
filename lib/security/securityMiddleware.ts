@@ -14,6 +14,12 @@ export interface SecurityConfig {
     | 'userCreation'
     | 'fileUpload'
     | 'payment';
+  /**
+   * @deprecated Don't use. It strips quotes, "--" and the word "script" from
+   * every string in the body, changing what users save. Validate the body
+   * with a Zod schema in the route instead (.kiro/rules.md, Security).
+   * No route uses it; __tests__/unit/security/sourceGuards.test.ts keeps it so.
+   */
   validateInput?: boolean;
   allowedMethods?: string[];
   maxBodySize?: number;

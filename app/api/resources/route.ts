@@ -1,6 +1,9 @@
 import { prisma } from '@/app/db';
 import { QueryCache, withCaching } from '@/lib/performance/cacheManager';
 import { getResourceViewer, hasSessionCookie } from '@/lib/resources/access';
+import { apiError } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
+import { createResourceSchema } from '@/lib/resources/requestSchemas';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest } from 'next/server';
@@ -135,7 +138,7 @@ export const GET = withCaching(
         cached: true,
       });
     } catch (error) {
-      console.error('Error fetching resources:', error);
+      logger.error('resources', 'Failed to fetch resources', error);
       return SecurityMiddleware.createErrorResponse(
         'Failed to fetch resources',
         500
@@ -160,7 +163,6 @@ export const POST = async (request: NextRequest) => {
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -187,14 +189,23 @@ export const POST = async (request: NextRequest) => {
 
     // Check if user has permission to create resources
     if (user.role !== 'ADMIN') {
-      console.log('User role:', user.role, 'User ID:', user.id);
       return SecurityMiddleware.createErrorResponse(
         'Insufficient permissions',
         403
       );
     }
 
-    const body = await request.json();
+    // Validation replaces the old character stripping (validateInput): text
+    // is stored as typed; URLs must be http(s) or a site path.
+    const parsed = createResourceSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return apiError('Dados do recurso inválidos.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
+    }
     const {
       title,
       description,
@@ -203,22 +214,14 @@ export const POST = async (request: NextRequest) => {
       ageGroup,
       duration,
       fileSize,
-      tags = [],
+      tags,
       downloadUrl,
       viewUrl,
       thumbnailUrl,
-      isFree = true,
-      isPublished = true,
-      isFeatured = false,
-    } = body;
-
-    // Validate required fields
-    if (!title || !description || !type || !category || !ageGroup) {
-      return SecurityMiddleware.createErrorResponse(
-        'Missing required fields: title, description, type, category, ageGroup',
-        400
-      );
-    }
+      isFree,
+      isPublished,
+      isFeatured,
+    } = parsed.data;
 
     // Create resource
     const resource = await prisma.resource.create({
@@ -277,7 +280,7 @@ export const POST = async (request: NextRequest) => {
       message: 'Resource created successfully',
     });
   } catch (error) {
-    console.error('Error creating resource:', error);
+    logger.error('resources', 'Failed to create resource', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to create resource',
       500

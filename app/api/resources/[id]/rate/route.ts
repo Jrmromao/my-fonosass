@@ -1,4 +1,7 @@
 import { prisma } from '@/app/db';
+import { apiError } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
+import { rateResourceSchema } from '@/lib/resources/requestSchemas';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest } from 'next/server';
@@ -13,7 +16,6 @@ export const POST = async (
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -47,16 +49,16 @@ export const POST = async (
       return SecurityMiddleware.createErrorResponse('User not found', 404);
     }
 
-    const body = await request.json();
-    const { rating, comment } = body;
-
-    // Validate rating
-    if (!rating || rating < 1 || rating > 5) {
-      return SecurityMiddleware.createErrorResponse(
-        'Rating must be between 1 and 5',
-        400
-      );
+    const parsed = rateResourceSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return apiError('Avaliação inválida: use uma nota de 1 a 5.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
     }
+    const { rating, comment } = parsed.data;
 
     // Check if resource exists and is published
     const resource = await prisma.resource.findUnique({
@@ -111,7 +113,7 @@ export const POST = async (
       message: 'Rating submitted successfully',
     });
   } catch (error) {
-    console.error('Error submitting rating:', error);
+    logger.error('resource-rating', 'Error submitting rating', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to submit rating',
       500
@@ -208,7 +210,7 @@ export const GET = async (
       },
     });
   } catch (error) {
-    console.error('Error fetching ratings:', error);
+    logger.error('resource-rating', 'Error fetching ratings', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to fetch ratings',
       500
