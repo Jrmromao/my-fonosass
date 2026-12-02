@@ -48,6 +48,16 @@ const nextConfig = {
       config.optimization.splitChunks = {
         chunks: 'all',
         cacheGroups: {
+          // The admin text editor (Tiptap/ProseMirror) is imported lazily.
+          // Without this group the `vendor` rule below would pull it into the
+          // chunk every page loads, public pages included.
+          editor: {
+            test: /[\\/]node_modules[\\/](@tiptap|prosemirror-[^\\/]+|orderedmap|rope-sequence|w3c-keyname|linkifyjs)[\\/]/,
+            name: 'editor',
+            chunks: 'async',
+            priority: 20,
+            enforce: true,
+          },
           vendor: {
             test: /[\\/]node_modules[\\/]/,
             name: 'vendors',

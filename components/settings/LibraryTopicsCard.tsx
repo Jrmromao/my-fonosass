@@ -16,6 +16,7 @@ import {
 } from '@/lib/topicPublicTemplate';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -44,6 +45,14 @@ interface ListResponse {
 }
 
 const QUERY_KEY = ['admin-library-topics'];
+
+// Loaded only when a topic is opened: keeps the editor out of the admin bundle.
+const RichTextEditor = dynamic(() => import('./RichTextEditor'), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-[21rem] rounded-md border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900" />
+  ),
+});
 
 export function LibraryTopicsCard() {
   const { data, isLoading, isError, refetch } = useQuery<TopicContent[]>({
@@ -287,6 +296,8 @@ function PublicTextEditor({ topic }: { topic: TopicContent }) {
   const { csrfToken } = useCSRF();
   const publicTopic = listPublicTopics().find((t) => t.slug === topic.slug);
   const [text, setText] = useState(topic.publicBody ?? '');
+  // Bumped to load new content into the editor (template, removal).
+  const [editorKey, setEditorKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{
     kind: 'ok' | 'error';
@@ -319,7 +330,10 @@ function PublicTextEditor({ topic }: { topic: TopicContent }) {
       if (!res.ok || !json.success) {
         throw new Error(json.error || 'Não foi possível salvar.');
       }
-      if (method === 'DELETE') setText('');
+      if (method === 'DELETE') {
+        setText('');
+        setEditorKey((k) => k + 1);
+      }
       setMessage({
         kind: 'ok',
         text:
@@ -346,16 +360,16 @@ function PublicTextEditor({ topic }: { topic: TopicContent }) {
   return (
     <div className="mt-2 space-y-3 border-t border-neutral-200 dark:border-neutral-700 pt-4">
       <div>
-        <label
-          htmlFor={fieldId}
+        <p
+          id={fieldId}
           className="text-sm font-semibold text-neutral-900 dark:text-neutral-100"
         >
           Texto da página pública
-        </label>
+        </p>
         <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
-          Aparece abaixo das atividades em {publicPath}. Use títulos com
-          &ldquo;##&rdquo; e listas com &ldquo;-&rdquo;. Entre 200 e 400
-          palavras é o ideal.
+          Aparece na aba &ldquo;Sobre&rdquo; de {publicPath}. Use os botões para
+          títulos, negrito e listas, ou selecione um trecho para formatar. Entre
+          200 e 400 palavras é o ideal.
         </p>
       </div>
       {!text.trim() && (
@@ -363,22 +377,23 @@ function PublicTextEditor({ topic }: { topic: TopicContent }) {
           size="sm"
           variant="outline"
           className="h-8 border-neutral-300 dark:border-neutral-700"
-          onClick={() =>
+          onClick={() => {
             setText(
               topicPublicTemplate(topicNoun(publicTopic), publicTopic.isPhoneme)
-            )
-          }
+            );
+            setEditorKey((k) => k + 1);
+          }}
         >
           Inserir estrutura sugerida
         </Button>
       )}
-      <Textarea
-        id={fieldId}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={14}
-        className="bg-white dark:bg-neutral-900 font-mono text-xs"
-        aria-describedby={`${fieldId}-count`}
+      <RichTextEditor
+        key={editorKey}
+        initialMarkdown={text}
+        onChange={setText}
+        ariaLabel={`Texto da página pública de ${topic.title}`}
+        ariaDescribedBy={`${fieldId}-count`}
+        placeholder="Comece a escrever, ou use “Inserir estrutura sugerida”."
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span
