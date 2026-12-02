@@ -1,12 +1,16 @@
 import { prisma } from '@/app/db';
 import { guardAdminActor } from '@/lib/activities/approval';
+import { apiError, apiOk } from '@/lib/api/response';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
-import { NextRequest, NextResponse } from 'next/server';
+import { describeAuditEvents } from '@/lib/audit/describe';
+import { logger } from '@/lib/logger';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
+// Internal ids: cuid for most rows, uuid for users created by Clerk sync.
+const idSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 
 const querySchema = z.object({
   /** Action code or prefix, e.g. "admin." or "security.admin_denied". */
@@ -14,7 +18,7 @@ const querySchema = z.object({
     .string()
     .regex(/^[a-z_.]{1,60}$/)
     .optional(),
-  actorId: z.string().cuid().optional(),
+  actorId: idSchema.optional(),
   targetId: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   /** id of the last event of the previous page. */
@@ -22,8 +26,10 @@ const querySchema = z.object({
 });
 
 /**
- * Read-only view of the audit trail (newest first). There is deliberately no
- * update or delete endpoint: the only removal is the 12-month purge.
+ * Read-only view of the audit trail (newest first), with the names of the
+ * people and items involved looked up at read time (lib/audit/describe.ts).
+ * There is deliberately no update or delete endpoint: the only removal is
+ * the retention purge.
  */
 export async function GET(request: NextRequest) {
   const admin = await guardAdminActor();
@@ -34,10 +40,7 @@ export async function GET(request: NextRequest) {
       Object.fromEntries(request.nextUrl.searchParams)
     );
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Invalid query' },
-        { status: 400, headers: NO_STORE }
-      );
+      return apiError('Filtro inválido.', 400, { noStore: true });
     }
     const { action, actorId, targetId, limit, cursor } = parsed.data;
 
@@ -61,19 +64,23 @@ export async function GET(request: NextRequest) {
     });
 
     const page = rows.slice(0, limit);
-    return NextResponse.json(
+    const names = await describeAuditEvents(page);
+
+    return apiOk(
       {
-        success: true,
-        data: page.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+        events: page.map((e) => ({
+          ...e,
+          createdAt: e.createdAt.toISOString(),
+          names: names.get(e.id) ?? null,
+        })),
         nextCursor: rows.length > limit ? page[page.length - 1].id : null,
       },
-      { headers: NO_STORE }
+      { noStore: true }
     );
   } catch (error) {
-    console.error('Error reading audit events:', error);
-    return NextResponse.json(
-      { error: 'Failed to read audit events' },
-      { status: 500, headers: NO_STORE }
-    );
+    logger.error('audit-events', 'Failed to read audit events', error);
+    return apiError('Não foi possível carregar o registro.', 500, {
+      noStore: true,
+    });
   }
 }
