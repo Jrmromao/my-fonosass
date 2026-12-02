@@ -1,3 +1,4 @@
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import ActivityCardGrid, {
   type ActivityCard,
 } from '@/components/atividades/ActivityCardGrid';
@@ -81,6 +82,7 @@ export async function generateMetadata({
       description,
       url: `${SITE}${path}`,
       type: 'website',
+      images: SHARE_IMAGES,
     },
     // A page with no activities has nothing to offer a searcher yet.
     ...(count === 0 ? { robots: { index: false, follow: true } } : {}),

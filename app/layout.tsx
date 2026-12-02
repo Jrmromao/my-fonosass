@@ -1,4 +1,5 @@
 import { safeJsonLd } from '@/lib/security/jsonLd';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import AnalyticsConsentBanner from '@/components/cookies/AnalyticsConsentBanner';
 import { Providers } from '@/components/Providers';
@@ -71,21 +72,14 @@ export const metadata = {
     siteName: 'Almanaque da Fala',
     locale: 'pt_BR',
     type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Almanaque da Fala - Plataforma para Fonoaudiólogos',
-      },
-    ],
+    images: SHARE_IMAGES,
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Almanaque da Fala | Atividades de fonoaudiologia por fonema',
     description:
       'Atividades imprimíveis para fonoaudiólogos que atendem crianças, organizadas por fonema.',
-    images: ['/og-image.png'],
+    images: [SHARE_IMAGES[0].url],
     creator: '@almanaquedafala',
   },
   robots: {

@@ -1,4 +1,5 @@
 import { faqJsonLd } from '@/lib/faq';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import FAQContent from '@/components/faq/FAQContent';
 import LandingFooter from '@/components/layout/LandingFooter';
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
     description:
       'Encontre respostas para as principais dúvidas sobre a plataforma Almanaque da Fala.',
     url: 'https://www.almanaquedafala.com.br/faq',
+    images: SHARE_IMAGES,
   },
   alternates: { canonical: 'https://www.almanaquedafala.com.br/faq' },
 };

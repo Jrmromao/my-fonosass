@@ -1,4 +1,5 @@
 import BlogPostClient from '@/components/blog/BlogPostClient';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import { getAllPosts, getPostBySlug } from '@/lib/blog';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -56,6 +57,7 @@ export async function generateMetadata({
       authors: [post.author],
       tags: post.tags,
       url: `https://www.almanaquedafala.com.br/blog/${post.slug}`,
+      images: SHARE_IMAGES,
     },
   };
 }

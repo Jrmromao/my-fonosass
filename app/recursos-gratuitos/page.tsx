@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import RecursosGratuitosClient from './RecursosGratuitosClient';
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
       'Baixe gratuitamente exercícios de fonoaudiologia, planilhas de avaliação e guias de desenvolvimento da fala.',
     type: 'website',
     url: 'https://www.almanaquedafala.com.br/recursos-gratuitos',
+    images: SHARE_IMAGES,
   },
   alternates: { canonical: '/recursos-gratuitos' },
   // The list is loaded in the browser and there are no published resources
