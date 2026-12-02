@@ -627,8 +627,9 @@ model LibraryTopicPublicContent {
 /// Append-only trail of admin actions on personal data and of security
 /// events. Deliberately NO foreign keys and NO personal data (no names, emails
 /// or free text): ids and action codes only, so the trail survives account
-/// deletion without keeping anything that identifies the person. Kept 12
-/// months (purged by lib/audit/audit.ts).
+/// deletion without keeping anything that identifies the person. Names are
+/// looked up when read (lib/audit/describe.ts). Kept 6 months
+/// (AUDIT_RETENTION_MONTHS, purged by lib/audit/audit.ts).
 model AuditEvent {
   id         String         @id @default(cuid())
   createdAt  DateTime       @default(now())
