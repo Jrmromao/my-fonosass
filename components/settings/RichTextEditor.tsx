@@ -21,6 +21,8 @@ import {
   Undo2,
   Unlink,
 } from 'lucide-react';
+import { useRef } from 'react';
+import { looksLikeMarkdown } from '@/lib/looksLikeMarkdown';
 
 /**
  * Visual editor for the public topic texts, for people who don't know
@@ -86,6 +88,9 @@ export default function RichTextEditor({
   ariaLabel,
   ariaDescribedBy,
 }: RichTextEditorProps) {
+  // handlePaste is configured before the editor exists; reach it via a ref.
+  const editorRef = useRef<Editor | null>(null);
+
   const editor = useEditor({
     // Admin-only client component; avoid SSR hydration mismatches.
     immediatelyRender: false,
@@ -118,6 +123,18 @@ export default function RichTextEditor({
         'aria-label': ariaLabel,
         ...(ariaDescribedBy ? { 'aria-describedby': ariaDescribedBy } : {}),
       },
+      // Pasting raw markdown (e.g. copied from a code block, a doc or a chat)
+      // turns into formatting instead of literal "##" and "**".
+      handlePaste: (_view, event) => {
+        const text = event.clipboardData?.getData('text/plain') ?? '';
+        const target = editorRef.current;
+        if (!target || !looksLikeMarkdown(text)) return false;
+        target.commands.insertContent(text, { contentType: 'markdown' });
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => {
+      editorRef.current = e;
     },
     onUpdate: ({ editor: e }) => onChange(e.getMarkdown()),
   });
