@@ -14,9 +14,9 @@ import Link from 'next/link';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Atividades de fonoaudiologia por fonema e tema para imprimir',
+  title: 'Atividades para estimular a fala e a linguagem, para imprimir',
   description:
-    'Atividades de fonoaudiologia organizadas por fonema e por tema (linguagem, cores, animais, números), para imprimir e usar na terapia da fala com crianças.',
+    'Atividades de fonoaudiologia para estimular a fala e a linguagem, organizadas por fonema e por tema (linguagem, cores, animais, números), para imprimir e usar na terapia com crianças.',
   alternates: { canonical: PUBLIC_ACTIVITIES_PATH },
 };
 
@@ -56,7 +56,7 @@ function TopicCard({ topic, count }: { topic: PublicTopic; count: number }) {
     >
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <span
-          className={`font-semibold ${topic.example ? 'font-mono text-base' : 'font-display text-base'} ${
+          className={`font-semibold ${topic.example ? 'font-phoneme text-base' : 'font-display text-base'} ${
             available
               ? 'text-neutral-900 group-hover:text-white'
               : 'text-neutral-600'
@@ -105,7 +105,7 @@ export default async function AtividadesPage() {
         <div className="mx-auto max-w-6xl px-6">
           <header className="mb-10 max-w-2xl">
             <h1 className="font-display text-3xl font-bold text-violet-950 md:text-4xl">
-              Atividades de fonoaudiologia por fonema e tema
+              Atividades para estimular a fala e a linguagem
             </h1>
             <p className="mt-3 text-base leading-relaxed text-neutral-600">
               Materiais para imprimir e usar na terapia da fala com crianças,

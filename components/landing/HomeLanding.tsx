@@ -1,6 +1,7 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { freeOfferText } from '@/lib/freeOffer';
+import { founderBio } from '@/lib/founder';
 import { LIBRARY_PATH } from '@/lib/libraryUrl';
 import { YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
 import { ArrowRight } from 'lucide-react';
@@ -78,11 +79,11 @@ export default function HomeLanding({
           <div className="relative max-w-6xl mx-auto px-6 grid lg:grid-cols-12 gap-14 items-center">
             <div className="lg:col-span-7">
               <h1 className="font-display text-[2.1rem] md:text-[3.25rem] font-bold leading-[1.08]">
-                Atividades de fonoaudiologia infantil, por fonema e por tema.
+                Atividades para estimular a fala e a linguagem.
               </h1>
               <p className="mt-6 text-lg text-neutral-600 leading-relaxed max-w-[34rem]">
-                Escolha o fonema ou o tema e imprima. Materiais criados e
-                revisados por fonoaudióloga.
+                Materiais imprimíveis para fonoaudiólogos, organizados por
+                fonema e por tema. Criados e revisados por fonoaudióloga.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <AuthAwareLink
@@ -162,11 +163,12 @@ export default function HomeLanding({
                 <p className="font-semibold text-lg text-neutral-900">
                   {FOUNDER.name}
                 </p>
-                <p className="text-sm text-neutral-600">
-                  {FOUNDER.role} · {FOUNDER.crfa}
-                </p>
+                <p className="text-sm text-neutral-600">{FOUNDER.role}</p>
               </div>
             </figcaption>
+            <p className="mt-6 text-base leading-relaxed text-neutral-600">
+              {founderBio(FOUNDER.name, FOUNDER.crfa)}
+            </p>
           </figure>
         </section>
 
@@ -297,7 +299,7 @@ function buildFaqs(freeAvailable: boolean, freeText: string) {
     {
       question: 'Quem cria os materiais?',
       answer:
-        'Todas as atividades são criadas e revisadas por fonoaudióloga com experiência clínica em atendimento infantil. Nada é publicado sem revisão.',
+        'Cada atividade é criada por fonoaudióloga que atende crianças e só é publicada depois de revisada.',
     },
     ...(freeAvailable
       ? [

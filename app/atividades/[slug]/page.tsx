@@ -224,7 +224,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
               </div>
               {topic.example && (
                 <div className="shrink-0 rounded-2xl bg-white px-8 py-6 text-center">
-                  <span className="block font-mono text-sm text-neutral-600">
+                  <span className="block font-phoneme text-sm text-neutral-600">
                     {topic.shortName}
                   </span>
                   <ExampleWord

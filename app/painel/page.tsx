@@ -183,7 +183,7 @@ export default function Dashboard() {
                         className="flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-violet-50 dark:hover:bg-violet-950/40"
                       >
                         <span
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-semibold text-violet-950 dark:text-violet-100 ring-1 ${tone.tile}`}
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-phoneme text-sm font-semibold text-violet-950 dark:text-violet-100 ring-1 ${tone.tile}`}
                         >
                           {activity.phoneme
                             ? phonemeLabel(activity.phoneme).split(' ')[0]

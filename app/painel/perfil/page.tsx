@@ -9,6 +9,7 @@ import {
 } from '@/components/library/tones';
 import { phonemeLabel } from '@/lib/activityLabels';
 import { PrivacyPanel } from '@/components/settings/PrivacyPanel';
+import { AccountDetails } from '@/components/settings/AccountDetails';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -290,19 +291,12 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
         <InfoTile tone={TONES.cream} label="Membro desde" value={memberSince} />
       </div>
 
-      {/* Account details: read-only, so a list, not a form */}
+      {/* Account details: name edited here, email through Clerk (verified) */}
       <div>
         <h3 className="mb-2 font-display text-base font-bold text-violet-950 dark:text-violet-100">
           Dados da conta
         </h3>
-        <dl className="divide-y divide-violet-200/70 dark:divide-neutral-800/70 rounded-2xl bg-violet-50 dark:bg-violet-950/40 px-5">
-          <DetailRow label="Nome" value={name} />
-          <DetailRow
-            label="E-mail"
-            value={email}
-            hint="Ligado ao seu login; não pode ser alterado aqui."
-          />
-        </dl>
+        <AccountDetails />
       </div>
 
       {phonemes.length > 0 && (
@@ -319,7 +313,7 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
                 {phonemes.map((code) => (
                   <span
                     key={code}
-                    className={`rounded-full px-3 py-1 font-mono text-xs font-semibold text-violet-950 dark:text-violet-100 ring-1 ${toneForPhoneme(code).tile}`}
+                    className={`rounded-full px-3 py-1 font-phoneme text-xs font-semibold text-violet-950 dark:text-violet-100 ring-1 ${toneForPhoneme(code).tile}`}
                   >
                     {phonemeLabel(code)}
                   </span>
@@ -353,34 +347,6 @@ function InfoTile({
         {value}
       </p>
       {children}
-    </div>
-  );
-}
-
-function DetailRow({
-  label: title,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4">
-      <dt className="text-sm font-semibold text-neutral-600 dark:text-neutral-400">
-        {title}
-      </dt>
-      <dd className="min-w-0">
-        <span className="block break-words text-sm text-neutral-900 dark:text-neutral-100">
-          {value}
-        </span>
-        {hint && (
-          <span className="text-xs text-neutral-600 dark:text-neutral-400">
-            {hint}
-          </span>
-        )}
-      </dd>
     </div>
   );
 }

@@ -251,7 +251,7 @@ function Tile({
   const head = (
     <span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
       <span
-        className={`${notation ? 'font-mono text-base font-semibold' : 'font-display text-base font-bold leading-tight'} ${
+        className={`${notation ? 'font-phoneme text-base font-semibold' : 'font-display text-base font-bold leading-tight'} ${
           available
             ? 'text-neutral-900 group-hover:text-white'
             : 'text-neutral-400'

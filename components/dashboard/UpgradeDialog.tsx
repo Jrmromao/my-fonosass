@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PRO_PLAN, YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
+import Link from 'next/link';
 import { useState } from 'react';
 
 interface UpgradeDialogProps {
@@ -65,7 +66,16 @@ export function UpgradeDialog({
         <div className="space-y-4">
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
             Com o plano {PRO_PLAN.name} você baixa todas as atividades, com
-            novidades todo mês. Cancele quando quiser.
+            novidades todo mês. Cancele quando quiser. Arrependimento em até 7
+            dias, conforme os{' '}
+            <Link
+              href="/termos#cancelamento"
+              target="_blank"
+              className="underline underline-offset-2"
+            >
+              Termos de Uso
+            </Link>
+            .
           </p>
           {error && (
             <p className="text-sm text-destructive" role="alert">

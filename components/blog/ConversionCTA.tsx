@@ -25,12 +25,12 @@ const COPY: Record<
     primary: 'Ver a biblioteca',
   },
   default: {
-    title: 'Biblioteca de atividades por fonema e por tema',
+    title: 'Biblioteca de atividades para estimular a fala e a linguagem',
     body: 'Materiais de apoio à terapia, imprimíveis e organizados por fonema e por tema. Criados e revisados por fonoaudióloga.',
     primary: 'Ver a biblioteca',
   },
   topic: {
-    title: 'Biblioteca de atividades por fonema e por tema',
+    title: 'Biblioteca de atividades para estimular a fala e a linguagem',
     body: 'Materiais de apoio à terapia, imprimíveis e organizados por fonema e por tema. Criados e revisados por fonoaudióloga.',
     primary: 'Ver a biblioteca',
   },
