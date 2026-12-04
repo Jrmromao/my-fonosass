@@ -147,4 +147,37 @@ describe('ReleaseNotesPanel', () => {
     await screen.findByText('17 de dezembro de 2026');
     expect(screen.queryByRole('button', { name: /Ver todos/ })).toBeNull();
   });
+
+  it('never cuts the hand-written Destaques at 10, but still cuts the others', async () => {
+    const many = (prefix: string) =>
+      Array.from({ length: 12 }, (_, i) => `${prefix} ${i + 1}`);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          releases: [
+            {
+              id: '2026-12-04',
+              title: 'Release 2026-12-04 (v0.1)',
+              version: '0.1',
+              summary: '',
+              sections: [
+                { title: 'Destaques', items: many('destaque') },
+                { title: 'Novidades', items: many('novidade') },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    renderPanel();
+
+    expect(await screen.findByText('destaque 12')).toBeTruthy();
+    expect(screen.getByText('novidade 10')).toBeTruthy();
+    expect(screen.queryByText('novidade 11')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Ver todos/ })).toHaveLength(
+      1
+    );
+  });
 });

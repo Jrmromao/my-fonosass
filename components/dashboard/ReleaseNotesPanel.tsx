@@ -32,18 +32,22 @@ function Inline({ text }: { text: string }) {
 }
 
 const INTERNAL = 'Interno';
+/** Hand-written highlights: always shown in full, never cut at 10. */
+const HIGHLIGHTS = 'Destaques';
 export const VISIBLE_ITEMS = 10;
 
 /** A list that shows the first 10 items and a "Ver todos (N)" button. */
 function ItemList({
   items,
   className,
+  limit = VISIBLE_ITEMS,
 }: {
   items: string[];
   className: string;
+  limit?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? items : items.slice(0, VISIBLE_ITEMS);
+  const shown = expanded ? items : items.slice(0, limit);
   return (
     <>
       <ul className={className}>
@@ -53,7 +57,7 @@ function ItemList({
           </li>
         ))}
       </ul>
-      {items.length > VISIBLE_ITEMS && (
+      {items.length > limit && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
@@ -127,6 +131,11 @@ export function ReleaseNotesPanel() {
                   </h4>
                   <ItemList
                     items={section.items}
+                    limit={
+                      section.title === HIGHLIGHTS
+                        ? section.items.length
+                        : VISIBLE_ITEMS
+                    }
                     className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-700 marker:text-neutral-400 dark:text-neutral-300"
                   />
                 </div>

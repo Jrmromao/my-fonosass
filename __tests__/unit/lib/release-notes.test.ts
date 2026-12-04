@@ -181,3 +181,30 @@ describe('latestVersion', () => {
     expect(latestVersion([])).toBeNull();
   });
 });
+
+describe('hand-written Destaques section', () => {
+  it('is read like any other section and keeps its place first', () => {
+    const md = [
+      '# Release 2026-12-04 (v0.1)',
+      '',
+      'Resumo gerado.',
+      '',
+      '## Destaques',
+      '',
+      '- Agora você pode corrigir o nome no perfil.',
+      '',
+      '## Novidades',
+      '',
+      '- **site:** x (#1)',
+      '',
+    ].join('\n');
+    const parsed = parseReleaseNotes(md);
+    expect(parsed.sections.map((s) => s.title)).toEqual([
+      'Destaques',
+      'Novidades',
+    ]);
+    expect(parsed.sections[0].items).toEqual([
+      'Agora você pode corrigir o nome no perfil.',
+    ]);
+  });
+});
