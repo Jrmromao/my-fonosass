@@ -203,6 +203,25 @@ it('should skip duplicate activities during sync', ...)
 - Vercel auto-deploys from main branch
 - GitHub Actions for: content generation (2x/week), S3 sync
 
+### Releases and the changelog
+
+The Changelog tab (Administração) is generated from commit subjects, word for
+word, so the subject is the release note. Nothing is rewritten later.
+
+- Write the description in **pt-BR, as a full sentence an admin can read**,
+  about what changed for the user, not how: `fix(assinatura): corrigido o
+  plano anual que aparecia como mensal`, not `fix: billing interval bug`.
+- Types decide the section: `feat` Novidades; `fix` Correções; `perf`,
+  `refactor`, `copy` Melhorias; everything else (`chore`, `build`, `docs`,
+  `test`, untyped) goes to Interno, collapsed. One change per commit, so each
+  gets its own line.
+- Never mention internal tooling or AI in a subject (see AI Usage).
+- Cut a release every one or two weeks:
+  `yarn release:notes --version 0.2 --write`, review `docs/releases/<date>.md`,
+  commit it, then `git tag -a v0.2 -m "Release 0.2"` and
+  `git push origin main v0.2`. The script starts at the last `v*` tag; it never
+  tags or commits. Versions: `v0.1`, `v0.2`, ...
+
 ## Quality Gates for Activities
 
 - Dedup: no duplicate activity (same phoneme + type + ageRange + name)
