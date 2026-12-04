@@ -4,6 +4,8 @@
  *   yarn release:notes                  print notes since the last v* tag
  *   yarn release:notes --since <ref>    choose the start (needed before the first tag)
  *   yarn release:notes --write          save to docs/releases/<date>.md
+ *   yarn release:notes --all            whole history (first release only)
+ *   yarn release:notes --until <ref>    end at a ref instead of HEAD
  *   yarn release:notes --version 0.1    label the release (tag v0.1)
  *   yarn release:notes --date 2026-12-17
  *
@@ -31,13 +33,15 @@ function lastTag(): string | undefined {
   }
 }
 
-const since = flag('since') ?? lastTag();
-if (!since) {
+const all = process.argv.includes('--all');
+const since = all ? undefined : (flag('since') ?? lastTag());
+if (!all && !since) {
   console.error(
-    'No v* tag found. Pass --since <ref> (a commit or tag) for the first release.'
+    'No v* tag found. Pass --since <ref> (a commit or tag), or --all for the whole history.'
   );
   process.exit(1);
 }
+const untilRef = flag('until') ?? 'HEAD';
 
 const today = new Date();
 const localDate = [
@@ -58,7 +62,12 @@ if (version && !/^\d+(\.\d+){1,2}$/.test(version)) {
 }
 
 const SEP = '\u001f';
-const log = git('log', '--no-merges', `--format=%h${SEP}%s`, `${since}..HEAD`);
+const log = git(
+  'log',
+  '--no-merges',
+  `--format=%h${SEP}%s`,
+  since ? `${since}..${untilRef}` : untilRef
+);
 const commits: RawCommit[] = log
   ? log.split('\n').map((line) => {
       const [hash, subject] = line.split(SEP);
@@ -66,7 +75,7 @@ const commits: RawCommit[] = log
     })
   : [];
 
-const until = git('rev-parse', '--short', 'HEAD');
+const until = git('rev-parse', '--short', `${untilRef}^{commit}`);
 const notes = renderNotes(commits, { date, since, until, version });
 
 if (process.argv.includes('--write')) {

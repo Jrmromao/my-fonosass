@@ -156,3 +156,14 @@ describe('release version', () => {
     expect(parseReleaseNotes(md).version).toBeNull();
   });
 });
+
+describe('whole-history release', () => {
+  it('says "Todos os commits" when there is no start ref', () => {
+    const md = renderNotes([c('feat: a (#1)')], {
+      date: '2026-12-04',
+      until: 'abc1234',
+    });
+    expect(md).toContain('Todos os commits até `abc1234` (1).');
+    expect(md).not.toContain('Commits após');
+  });
+});

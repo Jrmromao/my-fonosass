@@ -85,8 +85,8 @@ function renderLine(commit: ParsedCommit): string {
 export interface RenderOptions {
   /** YYYY-MM-DD, used in the title. */
   date: string;
-  /** Git ref the range starts at (exclusive). */
-  since: string;
+  /** Git ref the range starts at (exclusive). Omit for the whole history. */
+  since?: string;
   /** Short hash the range ends at (inclusive). */
   until: string;
   /** Release version without the "v", e.g. "0.1". */
@@ -101,7 +101,9 @@ export function renderNotes(
   const lines: string[] = [
     `# Release ${date}${version ? ` (v${version})` : ''}`,
     '',
-    `Commits após \`${since}\` até \`${until}\` (${commits.length}).`,
+    since
+      ? `Commits após \`${since}\` até \`${until}\` (${commits.length}).`
+      : `Todos os commits até \`${until}\` (${commits.length}).`,
     'Gerado automaticamente a partir das mensagens de commit.',
   ];
   for (const id of SECTION_ORDER) {
