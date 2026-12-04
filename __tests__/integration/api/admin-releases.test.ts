@@ -21,8 +21,12 @@ jest.mock('@/lib/activities/approval', () => ({
 
 const mockLoad = jest.fn<() => Promise<unknown[]>>();
 jest.mock('@/lib/release/load', () => ({ loadReleases: () => mockLoad() }));
+const mockAhead =
+  jest.fn<(tag: string, sha: string) => Promise<number | null>>();
 jest.mock('@/lib/release/buildInfo', () => ({
   currentCommit: () => 'abc1234',
+  currentCommitFull: () => 'abc1234def5678',
+  commitsAheadOfTag: (tag: string, sha: string) => mockAhead(tag, sha),
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -52,6 +56,7 @@ describe('GET /api/admin/releases', () => {
     jest.clearAllMocks();
     mockGuard.mockResolvedValue({ dbUserId: 'admin-1' });
     mockLoad.mockResolvedValue([RELEASE]);
+    mockAhead.mockResolvedValue(3);
   });
 
   it('returns the releases in the standard shape, never cached', async () => {
@@ -62,7 +67,7 @@ describe('GET /api/admin/releases', () => {
       success: true,
       data: {
         releases: [RELEASE],
-        build: { version: '0.1', commit: 'abc1234' },
+        build: { version: '0.1', commit: 'abc1234', ahead: 3 },
       },
     });
   });
@@ -86,5 +91,19 @@ describe('GET /api/admin/releases', () => {
       success: false,
       error: 'Não foi possível carregar as novidades.',
     });
+  });
+
+  it('asks how far ahead of the latest version tag the running commit is', async () => {
+    await get();
+    expect(mockAhead).toHaveBeenCalledWith('v0.1', 'abc1234def5678');
+  });
+
+  it('skips the comparison when there is no release version', async () => {
+    mockLoad.mockResolvedValue([]);
+    const body = (await (await get()).json()) as {
+      data: { build: { ahead: number | null } };
+    };
+    expect(mockAhead).not.toHaveBeenCalled();
+    expect(body.data.build.ahead).toBeNull();
   });
 });

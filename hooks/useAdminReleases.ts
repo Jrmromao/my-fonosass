@@ -13,6 +13,8 @@ export interface Release {
 export interface BuildInfo {
   version: string | null;
   commit: string | null;
+  /** Commits after the version's tag; null when unknown. */
+  ahead: number | null;
 }
 
 interface AdminReleases {
@@ -30,7 +32,7 @@ export function useAdminReleases() {
       if (!res.ok || !json?.success) throw new Error('releases');
       return {
         releases: json.data.releases ?? [],
-        build: json.data.build ?? { version: null, commit: null },
+        build: json.data.build ?? { version: null, commit: null, ahead: null },
       };
     },
     staleTime: 5 * 60_000,

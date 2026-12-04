@@ -1,7 +1,11 @@
 import { guardAdminActor } from '@/lib/activities/approval';
 import { apiError, apiOk } from '@/lib/api/response';
 import { logger } from '@/lib/logger';
-import { currentCommit } from '@/lib/release/buildInfo';
+import {
+  commitsAheadOfTag,
+  currentCommit,
+  currentCommitFull,
+} from '@/lib/release/buildInfo';
 import { loadReleases } from '@/lib/release/load';
 import { latestVersion } from '@/lib/release/notes';
 
@@ -9,7 +13,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Release notes (docs/releases/*.md), newest first, plus what is running:
- * the newest release version and the commit. Admin only.
+ * the newest release version, the commit, and how many commits the commit is
+ * ahead of that release's tag. Admin only.
  */
 export async function GET() {
   const admin = await guardAdminActor();
@@ -17,11 +22,12 @@ export async function GET() {
 
   try {
     const releases = await loadReleases();
+    const version = latestVersion(releases);
+    const full = currentCommitFull();
+    const ahead =
+      version && full ? await commitsAheadOfTag(`v${version}`, full) : null;
     return apiOk(
-      {
-        releases,
-        build: { version: latestVersion(releases), commit: currentCommit() },
-      },
+      { releases, build: { version, commit: currentCommit(), ahead } },
       { noStore: true }
     );
   } catch (error) {
