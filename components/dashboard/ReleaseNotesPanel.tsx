@@ -1,15 +1,7 @@
 'use client';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { useQuery } from '@tanstack/react-query';
-
-interface Release {
-  id: string;
-  title: string;
-  version: string | null;
-  summary: string;
-  sections: { title: string; items: string[] }[];
-}
+import { useAdminReleases } from '@/hooks/useAdminReleases';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -42,16 +34,8 @@ const INTERNAL = 'Interno';
 
 /** Admin > Changelog: what shipped in each release (docs/releases/*.md). */
 export function ReleaseNotesPanel() {
-  const { data, isLoading, isError } = useQuery<Release[]>({
-    queryKey: ['admin-releases'],
-    queryFn: async () => {
-      const res = await fetch('/api/admin/releases');
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.success) throw new Error('releases');
-      return json.data.releases as Release[];
-    },
-    staleTime: 5 * 60_000,
-  });
+  const { data: result, isLoading, isError } = useAdminReleases();
+  const data = result?.releases;
 
   if (isLoading) return <Skeleton className="h-48 w-full rounded-2xl" />;
 

@@ -150,3 +150,10 @@ export function parseReleaseNotes(markdown: string): ParsedRelease {
   release.summary = summary.join(' ');
   return release;
 }
+
+/** Version of the newest release that has one (releases come newest first). */
+export function latestVersion(
+  releases: { version: string | null }[]
+): string | null {
+  return releases.find((r) => r.version)?.version ?? null;
+}

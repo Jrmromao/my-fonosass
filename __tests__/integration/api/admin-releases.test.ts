@@ -21,6 +21,9 @@ jest.mock('@/lib/activities/approval', () => ({
 
 const mockLoad = jest.fn<() => Promise<unknown[]>>();
 jest.mock('@/lib/release/load', () => ({ loadReleases: () => mockLoad() }));
+jest.mock('@/lib/release/buildInfo', () => ({
+  currentCommit: () => 'abc1234',
+}));
 
 jest.mock('@/lib/logger', () => ({
   logger: {
@@ -33,7 +36,8 @@ jest.mock('@/lib/logger', () => ({
 
 const RELEASE = {
   id: '2026-12-04',
-  title: 'Release 2026-12-04',
+  title: 'Release 2026-12-04 (v0.1)',
+  version: '0.1',
   summary: 'Gerado automaticamente.',
   sections: [{ title: 'Novidades', items: ['**site:** x (#1)'] }],
 };
@@ -56,7 +60,10 @@ describe('GET /api/admin/releases', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.json()).toEqual({
       success: true,
-      data: { releases: [RELEASE] },
+      data: {
+        releases: [RELEASE],
+        build: { version: '0.1', commit: 'abc1234' },
+      },
     });
   });
 

@@ -6,6 +6,7 @@ import {
   usePendingActivities,
 } from '@/components/dashboard/ActivityReviewPanel';
 import { AnalyticsPanel } from '@/components/dashboard/AnalyticsPanel';
+import { BuildBadge } from '@/components/dashboard/BuildBadge';
 import { ReleaseNotesPanel } from '@/components/dashboard/ReleaseNotesPanel';
 import { AdminPanel } from '@/components/settings/AdminPanel';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -74,6 +75,7 @@ export default function AdminResourcesPage() {
         band={TONES.violet.band}
         title="Administração"
         description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
+        actions={<BuildBadge />}
       />
 
       <div className="p-4">

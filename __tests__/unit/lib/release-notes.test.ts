@@ -2,6 +2,7 @@ import {
   groupCommits,
   parseCommit,
   parseReleaseNotes,
+  latestVersion,
   renderNotes,
   sectionFor,
 } from '@/lib/release/notes';
@@ -165,5 +166,18 @@ describe('whole-history release', () => {
     });
     expect(md).toContain('Todos os commits até `abc1234` (1).');
     expect(md).not.toContain('Commits após');
+  });
+});
+
+describe('latestVersion', () => {
+  it('returns the newest version and skips releases without one', () => {
+    expect(
+      latestVersion([{ version: null }, { version: '0.2' }, { version: '0.1' }])
+    ).toBe('0.2');
+  });
+
+  it('is null when no release has a version', () => {
+    expect(latestVersion([{ version: null }])).toBeNull();
+    expect(latestVersion([])).toBeNull();
   });
 });
