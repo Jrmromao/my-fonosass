@@ -13,6 +13,8 @@ const nextConfig = {
       './public/images/logo-trimmed.png',
       './assets/fonts/Inter-Medium.ttf',
     ],
+    // Release notes shown in Administração > Novidades are read with fs.
+    '/api/admin/releases': ['./docs/releases/**'],
     // Library previews (lib/files/preview.ts) read pdf.js standard fonts.
     '/api/activities/*/preview': [
       './node_modules/pdfjs-dist/standard_fonts/**',

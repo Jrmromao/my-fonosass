@@ -42,6 +42,7 @@
     "type-check:precommit": "tsc --noEmit --skipLibCheck --strict false",
     "prepare": "husky",
     "db:seed": "tsx scripts/seed-exercises.ts",
+    "release:notes": "tsx scripts/release-notes.ts",
     "db:local": "tsx scripts/dev-db.ts",
     "db:diagnose": "node scripts/db-diagnose.js",
     "security:test": "bash scripts/security-test.sh",

@@ -6,6 +6,7 @@ import {
   usePendingActivities,
 } from '@/components/dashboard/ActivityReviewPanel';
 import { AnalyticsPanel } from '@/components/dashboard/AnalyticsPanel';
+import { ReleaseNotesPanel } from '@/components/dashboard/ReleaseNotesPanel';
 import { AdminPanel } from '@/components/settings/AdminPanel';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TONES } from '@/components/library/tones';
@@ -19,6 +20,7 @@ const TABS = [
   { value: 'atividades', label: 'Atividades' },
   { value: 'revisao', label: 'Revisão' },
   { value: 'estatisticas', label: 'Estatísticas' },
+  { value: 'novidades', label: 'Changelog' },
   // Testing ("Ver como"), free activities of the month, topic texts. Used to
   // live in Perfil > Administração.
   { value: 'ferramentas', label: 'Ferramentas' },
@@ -71,7 +73,7 @@ export default function AdminResourcesPage() {
       <PageHeader
         band={TONES.violet.band}
         title="Administração"
-        description="Atividades, revisão, números da biblioteca e ferramentas de teste."
+        description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
       />
 
       <div className="p-4">
@@ -104,6 +106,10 @@ export default function AdminResourcesPage() {
 
           <TabsContent value="estatisticas" className={panelClass}>
             <AnalyticsPanel />
+          </TabsContent>
+
+          <TabsContent value="novidades" className={panelClass}>
+            <ReleaseNotesPanel />
           </TabsContent>
 
           <TabsContent value="ferramentas" className={panelClass}>
