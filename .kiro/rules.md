@@ -216,6 +216,12 @@ word, so the subject is the release note. Nothing is rewritten later.
   `test`, untyped) goes to Interno, collapsed. One change per commit, so each
   gets its own line.
 - Never mention internal tooling or AI in a subject (see AI Usage).
+- The readers of the Changelog are the non-technical admins (Eliane, Elisabete),
+  so after generating a release, add a hand-written `## Destaques` section
+  (3 to 5 plain pt-BR lines) above `## Novidades` in `docs/releases/<date>.md`.
+  The panel shows it first. Write it by hand and have the owner review it;
+  never generate it. Do it **after** `--write` (regenerating overwrites the
+  file), so generate once, then edit.
 - Cut a release every one or two weeks:
   `yarn release:notes --version 0.2 --write`, review `docs/releases/<date>.md`,
   commit it, then `git tag -a v0.2 -m "Release 0.2"` and
