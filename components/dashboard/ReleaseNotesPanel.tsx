@@ -2,6 +2,7 @@
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminReleases } from '@/hooks/useAdminReleases';
+import { useState } from 'react';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -31,6 +32,40 @@ function Inline({ text }: { text: string }) {
 }
 
 const INTERNAL = 'Interno';
+export const VISIBLE_ITEMS = 10;
+
+/** A list that shows the first 10 items and a "Ver todos (N)" button. */
+function ItemList({
+  items,
+  className,
+}: {
+  items: string[];
+  className: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? items : items.slice(0, VISIBLE_ITEMS);
+  return (
+    <>
+      <ul className={className}>
+        {shown.map((item) => (
+          <li key={item}>
+            <Inline text={item} />
+          </li>
+        ))}
+      </ul>
+      {items.length > VISIBLE_ITEMS && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="mt-2 text-sm font-semibold text-coral-800 hover:underline dark:text-coral-300"
+        >
+          {expanded ? 'Ver menos' : `Ver todos (${items.length})`}
+        </button>
+      )}
+    </>
+  );
+}
 
 /** Admin > Changelog: what shipped in each release (docs/releases/*.md). */
 export function ReleaseNotesPanel() {
@@ -90,13 +125,10 @@ export function ReleaseNotesPanel() {
                   <h4 className="text-base font-bold text-neutral-900 dark:text-neutral-100">
                     {section.title}
                   </h4>
-                  <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-700 marker:text-neutral-400 dark:text-neutral-300">
-                    {section.items.map((item) => (
-                      <li key={item}>
-                        <Inline text={item} />
-                      </li>
-                    ))}
-                  </ul>
+                  <ItemList
+                    items={section.items}
+                    className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-700 marker:text-neutral-400 dark:text-neutral-300"
+                  />
                 </div>
               ))}
 
@@ -107,13 +139,10 @@ export function ReleaseNotesPanel() {
                   <summary className="cursor-pointer text-sm font-semibold text-neutral-600 dark:text-neutral-400">
                     {section.title} ({section.items.length})
                   </summary>
-                  <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-600 marker:text-neutral-400 dark:text-neutral-400">
-                    {section.items.map((item) => (
-                      <li key={item}>
-                        <Inline text={item} />
-                      </li>
-                    ))}
-                  </ul>
+                  <ItemList
+                    items={section.items}
+                    className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-600 marker:text-neutral-400 dark:text-neutral-400"
+                  />
                 </details>
               ))}
 
