@@ -4,6 +4,7 @@ import { Webhook } from 'svix';
 import { WebhookEvent, clerkClient } from '@clerk/nextjs/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 import S3Service from '@/services/S3Service';
 
 // Constants for security configurations
@@ -45,12 +46,12 @@ async function createOrUpdateUser(
 ): Promise<boolean> {
   // Validate inputs
   if (!isValidUserId(clerkUserId)) {
-    console.error(`Invalid Clerk user ID format: ${clerkUserId}`);
+    logger.warn('clerk-webhook', 'Invalid Clerk user ID format');
     return false;
   }
 
   if (!isValidEmail(email)) {
-    console.error(`Invalid email format: ${email}`);
+    logger.warn('clerk-webhook', 'Invalid email format');
     return false;
   }
 
@@ -90,12 +91,11 @@ async function createOrUpdateUser(
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       // Handle unique constraint violations (error.code === 'P2002')
-      console.error(`Database error processing user: ${error.code}`);
+      logger.error('clerk-webhook', 'Database error processing user', error, {
+        code: error.code,
+      });
     } else {
-      console.error(
-        'Error in user operation:',
-        typeof error === 'object' ? (error as Error).message : 'Unknown error'
-      );
+      logger.error('clerk-webhook', 'Error in user operation', error);
     }
     return false;
   }
@@ -117,10 +117,7 @@ export async function POST(req: Request) {
       timeoutPromise,
     ])) as NextResponse;
   } catch (error) {
-    console.error(
-      'Error in webhook handler:',
-      typeof error === 'object' ? (error as Error).message : 'Unknown error'
-    );
+    logger.error('clerk-webhook', 'Error in webhook handler', error);
     // Return generic error for security
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -138,7 +135,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
 
     // If there are no svix headers, return 400
     if (!svix_id || !svix_timestamp || !svix_signature) {
-      console.error('Missing svix headers');
+      logger.warn('clerk-webhook', 'Missing svix headers');
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
@@ -149,7 +146,9 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       : 0;
 
     if (contentLength > MAX_PAYLOAD_SIZE) {
-      console.error(`Payload too large: ${contentLength} bytes`);
+      logger.warn('clerk-webhook', 'Payload too large', {
+        bytes: contentLength,
+      });
       return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
     }
 
@@ -161,7 +160,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
     const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
 
     if (!webhookSecret) {
-      console.error('Missing webhook secret configuration');
+      logger.error('clerk-webhook', 'Missing webhook secret configuration');
       return NextResponse.json(
         { error: 'Server configuration error' },
         { status: 500 }
@@ -180,7 +179,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         'svix-signature': svix_signature,
       }) as WebhookEvent;
     } catch (err) {
-      console.error('Webhook verification failed');
+      logger.warn('clerk-webhook', 'Webhook verification failed');
       return NextResponse.json(
         { error: 'Invalid webhook signature' },
         { status: 401 }
@@ -196,7 +195,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         // Extract user data from the session
         const { user_id } = evt.data;
         if (!user_id || !isValidUserId(user_id)) {
-          console.error('Invalid user ID in session data');
+          logger.error('clerk-webhook', 'Invalid user ID in session data');
           return NextResponse.json(
             { error: 'Invalid request data' },
             { status: 400 }
@@ -220,7 +219,10 @@ async function processWebhook(req: Request): Promise<NextResponse> {
             const clerkUser = await clerk.users.getUser(user_id);
 
             if (!clerkUser) {
-              console.error(`Failed to fetch user data from Clerk`);
+              logger.error(
+                'clerk-webhook',
+                'Failed to fetch user data from Clerk'
+              );
               return NextResponse.json(
                 { error: 'Authentication service error' },
                 { status: 500 }
@@ -230,7 +232,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
             const primaryEmail = clerkUser.emailAddresses[0]?.emailAddress;
 
             if (!primaryEmail || !isValidEmail(primaryEmail)) {
-              console.error('Invalid or missing email address');
+              logger.error('clerk-webhook', 'Invalid or missing email address');
               return NextResponse.json(
                 { error: 'Invalid user data' },
                 { status: 400 }
@@ -251,7 +253,10 @@ async function processWebhook(req: Request): Promise<NextResponse> {
               );
             }
           } catch (error) {
-            console.error('Error in social login user creation');
+            logger.error(
+              'clerk-webhook',
+              'Error in social login user creation'
+            );
             return NextResponse.json(
               { error: 'Authentication processing error' },
               { status: 500 }
@@ -265,7 +270,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         const { id, email_addresses, first_name, last_name } = evt.data;
 
         if (!id || !isValidUserId(id)) {
-          console.error('Invalid user ID in webhook data');
+          logger.error('clerk-webhook', 'Invalid user ID in webhook data');
           return NextResponse.json(
             { error: 'Invalid request data' },
             { status: 400 }
@@ -274,7 +279,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         const primaryEmail = email_addresses?.[0]?.email_address;
 
         if (!primaryEmail || !isValidEmail(primaryEmail)) {
-          console.error('Invalid or missing email address');
+          logger.error('clerk-webhook', 'Invalid or missing email address');
           return NextResponse.json(
             { error: 'Invalid user data' },
             { status: 400 }
@@ -293,7 +298,11 @@ async function processWebhook(req: Request): Promise<NextResponse> {
             `${first_name || ''} ${last_name || ''}`.trim()
           );
         } catch (emailError) {
-          console.error('Error sending welcome email:', emailError);
+          logger.error(
+            'clerk-webhook',
+            'Error sending welcome email',
+            emailError
+          );
           // Don't fail the webhook if email fails
         }
         break;
@@ -303,7 +312,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         const { id, email_addresses, first_name, last_name } = evt.data;
 
         if (!id || !isValidUserId(id)) {
-          console.error('Invalid user ID in webhook data');
+          logger.error('clerk-webhook', 'Invalid user ID in webhook data');
           return NextResponse.json(
             { error: 'Invalid request data' },
             { status: 400 }
@@ -313,7 +322,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         const primaryEmail = email_addresses?.[0]?.email_address;
 
         if (!primaryEmail || !isValidEmail(primaryEmail)) {
-          console.error('Invalid or missing email address');
+          logger.error('clerk-webhook', 'Invalid or missing email address');
           return NextResponse.json(
             { error: 'Invalid user data' },
             { status: 400 }
@@ -332,7 +341,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
         const { id } = evt.data;
 
         if (!id || !isValidUserId(id)) {
-          console.error('Invalid user ID in webhook data');
+          logger.error('clerk-webhook', 'Invalid user ID in webhook data');
           return NextResponse.json(
             { error: 'Invalid request data' },
             { status: 400 }
@@ -347,7 +356,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
             });
           });
         } catch (error) {
-          console.error(`Error in user deletion operation`);
+          logger.error('clerk-webhook', 'Error in user deletion operation');
           return NextResponse.json(
             { error: 'User deletion failed' },
             { status: 500 }
@@ -362,7 +371,7 @@ async function processWebhook(req: Request): Promise<NextResponse> {
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Webhook processing error');
+    logger.error('clerk-webhook', 'Webhook processing error');
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

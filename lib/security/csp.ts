@@ -36,6 +36,19 @@ const CLERK_HOSTS = [
  */
 const LOCAL_S3 = 'http://localhost:4566';
 
+/**
+ * The library bucket's own host, for `frame-src`: the admin page viewer
+ * (ActivityPagesViewer) shows PDF pages in an <iframe> pointed at a presigned
+ * S3 URL. Only this bucket, not every *.amazonaws.com. Same env names and
+ * defaults as lib/files/s3Client.ts. Read per call (middleware runs on the
+ * edge, where env is available at request time).
+ */
+export function s3FrameHost(): string {
+  const bucket = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
+  const region = process.env.AWS_REGION || 'us-east-1';
+  return `https://${bucket}.s3.${region}.amazonaws.com`;
+}
+
 export function generateNonce(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
@@ -71,6 +84,7 @@ export function buildContentSecurityPolicy(
       "'self'",
       ...CLERK_HOSTS,
       'https://challenges.cloudflare.com',
+      s3FrameHost(),
       ...localS3,
     ],
     'worker-src': ["'self'", 'blob:'],
@@ -113,7 +127,7 @@ export function buildReportOnlyContentSecurityPolicy(nonce?: string): string {
   const strict = [
     `connect-src 'self' ${[...CLERK_HOSTS, 'https://clerk-telemetry.com', 'https://*.clerk-telemetry.com', ...analytics, 'https://*.ingest.de.sentry.io'].join(' ')}`,
     `img-src 'self' data: blob: https://img.clerk.com https://images.clerk.dev https://www.gravatar.com https://*.amazonaws.com ${analytics.join(' ')}`,
-    `frame-src 'self' ${[...CLERK_HOSTS, 'https://challenges.cloudflare.com'].join(' ')}`,
+    `frame-src 'self' ${[...CLERK_HOSTS, 'https://challenges.cloudflare.com', s3FrameHost()].join(' ')}`,
     "font-src 'self' data:",
     "media-src 'self' blob: data: https://*.amazonaws.com",
   ];

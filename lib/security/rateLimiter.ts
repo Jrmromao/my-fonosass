@@ -198,6 +198,14 @@ export const rateLimiters = {
     keyGenerator: (req) => `aiGeneration:${getClientIp(req)}`,
   }),
 
+  // Public resource downloads: each call writes a row and /file renders a PDF.
+  // One user download = 2 calls (/download then /file), so 60 ≈ 30 downloads.
+  resourceDownload: RateLimiter.getInstance('resourceDownload', {
+    windowMs: 60 * 60 * 1000, // 1 hour
+    maxRequests: 60,
+    keyGenerator: (req) => `resourceDownload:${getClientIp(req)}`,
+  }),
+
   // Payment processing (very strict)
   payment: RateLimiter.getInstance('payment', {
     windowMs: 60 * 60 * 1000, // 1 hour
