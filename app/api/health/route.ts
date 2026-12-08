@@ -1,141 +1,116 @@
 import { prisma } from '@/app/db';
-import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
-import { NextRequest } from 'next/server';
+import { guardAdmin } from '@/lib/activities/approval';
+import { logger } from '@/lib/logger';
+import { rateLimiters } from '@/lib/security/rateLimiter';
+import { NextRequest, NextResponse } from 'next/server';
 
+const NO_STORE = { 'Cache-Control': 'private, no-store' };
+
+type Check = { status: string; details: string; responseTime?: number };
+
+/**
+ * Health check.
+ *
+ * Public (uptime monitors, load balancers): only `{ status, timestamp }` and
+ * the 200 / 503 code. Nothing about versions, memory, uptime or which
+ * providers are configured.
+ * Admin session: the full report. Failure details are generic; the real
+ * error goes to the server log, never into the response.
+ */
 export async function GET(request: NextRequest) {
-  try {
-    const startTime = Date.now();
-    
-    // Basic health checks
-    const checks = {
-      timestamp: new Date().toISOString(),
-      status: 'healthy',
+  const limit = await rateLimiters.general.checkAsync(request);
+  if (!limit.success) {
+    return NextResponse.json(
+      { status: 'rate_limited' },
+      { status: 429, headers: NO_STORE }
+    );
+  }
+
+  const startTime = Date.now();
+  const database = await checkDatabase();
+  const isAdmin = (await guardAdmin()) === null;
+
+  const timestamp = new Date().toISOString();
+
+  if (!isAdmin) {
+    const healthy = database.status === 'healthy';
+    return NextResponse.json(
+      { status: healthy ? 'healthy' : 'unhealthy', timestamp },
+      { status: healthy ? 200 : 503, headers: NO_STORE }
+    );
+  }
+
+  const checks = {
+    database,
+    storage: checkStorage(),
+    external: checkExternalServices(),
+  };
+  const allChecksPassed = Object.values(checks).every(
+    (check) => check.status === 'healthy'
+  );
+  const responseTime = `${Date.now() - startTime}ms`;
+
+  return NextResponse.json(
+    {
+      timestamp,
+      status: allChecksPassed ? 'healthy' : 'unhealthy',
       version: process.env.npm_package_version || '1.0.0',
       environment: process.env.NODE_ENV || 'development',
       uptime: process.uptime(),
       memory: process.memoryUsage(),
-      checks: {
-        database: await checkDatabase(),
-        storage: await checkStorage(),
-        external: await checkExternalServices()
-      }
-    };
-
-    const responseTime = Date.now() - startTime;
-    
-    // Determine overall health status
-    const allChecksPassed = Object.values(checks.checks).every(check => check.status === 'healthy');
-    checks.status = allChecksPassed ? 'healthy' : 'unhealthy';
-
-    const statusCode = allChecksPassed ? 200 : 503;
-    
-    return SecurityMiddleware.createSecureResponse(
-      {
-        ...checks,
-        responseTime: `${responseTime}ms`
-      },
-      statusCode,
-      {
-        'X-Health-Check': 'true',
-        'X-Response-Time': `${responseTime}ms`
-      }
-    );
-
-  } catch (error) {
-    return SecurityMiddleware.createErrorResponse(
-      'Health check failed',
-      503,
-      {
-        'X-Health-Check': 'false'
-      }
-    );
-  }
+      checks,
+      responseTime,
+    },
+    {
+      status: allChecksPassed ? 200 : 503,
+      headers: { ...NO_STORE, 'X-Response-Time': responseTime },
+    }
+  );
 }
 
-async function checkDatabase(): Promise<{ status: string; details: string; responseTime?: number }> {
+async function checkDatabase(): Promise<Check> {
   try {
     const startTime = Date.now();
-    
-    // Simple database connectivity test
     await prisma.$queryRaw`SELECT 1`;
-    
-    const responseTime = Date.now() - startTime;
-    
     return {
       status: 'healthy',
       details: 'Database connection successful',
-      responseTime
+      responseTime: Date.now() - startTime,
     };
   } catch (error) {
-    return {
-      status: 'unhealthy',
-      details: `Database connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-    };
-  }
-}
-
-async function checkStorage(): Promise<{ status: string; details: string }> {
-  try {
-    // Check if S3 configuration is present
-    const hasS3Config = !!(
-      process.env.AWS_ACCESS_KEY_ID &&
-      process.env.AWS_SECRET_ACCESS_KEY &&
-      process.env.AWS_S3_BUCKET_NAME
+    logger.warn(
+      'health',
+      `Database check failed: ${error instanceof Error ? error.name : 'unknown'}`
     );
-
-    if (!hasS3Config) {
-      return {
-        status: 'warning',
-        details: 'S3 configuration missing - file uploads may not work'
-      };
-    }
-
-    return {
-      status: 'healthy',
-      details: 'Storage configuration present'
-    };
-  } catch (error) {
-    return {
-      status: 'unhealthy',
-      details: `Storage check failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-    };
+    return { status: 'unhealthy', details: 'Database connection failed' };
   }
 }
 
-async function checkExternalServices(): Promise<{ status: string; details: string }> {
-  try {
-    const services = [];
-    
-    // Check Clerk configuration
-    if (process.env.CLERK_SECRET_KEY) {
-      services.push('Clerk (Authentication)');
-    }
-    
-    // Check Stripe configuration
-    if (process.env.STRIPE_SECRET_KEY) {
-      services.push('Stripe (Payments)');
-    }
-    
-    // Check Resend configuration
-    if (process.env.RESEND_API_KEY) {
-      services.push('Resend (Email)');
-    }
+function checkStorage(): Check {
+  const hasS3Config = !!(
+    process.env.AWS_ACCESS_KEY_ID &&
+    process.env.AWS_SECRET_ACCESS_KEY &&
+    process.env.AWS_S3_BUCKET_NAME
+  );
 
-    if (services.length === 0) {
-      return {
+  return hasS3Config
+    ? { status: 'healthy', details: 'Storage configuration present' }
+    : {
         status: 'warning',
-        details: 'No external services configured'
+        details: 'S3 configuration missing - file uploads may not work',
       };
-    }
+}
 
-    return {
-      status: 'healthy',
-      details: `External services configured: ${services.join(', ')}`
-    };
-  } catch (error) {
-    return {
-      status: 'unhealthy',
-      details: `External services check failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-    };
-  }
+function checkExternalServices(): Check {
+  const services: string[] = [];
+  if (process.env.CLERK_SECRET_KEY) services.push('Clerk (Authentication)');
+  if (process.env.STRIPE_SECRET_KEY) services.push('Stripe (Payments)');
+  if (process.env.RESEND_API_KEY) services.push('Resend (Email)');
+
+  return services.length === 0
+    ? { status: 'warning', details: 'No external services configured' }
+    : {
+        status: 'healthy',
+        details: `External services configured: ${services.join(', ')}`,
+      };
 }

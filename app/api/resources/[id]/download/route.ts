@@ -1,6 +1,8 @@
 import { prisma } from '@/app/db';
-import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
+import { apiError, apiOk } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
 import { getResourceViewer } from '@/lib/resources/access';
+import { limitResourceRequest } from '@/lib/resources/rateLimit';
 import { getClientIp } from '@/lib/security/clientIp';
 import { NextRequest } from 'next/server';
 
@@ -9,13 +11,13 @@ export const POST = async (
   { params }: { params: Promise<{ id: string }> }
 ) => {
   try {
+    const limited = await limitResourceRequest(request, 'download');
+    if (limited) return limited;
+
     const { id } = await params;
 
     if (!id) {
-      return SecurityMiddleware.createErrorResponse(
-        'Resource ID is required',
-        400
-      );
+      return apiError('Recurso não informado.', 400, { noStore: true });
     }
 
     const viewer = await getResourceViewer();
@@ -40,16 +42,17 @@ export const POST = async (
     });
 
     if (!resource) {
-      return SecurityMiddleware.createErrorResponse('Resource not found', 404);
+      return apiError('Recurso não encontrado.', 404, { noStore: true });
     }
 
     // Check if user has permission to download (if not free)
     if (!resource.isFree && !viewer.canAccessPremium) {
-      return SecurityMiddleware.createErrorResponse(
+      return apiError(
         user
-          ? 'Active subscription required for premium resources'
-          : 'Authentication required for premium resources',
-        user ? 403 : 401
+          ? 'É necessária uma assinatura ativa para este recurso.'
+          : 'Entre na sua conta para acessar este recurso.',
+        user ? 403 : 401,
+        { noStore: true }
       );
     }
 
@@ -73,19 +76,14 @@ export const POST = async (
       },
     });
 
-    return SecurityMiddleware.createSecureResponse({
-      success: true,
-      data: {
-        downloadUrl: resource.downloadUrl,
-        title: resource.title,
-      },
-      message: 'Download recorded successfully',
-    });
-  } catch (error) {
-    console.error('Error recording download:', error);
-    return SecurityMiddleware.createErrorResponse(
-      'Failed to record download',
-      500
+    return apiOk(
+      { downloadUrl: resource.downloadUrl, title: resource.title },
+      { noStore: true }
     );
+  } catch (error) {
+    logger.error('resources', 'Failed to record download', error);
+    return apiError('Não foi possível registrar o download.', 500, {
+      noStore: true,
+    });
   }
 };

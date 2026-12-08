@@ -1,7 +1,9 @@
 import { prisma } from '@/app/db';
+import { apiError } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
 import { generateResourcePDF } from '@/lib/pdfGenerator';
-import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { getResourceViewer } from '@/lib/resources/access';
+import { limitResourceRequest } from '@/lib/resources/rateLimit';
 import { getClientIp } from '@/lib/security/clientIp';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -10,13 +12,14 @@ export const GET = async (
   { params }: { params: Promise<{ id: string }> }
 ) => {
   try {
+    // Anonymous callers allowed, and each call renders a PDF: rate limit first.
+    const limited = await limitResourceRequest(request, 'download');
+    if (limited) return limited;
+
     const { id } = await params;
 
     if (!id) {
-      return SecurityMiddleware.createErrorResponse(
-        'Resource ID is required',
-        400
-      );
+      return apiError('Recurso não informado.', 400, { noStore: true });
     }
 
     // Who is asking (anonymous allowed for free resources)
@@ -49,16 +52,17 @@ export const GET = async (
     });
 
     if (!resource) {
-      return SecurityMiddleware.createErrorResponse('Resource not found', 404);
+      return apiError('Recurso não encontrado.', 404, { noStore: true });
     }
 
     // Check if user has permission to download (if not free)
     if (!resource.isFree && !viewer.canAccessPremium) {
-      return SecurityMiddleware.createErrorResponse(
+      return apiError(
         user
-          ? 'Active subscription required for premium resources'
-          : 'Authentication required for premium resources',
-        user ? 403 : 401
+          ? 'É necessária uma assinatura ativa para este recurso.'
+          : 'Entre na sua conta para acessar este recurso.',
+        user ? 403 : 401,
+        { noStore: true }
       );
     }
 
@@ -107,21 +111,14 @@ export const GET = async (
         },
       });
     } catch (pdfError) {
-      console.error('Error generating PDF:', pdfError);
-
       // Generic message only; details stay in the server log.
-      return new NextResponse('Error generating PDF', {
-        status: 500,
-        headers: {
-          'Content-Type': 'text/plain',
-        },
-      });
+      logger.error('resources', 'Failed to generate PDF', pdfError);
+      return apiError('Não foi possível gerar o PDF.', 500, { noStore: true });
     }
   } catch (error) {
-    console.error('Error serving PDF file:', error);
-    return SecurityMiddleware.createErrorResponse(
-      'Failed to serve PDF file',
-      500
-    );
+    logger.error('resources', 'Failed to serve PDF file', error);
+    return apiError('Não foi possível baixar o arquivo.', 500, {
+      noStore: true,
+    });
   }
 };
