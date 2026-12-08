@@ -65,6 +65,7 @@ jest.mock('@/lib/logger', () => ({
   },
 }));
 
+const RAW_IP = '203.0.113.9';
 const OK: Limit = { success: true, resetTime: Date.now() + 1000 };
 const BLOCKED: Limit = { success: false, resetTime: Date.now() + 30_000 };
 
@@ -77,6 +78,7 @@ const call = async (kind: 'view' | 'download' | 'file', id = 'res_1') => {
   return handler(
     new Request(`http://localhost/api/resources/${id}/${kind}`, {
       method: kind === 'file' ? 'GET' : 'POST',
+      headers: { 'x-real-ip': RAW_IP },
     }),
     { params: Promise.resolve({ id }) }
   );
@@ -162,6 +164,20 @@ describe('public resource endpoints', () => {
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toBe('application/pdf');
     });
+  });
+
+  describe('visitor IP (LGPD)', () => {
+    it.each(['view', 'download', 'file'] as const)(
+      'should store a pseudonymized IP for %s, never the raw one',
+      async (kind) => {
+        await call(kind);
+        const data = (
+          mockCreate.mock.calls[0][0] as { data: { ipAddress: string } }
+        ).data;
+        expect(data.ipAddress).toMatch(/^h1:[0-9a-f]{32}$/);
+        expect(JSON.stringify(mockCreate.mock.calls)).not.toContain(RAW_IP);
+      }
+    );
   });
 
   describe('access and errors', () => {

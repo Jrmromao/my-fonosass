@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { getResourceViewer } from '@/lib/resources/access';
 import { limitResourceRequest } from '@/lib/resources/rateLimit';
 import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
 import { NextRequest } from 'next/server';
 
 export const POST = async (
@@ -23,7 +24,8 @@ export const POST = async (
     const viewer = await getResourceViewer();
     const user = viewer.userId ? { id: viewer.userId } : null;
 
-    const ipAddress = getClientIp(request);
+    // Pseudonymized: the raw IP is never stored for anonymous visitors.
+    const ipAddress = hashIp(getClientIp(request));
     const userAgent =
       request.headers.get('user-agent')?.slice(0, 255) || 'unknown';
 
