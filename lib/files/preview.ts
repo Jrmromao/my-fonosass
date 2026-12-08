@@ -8,6 +8,7 @@ import {
 import path from 'node:path';
 import sharp from 'sharp';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 // Library previews: page 1 of a PDF, or the image itself, as a small WebP.
 // Rendered on first request and stored in S3 under previews/, so each file
@@ -58,11 +59,14 @@ export async function deletePreviews(fileId: string): Promise<void> {
     );
     for (const e of result.Errors ?? []) {
       if (e.Code !== 'NoSuchKey') {
-        console.error('[preview] delete failed', e.Key, e.Code);
+        logger.error('preview', 'Delete failed', undefined, {
+          key: e.Key,
+          code: e.Code,
+        });
       }
     }
   } catch (error) {
-    console.error('[preview] delete failed', fileId, error);
+    logger.error('preview', 'Delete failed', error, { fileId });
   }
 }
 
@@ -164,7 +168,7 @@ export async function getPreview(
       })
     );
   } catch (error) {
-    console.error('[preview] cache write failed', error);
+    logger.error('preview', '[preview] cache write failed', error);
   }
   return webp;
 }

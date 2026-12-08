@@ -18,6 +18,7 @@ import {
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import Link from 'next/link';
 import { useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface ResourcePageClientProps {
   resource: Resource;
@@ -37,7 +38,7 @@ export default function ResourcePageClient({
         alert('Erro ao baixar o arquivo. Tente novamente.');
       }
     } catch (error) {
-      console.error('Error downloading resource:', error);
+      logger.error('resourcepageclient', 'Error downloading resource', error);
       alert('Erro ao baixar o arquivo. Tente novamente.');
     } finally {
       setDownloading(false);

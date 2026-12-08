@@ -11,6 +11,7 @@ import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { refreshPublicCatalogPages } from '@/lib/cache/publicPages';
 import { deleteObjects, restoreFiles } from '@/lib/files/archive';
 import { NextRequest } from 'next/server';
+import { logger } from '@/lib/logger';
 
 // Admin: restore an ARCHIVED activity. Files are copied back to their
 // original keys (Standard) first; previews are rebuilt on the next view.
@@ -39,7 +40,7 @@ export async function POST(
     assertTransition(activity.status, 'PUBLISHED');
 
     if (activity.files.some((f) => !f.archivedFromKey)) {
-      console.error('[restore] file without archivedFromKey', g.id);
+      logger.error('restore', '[restore] file without archivedFromKey', g.id);
       return fail(
         'Não foi possível restaurar: falta a origem de um arquivo. Nada foi alterado.',
         409
@@ -50,7 +51,7 @@ export async function POST(
     try {
       originalKeys = await restoreFiles(activity.files);
     } catch (error) {
-      console.error('[restore] copy failed', g.id, error);
+      logger.error('restore', 'Copy failed', error, { activityId: g.id });
       return fail(
         'Não foi possível mover os arquivos. Nada foi alterado.',
         502
@@ -76,7 +77,9 @@ export async function POST(
         return fail('O status da atividade mudou. Recarregue a lista.', 409);
       }
     } catch (error) {
-      console.error('[restore] database update failed', g.id, error);
+      logger.error('restore', 'Database update failed', error, {
+        activityId: g.id,
+      });
       await deleteObjects(originalKeys);
       return fail(
         'Não foi possível restaurar a atividade. Nada foi alterado.',

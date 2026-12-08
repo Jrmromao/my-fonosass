@@ -1,5 +1,6 @@
 import { Prisma, UserRole } from '@prisma/client';
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 
 // Helper function to validate user ID format
 export function isValidUserId(userId: string): boolean {
@@ -29,12 +30,12 @@ export async function createOrUpdateUser(
   lastName: string | null
 ): Promise<boolean> {
   if (!isValidUserId(clerkUserId)) {
-    console.error(`Invalid Clerk user ID format: ${clerkUserId}`);
+    logger.warn('userservice', 'Invalid Clerk user ID format');
     return false;
   }
 
   if (!isValidEmail(email)) {
-    console.error(`Invalid email format: ${email}`);
+    logger.warn('userservice', 'Invalid email format');
     return false;
   }
 
@@ -56,10 +57,13 @@ export async function createOrUpdateUser(
     return true;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      console.error(`Database error processing user: ${error.code}`);
+      logger.error('userservice', 'Database error processing user', error, {
+        code: error.code,
+      });
     } else {
-      console.error(
-        'Error in user operation:',
+      logger.error(
+        'userservice',
+        'Error in user operation',
         typeof error === 'object' ? (error as Error).message : 'Unknown error'
       );
     }

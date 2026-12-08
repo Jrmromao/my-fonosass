@@ -16,6 +16,7 @@ import ConversionCTA from './ConversionCTA';
 import LikeButton from './LikeButton';
 import PopularPosts from './PopularPosts';
 import ShareButton from './ShareButton';
+import { logger } from '@/lib/logger';
 
 const PROSE_CLASS =
   'prose prose-lg max-w-none ' +
@@ -80,7 +81,7 @@ export default function BlogPostClient({
           setViewCount(data.viewCount);
         }
       } catch (error) {
-        console.error('Error tracking view:', error);
+        logger.error('blogpostclient', 'Error tracking view', error);
       }
     };
 
@@ -97,7 +98,7 @@ export default function BlogPostClient({
           setLikeCount(likeData.likeCount);
         }
       } catch (error) {
-        console.error('Error loading analytics:', error);
+        logger.error('blogpostclient', 'Error loading analytics', error);
       }
     };
 

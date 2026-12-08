@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import { QueryCache, withCaching } from '@/lib/performance/cacheManager';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { NextRequest } from 'next/server';
+import { logger } from '@/lib/logger';
 
 // Cache stats for 10 minutes (600 seconds)
 const STATS_CACHE_TTL = 600;
@@ -124,7 +125,7 @@ export const GET = withCaching(
         cached: true,
       });
     } catch (error) {
-      console.error('Error fetching resource stats:', error);
+      logger.error('stats', 'Error fetching resource stats', error);
       return SecurityMiddleware.createErrorResponse(
         'Failed to fetch resource stats',
         500

@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 
 /** First day of the month (UTC) for `date`: the bucket of the counters. */
 export function monthBucket(date: Date = new Date()): Date {
@@ -19,6 +20,6 @@ export async function recordAnonymousDownload(activityId: string) {
       create: { activityId, month, count: 1 },
     });
   } catch (error) {
-    console.error('recordAnonymousDownload failed:', error);
+    logger.error('downloadstats', 'recordAnonymousDownload failed', error);
   }
 }

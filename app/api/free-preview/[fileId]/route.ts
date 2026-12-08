@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 // Public (unauthenticated) PREVIEW of the free sample images, used by the
 // landing page and the auth pages. Only the preview image of each free sample
@@ -86,7 +87,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('[free-preview] failed', error);
+    logger.error('free-preview', '[free-preview] failed', error);
     return NextResponse.json(
       { success: false, error: 'Failed to load preview' },
       { status: 500 }

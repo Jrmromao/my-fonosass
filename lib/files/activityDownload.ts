@@ -15,6 +15,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { auth } from '@clerk/nextjs/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const MAX_PAGES = 50;
 
@@ -134,7 +135,10 @@ export async function resolveActivityDownload(input: {
 
     const bucket = process.env.AWS_S3_BUCKET_NAME;
     if (!bucket) {
-      console.error('AWS_S3_BUCKET_NAME environment variable is not set');
+      logger.error(
+        'activitydownload',
+        'AWS_S3_BUCKET_NAME environment variable is not set'
+      );
       return fail('error', 'Erro de configuração do servidor.');
     }
 
@@ -185,7 +189,11 @@ export async function resolveActivityDownload(input: {
 
     return result;
   } catch (error) {
-    console.error('Error preparing activity download:', error);
+    logger.error(
+      'activitydownload',
+      'Error preparing activity download',
+      error
+    );
     return fail('error', 'Não foi possível gerar o download.');
   }
 }

@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 
 export interface UsageData {
   isPro: boolean;
@@ -131,7 +132,7 @@ export class UsageTracker {
         remainingDownloads: usage.downloadsRemaining,
       };
     } catch (error) {
-      console.error('Error recording download:', error);
+      logger.error('usage-tracker', 'Error recording download', error);
       return {
         success: false,
         error: 'Failed to record download',
@@ -265,7 +266,7 @@ export class UsageTracker {
         deletedCount: result.count,
       };
     } catch (error) {
-      console.error('Error resetting usage:', error);
+      logger.error('usage-tracker', 'Error resetting usage', error);
       return {
         success: false,
         error: 'Failed to reset usage',

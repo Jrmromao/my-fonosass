@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/app/db';
 import { getClientIp } from '@/lib/security/clientIp';
 import type { AuditActorType, Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 /**
  * Append-only audit trail. Two rules keep it LGPD-safe:
@@ -120,7 +121,9 @@ export async function recordAudit(input: AuditInput): Promise<boolean> {
     if (Math.random() < 0.02) await purgeExpiredAuditEvents();
     return true;
   } catch (error) {
-    console.error('[audit] failed to record event:', input.action, error);
+    logger.error('audit', 'Failed to record event', error, {
+      action: input.action,
+    });
     return false;
   }
 }

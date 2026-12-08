@@ -14,6 +14,7 @@
  */
 import { PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { createS3Client } from '../files/s3Client';
+import { logger } from '@/lib/logger';
 
 const GEMINI_KEY = process.env.GOOGLE_CLOUD_API_KEY!;
 const IMAGE_MODEL = 'gemini-2.5-flash-image';
@@ -92,8 +93,9 @@ async function generateImage(prompt: string): Promise<Buffer | null> {
   );
   const data = await res.json();
   if (!res.ok) {
-    console.error(
-      '    [illustrator] API error:',
+    logger.error(
+      'illustrator',
+      '    [illustrator] API error',
       data.error?.message || JSON.stringify(data).slice(0, 160)
     );
     return null;
@@ -209,12 +211,10 @@ Sem sombras complexas. Adequado para material de fonoaudiologia infantil.`;
 
     if (score >= PASS_THRESHOLD) {
       await putCached(word, png);
-      console.log(`    [illustrator] "${word}" ok (score ${score})`);
+      logger.info('illustrator', 'Image accepted', { word, score });
       return png;
     }
-    console.log(
-      `    [illustrator] "${word}" attempt ${attempt} scored ${score}/100 — retrying`
-    );
+    logger.info('illustrator', 'Low score, retrying', { word, attempt, score });
     await new Promise((r) => setTimeout(r, 1500));
   }
 
@@ -222,15 +222,14 @@ Sem sombras complexas. Adequado para material de fonoaudiologia infantil.`;
   // up so the renderer draws a labeled box instead of embedding a bad image.
   if (best && best.score >= 50) {
     await putCached(word, best.png);
-    console.log(
-      `    [illustrator] "${word}" accepted best effort (score ${best.score})`
-    );
+    logger.info('illustrator', 'Accepted best effort', {
+      word,
+      score: best.score,
+    });
     return best.png;
   }
 
-  console.log(
-    `    [illustrator] "${word}" no acceptable image — using fallback`
-  );
+  logger.info('illustrator', 'No acceptable image, using fallback', { word });
   return null;
 }
 

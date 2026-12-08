@@ -98,7 +98,9 @@ module.exports = [
       'hooks/**/*.{ts,tsx}',
       'middleware.ts',
     ],
-    ignores: ['lib/logger.ts'],
+    // lib/accessibility.ts is a dev-time audit that prints grouped output
+    // with console.group; it is not application logging.
+    ignores: ['lib/logger.ts', 'lib/accessibility.ts'],
     rules: {
       'no-console': 'warn',
     },

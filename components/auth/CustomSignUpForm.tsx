@@ -23,6 +23,7 @@ import PasswordInput from './PasswordInput';
 import { PASSWORD_HINT, passwordSchema } from './passwordRules';
 import { safeRedirectTarget } from './redirect';
 import { completeMissingUsername } from './username';
+import { logger } from '@/lib/logger';
 
 // No "confirm password" field: the show/hide toggle lets users check what they
 // typed, and the reset flow covers typos. One field less to fill in.
@@ -102,7 +103,11 @@ export default function CustomSignUpForm() {
         const code = isClerkAPIResponseError(err)
           ? err.errors[0]?.code
           : 'unknown';
-        console.error('[sign-up] email code unavailable, using link:', code);
+        logger.error(
+          'customsignupform',
+          '[sign-up] email code unavailable, using link',
+          code
+        );
       }
       if (codeSent) {
         setMethod('code');
@@ -139,7 +144,11 @@ export default function CustomSignUpForm() {
         router.push(target());
       } else {
         // Something other than the username is still missing.
-        console.error('Sign-up incomplete, missing:', result.missingFields);
+        logger.error(
+          'customsignupform',
+          'Sign-up incomplete, missing',
+          result.missingFields
+        );
         setError('Não foi possível concluir o cadastro. Tente novamente.');
       }
     } catch (err: unknown) {

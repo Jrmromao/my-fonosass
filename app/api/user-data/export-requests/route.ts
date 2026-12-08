@@ -8,6 +8,7 @@ import {
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
       { status: 201, headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error creating export request:', error);
+    logger.error('export-requests', 'Error creating export request', error);
     return NextResponse.json(
       { success: false, error: 'Failed to create export request' },
       { status: 500, headers: NO_STORE }
@@ -107,7 +108,7 @@ export async function GET() {
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error retrieving export requests:', error);
+    logger.error('export-requests', 'Error retrieving export requests', error);
     return NextResponse.json(
       { success: false, error: 'Failed to retrieve export requests' },
       { status: 500, headers: NO_STORE }

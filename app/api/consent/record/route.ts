@@ -3,6 +3,7 @@ import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
 import { ConsentMethod } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
       message: 'Consent recorded successfully',
     });
   } catch (error) {
-    console.error('Error recording consent:', error);
+    logger.error('record', 'Error recording consent', error);
     return NextResponse.json(
       { success: false, message: 'Internal server error' },
       { status: 500 }

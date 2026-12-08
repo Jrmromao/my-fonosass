@@ -5,6 +5,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // Pix Automático mandate options are accepted by the API on our pinned version
 // (verified) but are newer than the installed SDK's types (stripe 18.5).
@@ -13,11 +14,7 @@ type PixMandateOptions = {
   mandate_options: {
     amount: number;
     payment_schedule:
-      | 'weekly'
-      | 'monthly'
-      | 'quarterly'
-      | 'halfyearly'
-      | 'yearly';
+      'weekly' | 'monthly' | 'quarterly' | 'halfyearly' | 'yearly';
   };
 };
 type CheckoutParams = Stripe.Checkout.SessionCreateParams & {
@@ -55,7 +52,9 @@ export async function POST(req: Request) {
         ? process.env.STRIPE_ANNUAL_PRICE_ID
         : process.env.STRIPE_MONTHLY_PRICE_ID;
     if (!priceId) {
-      console.error(`Missing Stripe price ID for ${parsed.data.interval}`);
+      logger.error('stripe-checkout', 'Missing Stripe price ID', undefined, {
+        interval: parsed.data.interval,
+      });
       return NextResponse.json(
         { error: 'Server configuration error' },
         { status: 500 }
@@ -75,7 +74,12 @@ export async function POST(req: Request) {
     // charged automatically. The mandate must match the price, so read it.
     const price = await stripe.prices.retrieve(priceId);
     if (!price.unit_amount || price.currency !== 'brl') {
-      console.error(`Price ${priceId} must be a fixed BRL amount for Pix`);
+      logger.error(
+        'stripe-checkout',
+        'Price must be a fixed BRL amount for Pix',
+        undefined,
+        { priceId }
+      );
       return NextResponse.json(
         { error: 'Server configuration error' },
         { status: 500 }
@@ -118,7 +122,7 @@ export async function POST(req: Request) {
     // Return the URL for the client to redirect to
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Error creating checkout session:', error);
+    logger.error('create-checkout', 'Error creating checkout session', error);
     return NextResponse.json(
       { error: 'Error creating checkout session' },
       { status: 500 }

@@ -3,6 +3,7 @@ import { getEffectiveAccess } from '@/lib/auth/viewAs';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET() {
   try {
@@ -60,7 +61,7 @@ export async function GET() {
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {
-    console.error('Dashboard stats error:', error);
+    logger.error('stats', 'Dashboard stats error', error);
     return NextResponse.json(
       { error: 'Failed to fetch stats' },
       { status: 500 }

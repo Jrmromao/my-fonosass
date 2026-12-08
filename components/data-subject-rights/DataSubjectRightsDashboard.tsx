@@ -23,6 +23,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/logger';
 
 interface ExportRequest {
   id: string;
@@ -70,7 +71,11 @@ export default function DataSubjectRightsDashboard() {
         setExportRequests(data.data.exportRequests);
       }
     } catch (error) {
-      console.error('Error loading export requests:', error);
+      logger.error(
+        'datasubjectrightsdashboard',
+        'Error loading export requests',
+        error
+      );
     }
   };
 
@@ -82,7 +87,11 @@ export default function DataSubjectRightsDashboard() {
         setCorrectionRequests(data.data.correctionRequests || []);
       }
     } catch (error) {
-      console.error('Error loading correction requests:', error);
+      logger.error(
+        'datasubjectrightsdashboard',
+        'Error loading correction requests',
+        error
+      );
     }
   };
 

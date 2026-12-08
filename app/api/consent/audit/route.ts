@@ -2,6 +2,7 @@ import { getDbUserId } from '@/lib/auth/dbUser';
 import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
       auditTrail,
     });
   } catch (error) {
-    console.error('Error fetching consent audit trail:', error);
+    logger.error('audit', 'Error fetching consent audit trail', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

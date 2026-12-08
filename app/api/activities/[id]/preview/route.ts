@@ -8,6 +8,7 @@ import {
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // Library thumbnail and preview for signed-in users, subscribers or not:
 // page 1 of the activity's file (PDF or image) as a small WebP, inline,
@@ -89,7 +90,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('[activity-preview] failed', error);
+    logger.error('preview', '[activity-preview] failed', error);
     return NextResponse.json(
       { success: false, error: 'Failed to load preview' },
       { status: 500 }

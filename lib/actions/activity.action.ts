@@ -51,6 +51,7 @@ import { MAX_ACTIVITY_PAGES } from '@/lib/activities/uploadLimits';
 import { Buffer } from 'buffer';
 import fs from 'fs/promises';
 import path from 'path';
+import { logger } from '@/lib/logger';
 
 // Define ActivityType for type safety
 
@@ -135,7 +136,7 @@ export async function createActivity(formData: FormData) {
 
     return { success: true, activity };
   } catch (error) {
-    console.error('Error creating activity:', error);
+    logger.error('activity-action', 'Error creating activity', error);
     return {
       success: false,
       error:
@@ -205,7 +206,7 @@ export async function addActivityPage(formData: FormData) {
 
     return { success: true };
   } catch (error) {
-    console.error('Error adding activity page:', error);
+    logger.error('activity-action', 'Error adding activity page', error);
     return { success: false, error: 'Não foi possível enviar a página.' };
   }
 }
@@ -239,7 +240,11 @@ export async function submitActivityForReview(activityId: string) {
     revalidatePath('/painel/biblioteca');
     return { success: true };
   } catch (error) {
-    console.error('Error submitting activity for review:', error);
+    logger.error(
+      'activity-action',
+      'Error submitting activity for review',
+      error
+    );
     return { success: false, error: 'Não foi possível enviar para revisão.' };
   }
 }
@@ -341,7 +346,7 @@ export async function getActivities({
       },
     };
   } catch (error) {
-    console.error('Error fetching activities:', error);
+    logger.error('activity-action', 'Error fetching activities', error);
     return {
       success: false,
       error:
@@ -531,7 +536,11 @@ export async function getActivitiesByPhoneme({
       nextCursor,
     };
   } catch (error) {
-    console.error('Failed to fetch activities by phoneme:', error);
+    logger.error(
+      'activity-action',
+      'Failed to fetch activities by phoneme',
+      error
+    );
     throw new Error('Failed to fetch activities by phoneme');
   }
 }
@@ -615,7 +624,11 @@ export async function getActivitiesByType({
       nextCursor,
     };
   } catch (error) {
-    console.error('Failed to fetch activities by type:', error);
+    logger.error(
+      'activity-action',
+      'Failed to fetch activities by type',
+      error
+    );
     throw new Error('Failed to fetch activities by type');
   }
 }
@@ -650,7 +663,7 @@ export async function getActivityCategories() {
 
     return { success: true, categories };
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    logger.error('activity-action', 'Error fetching categories', error);
     return {
       success: false,
       error:

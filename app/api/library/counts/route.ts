@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import type { LibraryCountsResponse } from '@/lib/activityLibrary';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 // Published activities per phoneme and per type, for the library index
 // (/painel/biblioteca). Same for every user, so it is cheap to cache.
@@ -49,7 +50,7 @@ export async function GET() {
       { headers: { 'Cache-Control': 'private, max-age=60' } }
     );
   } catch (error) {
-    console.error('[library-counts] failed', error);
+    logger.error('counts', '[library-counts] failed', error);
     return NextResponse.json<LibraryCountsResponse>(
       { success: false, error: 'Failed to load counts' },
       { status: 500 }

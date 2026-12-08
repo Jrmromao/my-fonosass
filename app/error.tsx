@@ -6,6 +6,7 @@ import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
+import { logger } from '@/lib/logger';
 
 export default function Error({
   error,
@@ -17,7 +18,8 @@ export default function Error({
   useEffect(() => {
     // Log the error to an error reporting service
     Sentry.captureException(error);
-    console.error('Application error:', error);
+    // warn, not error: logger.error would report to Sentry a second time.
+    logger.warn('error', 'Application error');
   }, [error]);
 
   return (

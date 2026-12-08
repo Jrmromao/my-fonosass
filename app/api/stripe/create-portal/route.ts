@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import { stripe } from '@/lib/stripe';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST() {
   try {
@@ -48,7 +49,7 @@ export async function POST() {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Error creating portal session:', error);
+    logger.error('create-portal', 'Error creating portal session', error);
     return NextResponse.json(
       { error: 'Error creating portal session' },
       { status: 500 }
