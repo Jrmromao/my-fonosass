@@ -1,6 +1,8 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 import { getTrackedBlogPost, truncate } from '@/lib/blog-tracking';
 import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
 import { rateLimiters } from '@/lib/security/rateLimiter';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -22,8 +24,17 @@ export async function POST(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    // IP is taken from the request, never from the client payload.
-    const ipAddress = getClientIp(request);
+    // IP is taken from the request, never from the client payload. Stored
+    // pseudonymized; the like toggle only needs "same visitor?".
+    const ipAddress = hashIp(getClientIp(request));
+    if (!ipAddress) {
+      // No usable visitor id (unknown IP, or IP_HASH_SECRET missing): without
+      // it every visitor would share one like.
+      return NextResponse.json(
+        { error: 'Like unavailable right now' },
+        { status: 503 }
+      );
+    }
 
     const existingLike = await prisma.blogLike.findUnique({
       where: { postId_ipAddress: { postId: blogPost.id, ipAddress } },
@@ -59,7 +70,7 @@ export async function POST(
       likeCount: updatedPost.likeCount,
     });
   } catch (error) {
-    console.error('Error toggling blog like:', error);
+    logger.error('blog', 'Failed to toggle like', error);
     return NextResponse.json(
       { error: 'Failed to toggle like' },
       { status: 500 }
@@ -73,7 +84,7 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const ipAddress = getClientIp(request);
+    const ipAddress = hashIp(getClientIp(request));
 
     const blogPost = await prisma.blogPost.findUnique({
       where: { slug },
@@ -90,22 +101,21 @@ export async function GET(
       });
     }
 
-    // Check if current IP has liked this post
-    const userLike = await prisma.blogLike.findUnique({
-      where: {
-        postId_ipAddress: {
-          postId: blogPost.id,
-          ipAddress,
-        },
-      },
-    });
+    // Check if this visitor has liked this post (none without a visitor id)
+    const userLike = ipAddress
+      ? await prisma.blogLike.findUnique({
+          where: {
+            postId_ipAddress: { postId: blogPost.id, ipAddress },
+          },
+        })
+      : null;
 
     return NextResponse.json({
       likeCount: blogPost.likeCount,
       isLiked: !!userLike,
     });
   } catch (error) {
-    console.error('Error fetching like status:', error);
+    logger.error('blog', 'Failed to fetch like status', error);
     return NextResponse.json(
       { error: 'Failed to fetch like status' },
       { status: 500 }
