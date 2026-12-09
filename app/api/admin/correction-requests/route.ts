@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import { guardAdmin } from '@/lib/activities/approval';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,11 @@ export async function GET(request: NextRequest) {
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error listing correction requests:', error);
+    logger.error(
+      'correction-requests',
+      'Error listing correction requests',
+      error
+    );
     return NextResponse.json(
       { error: 'Failed to list correction requests' },
       { status: 500, headers: NO_STORE }

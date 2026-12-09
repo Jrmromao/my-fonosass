@@ -27,6 +27,7 @@ import React, {
   useState,
   useTransition,
 } from 'react';
+import { logger } from '@/lib/logger';
 
 // Define TypeScript interfaces
 interface Type {
@@ -113,7 +114,7 @@ const EducationalToolbar: React.FC = () => {
           }, 3000);
         }
       } catch (error) {
-        console.error('Download failed:', error);
+        logger.error('educationaltoolbar', 'Download failed', error);
         setDownloadError(fileId);
         setTimeout(() => {
           setDownloadError(null);
@@ -255,7 +256,11 @@ const EducationalToolbar: React.FC = () => {
 
           setActivities(result.items as unknown as ActivityWithFiles[]);
         } catch (error) {
-          console.error('Error fetching activities:', error);
+          logger.error(
+            'educationaltoolbar',
+            'Error fetching activities',
+            error
+          );
         } finally {
           setIsLoading(false);
         }

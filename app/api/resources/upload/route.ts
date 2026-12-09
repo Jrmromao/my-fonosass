@@ -2,6 +2,7 @@ import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth } from '@clerk/nextjs/server';
 import { randomUUID } from 'crypto';
 import { NextRequest } from 'next/server';
+import { logger } from '@/lib/logger';
 
 // MIME type -> extension we control (never trust the client file name).
 const EXTENSIONS: Record<string, string> = {
@@ -163,7 +164,7 @@ export async function POST(request: NextRequest) {
       message: 'File uploaded successfully',
     });
   } catch (error) {
-    console.error('Error uploading file:', error);
+    logger.error('upload', 'Error uploading file', error);
     return SecurityMiddleware.createErrorResponse('Failed to upload file', 500);
   }
 }

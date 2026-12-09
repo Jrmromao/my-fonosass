@@ -4,6 +4,7 @@ import { toExportRequestDto } from '@/lib/privacy/dataExportRequests';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
@@ -52,7 +53,7 @@ export async function GET(
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error retrieving export request:', error);
+    logger.error('export-requests', 'Error retrieving export request', error);
     return NextResponse.json(
       { success: false, error: 'Failed to retrieve export request' },
       { status: 500, headers: NO_STORE }
@@ -117,7 +118,7 @@ export async function PUT(
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error updating export request:', error);
+    logger.error('export-requests', 'Error updating export request', error);
     return NextResponse.json(
       { success: false, error: 'Failed to update export request' },
       { status: 500, headers: NO_STORE }

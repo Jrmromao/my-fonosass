@@ -2,6 +2,7 @@ import { getDbUserId } from '@/lib/auth/dbUser';
 import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
       data: consentStatus,
     });
   } catch (error) {
-    console.error('Error fetching consent status:', error);
+    logger.error('status', 'Error fetching consent status', error);
     return NextResponse.json(
       { success: false, message: 'Internal server error' },
       { status: 500 }

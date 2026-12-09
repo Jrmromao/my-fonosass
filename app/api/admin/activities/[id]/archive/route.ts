@@ -12,6 +12,7 @@ import { refreshPublicCatalogPages } from '@/lib/cache/publicPages';
 import { archiveFiles, deleteObjects } from '@/lib/files/archive';
 import { deletePreviews } from '@/lib/files/preview';
 import { NextRequest } from 'next/server';
+import { logger } from '@/lib/logger';
 
 // Admin: archive a PUBLISHED activity. Files are copied to archive/ first;
 // the database changes only if every copy worked.
@@ -44,7 +45,7 @@ export async function POST(
     try {
       newKeys = await archiveFiles(activity.files);
     } catch (error) {
-      console.error('[archive] copy failed', g.id, error);
+      logger.error('archive', 'Copy failed', error, { activityId: g.id });
       return fail(
         'Não foi possível mover os arquivos. Nada foi alterado.',
         502
@@ -72,7 +73,9 @@ export async function POST(
         return fail('O status da atividade mudou. Recarregue a lista.', 409);
       }
     } catch (error) {
-      console.error('[archive] database update failed', g.id, error);
+      logger.error('archive', 'Database update failed', error, {
+        activityId: g.id,
+      });
       await deleteObjects(newKeys);
       return fail(
         'Não foi possível arquivar a atividade. Nada foi alterado.',

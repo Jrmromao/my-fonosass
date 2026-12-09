@@ -4,6 +4,7 @@ import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import { stripe } from '@/lib/stripe';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
@@ -47,7 +48,7 @@ export async function GET() {
         );
         cancelAtPeriodEnd = !!remote.cancel_at_period_end;
       } catch (error) {
-        console.error('Stripe subscription lookup failed:', error);
+        logger.error('status', 'Stripe subscription lookup failed', error);
       }
     }
 
@@ -67,7 +68,7 @@ export async function GET() {
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Subscription status error:', error);
+    logger.error('status', 'Subscription status error', error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch subscription' },
       { status: 500, headers: NO_STORE }

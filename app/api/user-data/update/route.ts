@@ -9,6 +9,7 @@ import { DPO_EMAIL } from '@/lib/privacy';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 /**
  * LGPD art. 18 III, data the user cannot fix themselves.
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
         requestId: result.request.id,
       });
     } catch (error) {
-      console.error('Correction request: DPO email failed:', error);
+      logger.error('update', 'Correction request: DPO email failed', error);
     }
 
     return NextResponse.json(
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error creating correction request:', error);
+    logger.error('update', 'Error creating correction request', error);
     return NextResponse.json(
       { success: false, error: 'Failed to create correction request' },
       { status: 500, headers: NO_STORE }
@@ -136,7 +137,7 @@ export async function GET() {
       { headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error retrieving correction requests:', error);
+    logger.error('update', 'Error retrieving correction requests', error);
     return NextResponse.json(
       { success: false, error: 'Failed to retrieve correction requests' },
       { status: 500, headers: NO_STORE }

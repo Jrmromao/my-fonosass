@@ -5,6 +5,7 @@ import { stripe } from '@/lib/stripe';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({ confirmDeletion: z.literal(true) });
 
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
         privateMetadata: { [DELETION_FLAG]: new Date().toISOString() },
       });
     } catch (error) {
-      console.error('Could not flag Clerk user for deletion:', error);
+      logger.error('delete', 'Could not flag Clerk user for deletion', error);
       return NextResponse.json(
         { error: 'DELETION_FLAG_FAILED' },
         { status: 502, headers: NO_STORE }
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
           privateMetadata: { [DELETION_FLAG]: null },
         });
       } catch (error) {
-        console.error('Could not clear the deletion flag:', error);
+        logger.error('delete', 'Could not clear the deletion flag', error);
       }
     };
 
@@ -106,7 +107,11 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code !== 'resource_missing') {
-          console.error('Stripe cancel failed during account deletion:', error);
+          logger.error(
+            'delete',
+            'Stripe cancel failed during account deletion',
+            error
+          );
           await unflag();
           return NextResponse.json(
             { error: 'BILLING_CANCEL_FAILED' },
@@ -144,7 +149,11 @@ export async function POST(request: NextRequest) {
     try {
       await clerk.users.deleteUser(clerkUserId);
     } catch (error) {
-      console.error('Clerk user deletion failed after data deletion:', error);
+      logger.error(
+        'delete',
+        'Clerk user deletion failed after data deletion',
+        error
+      );
       return NextResponse.json(
         { error: 'LOGIN_DELETE_FAILED' },
         { status: 500, headers: NO_STORE }
@@ -153,7 +162,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { headers: NO_STORE });
   } catch (error) {
-    console.error('Error deleting account:', error);
+    logger.error('delete', 'Error deleting account', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500, headers: NO_STORE }

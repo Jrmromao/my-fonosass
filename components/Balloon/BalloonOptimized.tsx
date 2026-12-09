@@ -19,6 +19,7 @@ import React, {
   useState,
   useTransition,
 } from 'react';
+import { logger } from '@/lib/logger';
 
 // Performance constants
 const PERFORMANCE_CONFIG = {
@@ -290,7 +291,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
           setTimeout(() => setDownloadError(null), 3000);
         }
       } catch (error) {
-        console.error('Download failed:', error);
+        logger.error('balloonoptimized', 'Download failed', error);
         setDownloadError(fileId);
         setTimeout(() => setDownloadError(null), 3000);
       } finally {
@@ -312,7 +313,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
         });
         setActivities(result.items as unknown as ActivityWithFiles[]);
       } catch (error) {
-        console.error('Error fetching activities:', error);
+        logger.error('balloonoptimized', 'Error fetching activities', error);
       } finally {
         setIsLoading(false);
       }

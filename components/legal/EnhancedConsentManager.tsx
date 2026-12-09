@@ -25,6 +25,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface EnhancedConsentManagerProps {
   onConsentChange?: (preferences: ConsentPreferences) => void;
@@ -112,11 +113,19 @@ export default function EnhancedConsentManager({
 
         setPreferences(updatedPreferences);
       } else {
-        console.error('Error loading consent status:', data.message);
+        logger.error(
+          'enhancedconsentmanager',
+          'Error loading consent status',
+          data.message
+        );
         setAuditTrail([]);
       }
     } catch (error) {
-      console.error('Error loading consent status:', error);
+      logger.error(
+        'enhancedconsentmanager',
+        'Error loading consent status',
+        error
+      );
       toast({
         title: 'Erro',
         description: 'Não foi possível carregar o status de consentimento.',
@@ -165,7 +174,7 @@ export default function EnhancedConsentManager({
               'Suas preferências de consentimento foram atualizadas com sucesso.',
           });
         } catch (error) {
-          console.error('Error saving consent:', error);
+          logger.error('enhancedconsentmanager', 'Error saving consent', error);
           toast({
             title: 'Erro',
             description: 'Não foi possível salvar suas preferências.',
@@ -205,7 +214,11 @@ export default function EnhancedConsentManager({
         description: 'O consentimento foi retirado com sucesso.',
       });
     } catch (error) {
-      console.error('Error withdrawing consent:', error);
+      logger.error(
+        'enhancedconsentmanager',
+        'Error withdrawing consent',
+        error
+      );
       toast({
         title: 'Erro',
         description: 'Não foi possível retirar o consentimento.',

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { waitingListManager } from '@/lib/waiting-list-utils';
 import { guardAdminActor } from '@/lib/activities/approval';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   const admin = await guardAdminActor();
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Error fetching waiting list data:', error);
+    logger.error('waiting-list', 'Error fetching waiting list data', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

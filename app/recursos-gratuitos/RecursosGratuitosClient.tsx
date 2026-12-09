@@ -18,6 +18,7 @@ import { Download, FileText, Search, Star } from 'lucide-react';
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 // Use the Resource interface from the service
 type FreeResource = Resource;
@@ -58,7 +59,11 @@ export default function RecursosGratuitosClient() {
         setResources(data.resources);
         setStats(data.stats);
       } catch (err) {
-        console.error('Error fetching resources:', err);
+        logger.error(
+          'recursosgratuitosclient',
+          'Error fetching resources',
+          err
+        );
         setError('Erro ao carregar recursos. Tente novamente.');
       } finally {
         setLoading(false);
@@ -116,7 +121,11 @@ export default function RecursosGratuitosClient() {
         alert('Erro ao baixar o arquivo. Tente novamente.');
       }
     } catch (error) {
-      console.error('Error downloading resource:', error);
+      logger.error(
+        'recursosgratuitosclient',
+        'Error downloading resource',
+        error
+      );
       alert('Erro ao baixar o arquivo. Tente novamente.');
     } finally {
       setDownloading(null);

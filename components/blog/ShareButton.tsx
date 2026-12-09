@@ -12,6 +12,7 @@ import {
   Twitter,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface ShareButtonProps {
   url: string;
@@ -76,7 +77,7 @@ export default function ShareButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      logger.error('sharebutton', 'Failed to copy', err);
     }
   };
 
@@ -85,7 +86,7 @@ export default function ShareButton({
       await navigator.share({ title, text: description, url: fullUrl });
       setIsOpen(false);
     } catch (err) {
-      console.error('Error sharing: ', err);
+      logger.error('sharebutton', 'Error sharing', err);
     }
   };
 

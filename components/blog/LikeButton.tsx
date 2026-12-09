@@ -2,6 +2,7 @@
 
 import { Heart } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface LikeButtonProps {
   articleId: string;
@@ -30,7 +31,7 @@ export default function LikeButton({
           onLikeChange?.(data.likeCount, data.isLiked);
         }
       } catch (error) {
-        console.error('Error loading like status:', error);
+        logger.error('likebutton', 'Error loading like status', error);
       }
     };
 
@@ -62,7 +63,7 @@ export default function LikeButton({
         onLikeChange?.(data.likeCount, data.liked);
       }
     } catch (error) {
-      console.error('Error toggling like:', error);
+      logger.error('likebutton', 'Error toggling like', error);
     } finally {
       setIsLoading(false);
     }

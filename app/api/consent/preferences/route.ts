@@ -7,6 +7,7 @@ import {
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({ marketingCommunications: z.boolean() });
 
@@ -69,7 +70,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { headers: NO_STORE });
   } catch (error) {
-    console.error('Error saving consent preferences:', error);
+    logger.error('preferences', 'Error saving consent preferences', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500, headers: NO_STORE }

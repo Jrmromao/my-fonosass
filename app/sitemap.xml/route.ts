@@ -3,6 +3,7 @@ import { getAllPosts } from '@/lib/blog';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 const BASE_URL = 'https://www.almanaquedafala.com.br';
 
@@ -49,7 +50,7 @@ async function getResourceEntries(): Promise<SitemapEntry[]> {
     }));
   } catch (error) {
     // A database hiccup must not take the whole sitemap down.
-    console.error('Sitemap: could not load resources', error);
+    logger.error('sitemap-xml', 'Sitemap: could not load resources', error);
     return [];
   }
 }

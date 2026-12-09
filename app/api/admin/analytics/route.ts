@@ -1,6 +1,7 @@
 import { prisma } from '@/app/db';
 import { guardAdmin } from '@/lib/activities/approval';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -182,7 +183,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Analytics error:', error);
+    logger.error('analytics', 'Analytics error', error);
     return NextResponse.json(
       { success: false, error: 'Não foi possível carregar os números.' },
       { status: 500 }

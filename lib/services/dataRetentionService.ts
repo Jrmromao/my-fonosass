@@ -1,4 +1,5 @@
 import { LegalBasis, PrismaClient, RetentionAction } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -216,10 +217,9 @@ export class DataRetentionService {
 
       return retentionLog as RetentionLog;
     } catch (error) {
-      console.error(
-        `Error processing retention for category ${policy.dataCategory}:`,
-        error
-      );
+      logger.error('data-retention', 'Error processing retention', error, {
+        category: policy.dataCategory,
+      });
       return null;
     }
   }

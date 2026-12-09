@@ -7,6 +7,7 @@ import {
 } from '@/lib/privacy/dataCorrectionRequests';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 const idSchema = z.string().cuid();
@@ -77,7 +78,11 @@ export async function POST(
           resolutionNote: parsed.data.resolutionNote,
         });
       } catch (error) {
-        console.error('Correction request: user email failed:', error);
+        logger.error(
+          'correction-requests',
+          'Correction request: user email failed',
+          error
+        );
       }
     }
 
