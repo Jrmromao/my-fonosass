@@ -44,6 +44,12 @@ jest.mock('sharp', () =>
   })
 );
 
+const mockLimit =
+  jest.fn<() => Promise<{ success: boolean; resetTime: number }>>();
+jest.mock('@/lib/security/rateLimiter', () => ({
+  rateLimiters: { general: { checkAsync: () => mockLimit() } },
+}));
+
 const SAMPLE_FILE = 'cksample00000000000000000';
 const OTHER_FILE = 'ckother000000000000000000';
 
@@ -58,6 +64,10 @@ const call = async (fileId: string, query = '') => {
 describe('GET /api/free-preview/[fileId]', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLimit.mockResolvedValue({
+      success: true,
+      resetTime: Date.now() + 1000,
+    });
     const { prisma } = require('@/app/db');
     prisma.activity.findMany.mockResolvedValue([
       {
@@ -89,6 +99,32 @@ describe('GET /api/free-preview/[fileId]', () => {
     expect(mockResize).toHaveBeenCalledWith(
       expect.objectContaining({ width: 512, withoutEnlargement: true })
     );
+  });
+
+  it('should return 404 when the file row is missing', async () => {
+    const { prisma } = require('@/app/db');
+    prisma.activityFile.findUnique.mockResolvedValue(null);
+    const response = await call(SAMPLE_FILE);
+    expect(response.status).toBe(404);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('should return 404 when the stored object has no body', async () => {
+    mockSend.mockResolvedValueOnce({ Body: undefined } as never);
+    const response = await call(SAMPLE_FILE);
+    expect(response.status).toBe(404);
+  });
+
+  it('should return 429 and touch neither the database nor S3 when rate limited', async () => {
+    mockLimit.mockResolvedValue({
+      success: false,
+      resetTime: Date.now() + 30_000,
+    });
+    const response = await call(SAMPLE_FILE);
+    expect(response.status).toBe(429);
+    expect(mockSend).not.toHaveBeenCalled();
+    const { prisma } = require('@/app/db');
+    expect(prisma.activityFile.findUnique).not.toHaveBeenCalled();
   });
 
   it('should fall back to 1024 px for an unsupported width', async () => {
