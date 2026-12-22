@@ -2,7 +2,7 @@ import type { ActivityType } from '@prisma/client';
 
 // Library taxonomy, defined with Eliane Mota (fonoaudióloga).
 // Phoneme codes must match Activity.phoneme in the DB (uppercase).
-// Entries without published activities render as "Em breve".
+// Entries without published activities are hidden on the landing page.
 
 export interface PhonemeEntry {
   /** Value stored in Activity.phoneme. */

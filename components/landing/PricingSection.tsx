@@ -1,5 +1,6 @@
 'use client';
 
+import { FOUNDER } from '@/lib/founder';
 import { PRO_PLAN, YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
 import { useAuth } from '@clerk/nextjs';
 import { Check } from 'lucide-react';
@@ -142,6 +143,11 @@ export default function PricingSection() {
             </div>
           </div>
         </div>
+
+        <p className="mt-6 text-center text-sm text-neutral-600">
+          Todos os materiais são criados e revisados por {FOUNDER.name},
+          fonoaudióloga ({FOUNDER.crfa}).
+        </p>
       </div>
     </section>
   );

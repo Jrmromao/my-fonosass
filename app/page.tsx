@@ -117,8 +117,8 @@ async function getCatalog(): Promise<{
       if (!picked.includes(row)) picked.push(row);
     }
 
-    // Always list the full phoneme set (empty ones become "Em breve"), plus
-    // any extra phoneme that exists in the DB but not in the canonical list.
+    // List the full phoneme set (zero-count entries are hidden on the
+    // landing), plus any extra phoneme in the DB but not in the canonical list.
     const counts = new Map(grouped.map((g) => [g.phoneme, g._count._all]));
     const known = new Set<string>(PHONEMES);
     const phonemes: PhonemeCount[] = [

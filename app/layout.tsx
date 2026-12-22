@@ -37,11 +37,11 @@ const nunito = localFont({
 export const metadata = {
   title: {
     default:
-      'Almanaque da Fala | Atividades para estimular a fala e a linguagem',
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     template: '%s | Almanaque da Fala',
   },
   description:
-    'Biblioteca de atividades imprimíveis para fonoaudiólogos que atendem crianças, para estimular a fala e a linguagem. Organizadas por fonema e por tema, criadas e revisadas por fonoaudióloga.',
+    'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças. Criadas e revisadas por fonoaudióloga.',
   keywords: [
     'fonoaudiologia',
     'fonoaudiólogo',
@@ -66,9 +66,10 @@ export const metadata = {
   // doesn't set its own, which told Google /faq, /contato etc. were copies
   // of the homepage. Each public page sets `alternates.canonical` itself.
   openGraph: {
-    title: 'Almanaque da Fala | Atividades para estimular a fala e a linguagem',
+    title:
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     description:
-      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, para estimular a fala e a linguagem. Organizadas por fonema e por tema.',
+      'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças.',
     url: 'https://www.almanaquedafala.com.br',
     siteName: 'Almanaque da Fala',
     locale: 'pt_BR',
@@ -77,9 +78,10 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Almanaque da Fala | Atividades para estimular a fala e a linguagem',
+    title:
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     description:
-      'Atividades imprimíveis para fonoaudiólogos que atendem crianças, para estimular a fala e a linguagem. Organizadas por fonema e por tema.',
+      'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças.',
     images: [SHARE_IMAGES[0].url],
     creator: '@almanaquedafala',
   },

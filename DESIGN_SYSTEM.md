@@ -42,7 +42,7 @@ The brand accent is **coral** (warm salmon-red), implemented as a full ramp in
 | Text | `neutral-900` | Primary text (app, dashboard) |
 | Heading ink | `violet-950` | Landing and dashboard page headings (h1/h2), from the logo's dark purple |
 | Text secondary | `neutral-600` | Body, descriptions, metadata |
-| Text disabled | `neutral-400` | Disabled/unavailable items only ("Em breve") |
+| Text disabled | `neutral-400` | Disabled controls only; never for readable copy or placeholders |
 | Dark button | `neutral-900`, hover `neutral-800` | Secondary primary action (navbar "Assinar", plan CTA) |
 | Background (dashboard) | `violet-50` | Signed-in content area (same as the landing library section) |
 | Dashboard sidebar | `violet-100`, border `violet-200` | Same as the landing navbar; active item `sun-300` with `violet-950` text and icon |
@@ -108,9 +108,9 @@ scan `lib/`).
 | Encontro consonantal | cream | `bg-cream-100 ring-cream-300` | `bg-cream-300` |
 | Linguagem | violet | `bg-violet-100 ring-violet-200` | `bg-violet-200` |
 
-Text on every tone is `violet-950` / `neutral-600`. "Em breve" tiles are white
-with a dashed `neutral-300` border. Groups sit in white `rounded-2xl` cards on
-the lavender page.
+Text on every tone is `violet-950` / `neutral-600`. Groups sit in white
+`rounded-2xl` cards on the lavender page. Entries without published activities
+are not shown on the landing page.
 
 ### Forbidden colors
 - ❌ NO hardcoded hex values in classes (`bg-[#...]`): use tokens
@@ -182,7 +182,10 @@ negative letter-spacing on larger sizes). Use the standard Tailwind size classes
 ### Landing page
 - Max width: `max-w-6xl` (content), `max-w-3xl` / `max-w-4xl` (quote, FAQ, pricing)
 - Section padding: `py-20`
-- Background alternation: `violet-100` → `violet-50` (with `border-t border-violet-200`) → `violet-100`
+- Section order: **Hero → Quem cria os materiais → Como funciona → Planos → Biblioteca → FAQ → CTA final**. Credibility and price come before the long library grid.
+- Background alternation: `violet-100` (hero + founder + steps) → `violet-50` (plans) → `violet-100` (library) → `violet-50` (FAQ) → `violet-100` (final CTA + footer), with `border-t border-violet-200` on the founder block, plans, library, FAQ and final CTA
+- **Como funciona** is a compact 3-step strip: `border-t` hairline, `sm:grid-cols-3`, numbered in `font-display font-bold text-coral-800`, title + one-line detail, no icon cards. Copy: “Escolha o fonema ou tema → Baixe e imprima → Use na sessão.”
+- **Final CTA** after the FAQ: centered `max-w-3xl`, `h2` “Comece pelas atividades grátis.”, one line with the free offer and yearly per-month price, the same primary CTA (`Ver as atividades grátis`) and `Ver planos` link.
 - Server component by default; client components only for interactive parts (modal)
 - No scroll animations (framer-motion) on the landing page
 
@@ -213,17 +216,17 @@ Activity sheets in the hero imitate printed paper on a table: white, `rounded-sm
 slight rotation, and a soft layered shadow
 (`shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_32px_-12px_rgba(15,23,42,0.18)]`).
 This is the **only** exception to the `shadow-sm` rule. Prefer real activity images
-over drawn placeholders.
+over drawn placeholders. Each sheet is a button that opens the free-activities
+preview dialog (`HeroSheetStack`), with a small "Clique nas folhas…" hint below.
 
 ### Phoneme library (landing)
 - Taxonomy lives in `lib/phonemes.ts` (`PHONEME_GROUPS`, `LANGUAGE_TOPICS`), defined with Eliane Mota. Rendered by `components/landing/PhonemeLibrary.tsx`.
 - Groups, in order: **Pares surdo e sonoro** (p/b, t/d, f/v, k/g, ch/j, s/z, shown as joined pairs), **Nasais, laterais e vibrantes** (m, n, l, lh, R forte, r fraco — the R is split per Eliane, codes `R_FORTE` / `R_FRACO`; legacy `R` activities show as an extra "/r/ forte e fraco" tile until reclassified), **Arquifonema e encontro consonantal** (r and l), and **Linguagem** (cores, animais, alimentos, números), which is a separate topic counted by activity type, not phoneme.
 - Group heading: `font-display text-lg font-bold` with a one-line `text-sm text-neutral-600` description.
-- Always show every entry; phonemes in the DB but not in the taxonomy are appended to the second group so nothing published is hidden.
-- Each entry is a **word card** (`components/landing/PhonemeLibrary.tsx`, `ExampleWord.tsx`): phoneme small at the top (`font-mono text-base`) with the count or "Em breve" on the right, and an example word below (`font-display text-2xl font-bold`) with the target sound underlined (`decoration-[3px]`). Example words live in `lib/phonemes.ts` as `'[p]ato'`, to be confirmed by Eliane.
+- Show only entries with published activities: zero-count phonemes and topics are hidden, along with any group that ends up empty. A short line under the grid says "Novos fonemas e temas entram na biblioteca todo mês, sem custo extra para assinantes." Never show a wall of grey "Em breve" cards before launch. Phonemes in the DB but not in the taxonomy are appended to the second group so nothing published is hidden.
+- Each entry is a **word card** (`components/landing/PhonemeLibrary.tsx`, `ExampleWord.tsx`): phoneme small at the top (`font-mono text-base`) with the count on the right, and an example word below (`font-display text-2xl font-bold`) with the target sound underlined (`decoration-[3px]`). Example words live in `lib/phonemes.ts` as `'[p]ato'`, to be confirmed by Eliane.
 - Cards are separate (`rounded-lg`, `gap-2`; pairs `gap-1.5`).
-- Available card (Eliane's choice): `bg-sky-100` with `border-2 border-sky-300`, coral underline (`decoration-coral-500`), hover `bg-neutral-900` with white text. **Sky is allowed only for library cards** (now one of the library group colors, see "Library group colors"); never for text, buttons or badges.
-- Unavailable card: `bg-white` with `border-neutral-200`, label, word and "Em breve" in `text-neutral-400`, grey underline, not clickable. So blue means "ready to download".
+- Card (Eliane's choice): `bg-sky-100` with `border-2 border-sky-300`, coral underline (`decoration-coral-500`), hover `bg-neutral-900` with white text. **Sky is allowed only for library cards** (now one of the library group colors, see "Library group colors"); never for text, buttons or badges.
 - Free phoneme (`FREE_PHONEME` in `lib/pricing.ts`): `bg-coral-50`, `ring-2 ring-inset ring-coral-500`, "Grátis" badge (`bg-coral-700 text-white`), opens the preview modal. Only promoted when it has published activities.
 - Headline quotes counts only above `MIN_ACTIVITIES_TO_SHOW_COUNT`; below that it talks about the catalog in general
 
@@ -253,10 +256,16 @@ Phoneme badge: font-mono text-xs px-2 py-0.5 bg-neutral-100 text-neutral-600 rou
 - `h-9 border-neutral-200 rounded-md text-sm`, focus `ring-2 ring-coral-500/20 border-coral-500`
 - Add `bg-white` when on neutral or lavender backgrounds
 
+### Hero trust line
+- Directly below the hero subtitle: one text line `Eliane Mota · Fonoaudióloga clínica · CRFa 3-10032` (`text-sm`, name `font-semibold text-neutral-900`, rest `text-neutral-600`). No photo here — the real photo appears once, in the founder block below.
+- Hero primary CTA opens the free-activities preview (`Ver as atividades grátis`); "Ver planos" stays a text link. The navbar CTA says `Criar conta`, never `Assinar`.
+
 ### Founder / author block
-- Circular photo `h-24 w-24 rounded-full object-cover`, real photo only
-- Name `font-semibold`, then role and CRFa on one line in `text-sm text-neutral-600`
-- Placeholder (until a photo exists): dashed circle labelled "Foto"
+- Placed right after the hero, on the same `violet-100` band, as a compact borderless two-column strip (`border-t border-violet-200 pt-10`, `md:grid-cols-[11rem_1fr] md:gap-12`). No white card and no repeated photo/name.
+- Circular photo `h-20 w-20` on mobile, `md:h-40 md:w-40`, real photo only — no dashed "Foto" placeholder
+- Name `font-semibold`, then role and CRFa in `text-sm text-neutral-600`, under the photo on desktop and beside it on mobile
+- Heading "Quem cria os materiais" as `h2`, quote in `font-display text-xl md:text-2xl`, then the `founderBio` paragraph
+- Founder details come from `FOUNDER` in `lib/founder.ts`; the plans section repeats the trust line under the pricing card
 
 ---
 
@@ -273,7 +282,7 @@ Phoneme badge: font-mono text-xs px-2 py-0.5 bg-neutral-100 text-neutral-600 rou
 9. ❌ More than 2 font weights visible at once in a section
 10. ❌ Shadows larger than `shadow-sm` (exception: hero paper sheets)
 11. ❌ Stats strips with hardcoded numbers, icon-in-a-square feature cards, small eyebrow label above every section
-12. ❌ Placeholder content shown to users as if it were real (use "Em breve" instead)
+12. ❌ Placeholder content shown to users (hide upcoming items instead of showing "Em breve" cards)
 
 ---
 

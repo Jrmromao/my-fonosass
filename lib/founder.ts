@@ -1,3 +1,11 @@
+/** Founder details shown on the landing page and pricing trust line. */
+export const FOUNDER = {
+  name: 'Eliane Mota',
+  role: 'Fonoaudióloga clínica, atendimento infantil',
+  photo: '/images/eliane_head.png',
+  crfa: 'CRFa 3-10032',
+} as const;
+
 // Graduated 16 years before Dec 2026. Stored as a year (not "16") so the
 // text keeps aging correctly.
 export const FOUNDER_GRADUATION_YEAR = 2010;

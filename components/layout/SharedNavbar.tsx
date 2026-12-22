@@ -90,7 +90,7 @@ export default function SharedNavbar({
               <Link
                 key={item.href}
                 href={item.href}
-                className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
               >
                 {item.label}
               </Link>
@@ -100,7 +100,7 @@ export default function SharedNavbar({
               {isSignedIn ? (
                 <Link
                   href="/painel"
-                  className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-neutral-700 border border-neutral-200 rounded-md hover:bg-neutral-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
                 >
                   Meu Painel
                 </Link>
@@ -108,15 +108,15 @@ export default function SharedNavbar({
                 <>
                   <Link
                     href="/entrar"
-                    className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-neutral-700 hover:text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 rounded-md"
                   >
                     Entrar
                   </Link>
                   <Link
                     href="/cadastro"
-                    className="px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800 transition-colors"
+                    className="px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
                   >
-                    Assinar
+                    Criar conta
                   </Link>
                 </>
               )}
@@ -125,7 +125,7 @@ export default function SharedNavbar({
 
           {/* Mobile menu button */}
           <button
-            className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            className="md:hidden p-2 text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
           >
@@ -136,23 +136,27 @@ export default function SharedNavbar({
 
       {/* Mobile nav */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 shadow-lg">
+        <div
+          className={`md:hidden border-t border-neutral-200 shadow-sm ${
+            tone === 'lavender' ? 'bg-violet-100' : 'bg-white'
+          }`}
+        >
           <div className="px-4 py-3 space-y-1">
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="block px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg font-medium"
+                className="block px-3 py-2.5 text-sm text-neutral-700 hover:bg-neutral-100 rounded-md font-medium"
                 onClick={() => setIsMenuOpen(false)}
               >
                 {item.label}
               </Link>
             ))}
-            <div className="pt-3 mt-2 border-t border-gray-100 space-y-2">
+            <div className="pt-3 mt-2 border-t border-neutral-200 space-y-2">
               {isSignedIn ? (
                 <Link
                   href="/painel"
-                  className="block px-3 py-2.5 text-sm font-medium text-gray-900"
+                  className="block px-3 py-2.5 text-sm font-medium text-neutral-900"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   Meu Painel
@@ -161,7 +165,7 @@ export default function SharedNavbar({
                 <>
                   <Link
                     href="/entrar"
-                    className="block px-3 py-2.5 text-sm font-medium text-gray-700"
+                    className="block px-3 py-2.5 text-sm font-medium text-neutral-700"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Entrar
@@ -171,7 +175,7 @@ export default function SharedNavbar({
                     className="block mx-3 px-4 py-2.5 text-center bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800"
                     onClick={() => setIsMenuOpen(false)}
                   >
-                    Assinar
+                    Criar conta
                   </Link>
                 </>
               )}
