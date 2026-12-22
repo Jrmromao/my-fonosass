@@ -2,7 +2,7 @@ import BlogPageClient from '@/components/blog/BlogPageClient';
 import { getAllPosts } from '@/lib/blog';
 import { Metadata } from 'next';
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'Blog - Dicas e Recursos para Fonoaudiólogos',
   description:
     'Artigos especializados, dicas práticas e recursos para fonoaudiólogos brasileiros.',
@@ -20,6 +20,21 @@ interface BlogPageProps {
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+// Tag and pagination URLs list the same posts as /blog. Keep them out of the
+// index (Search Console showed /blog?tag=... indexed) but let crawlers follow
+// the links to the posts.
+export async function generateMetadata({
+  searchParams,
+}: BlogPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const isFiltered = Boolean(
+    firstValue(params.tag)?.trim() || firstValue(params.page)?.trim()
+  );
+  return isFiltered
+    ? { ...baseMetadata, robots: { index: false, follow: true } }
+    : baseMetadata;
 }
 
 export default async function BlogPage({ searchParams }: BlogPageProps) {

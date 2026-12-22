@@ -1,4 +1,7 @@
 import { prisma } from '@/app/db';
+import { isFreeSample } from '@/lib/access';
+import { getOrCreateDbUser } from '@/lib/auth/dbUser';
+import { getEffectiveAccess } from '@/lib/auth/viewAs';
 import {
   PREVIEW_WIDTHS,
   type PreviewWidth,
@@ -13,7 +16,8 @@ import { logger } from '@/lib/logger';
 // Library thumbnail and preview for signed-in users, subscribers or not:
 // page 1 of the activity's file (PDF or image) as a small WebP, inline,
 // never the original. The download stays gated by
-// /api/files/[fileId]/download. ?w=480 (card) or ?w=960 (details dialog).
+// /api/files/[fileId]/download. ?w=480 (card) or ?w=960 (details dialog);
+// the 960 size only for admins, subscribers and the free samples.
 
 // pdf.js and the canvas binding need the Node.js runtime.
 export const runtime = 'nodejs';
@@ -30,6 +34,23 @@ const widthSchema = z.coerce
 
 // Per user (private); the file behind an id doesn't change.
 const CACHE = 'private, max-age=86400';
+
+const SHORT = 'private, max-age=60';
+
+/**
+ * Admins, subscribers ("Ver como" respected) and free samples get any
+ * size. Fails closed: no database user means the small size.
+ */
+async function canSeeFullSize(
+  clerkUserId: string,
+  activityId: string
+): Promise<boolean> {
+  const viewer = await getOrCreateDbUser(clerkUserId);
+  if (!viewer) return false;
+  const access = await getEffectiveAccess(viewer);
+  if (access.isAdmin || access.subscribed) return true;
+  return isFreeSample(activityId);
+}
 
 const notFound = () =>
   NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
@@ -78,7 +99,12 @@ export async function GET(
         files.find((f) => canPreview(f.fileType)));
     if (!file) return notFound();
 
-    const webp = await getPreview(file, width);
+    // The large size is for people who can download the activity. Everyone
+    // else (free account, activity not a free sample) gets the card size.
+    const fullSize = await canSeeFullSize(userId, parsed.data.id);
+    const effectiveWidth = fullSize ? width : PREVIEW_WIDTHS[0];
+
+    const webp = await getPreview(file, effectiveWidth);
     if (!webp) return notFound();
 
     return new Response(new Uint8Array(webp), {
@@ -86,7 +112,9 @@ export async function GET(
       headers: {
         'Content-Type': 'image/webp',
         'Content-Disposition': 'inline',
-        'Cache-Control': CACHE,
+        // A downgraded answer is cached briefly, so a new subscriber isn't
+        // stuck with the small image for a day.
+        'Cache-Control': fullSize || width === effectiveWidth ? CACHE : SHORT,
       },
     });
   } catch (error) {

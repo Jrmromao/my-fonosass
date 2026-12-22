@@ -64,6 +64,7 @@ Os **fonemas** são as menores unidades sonoras da linguagem que distinguem o si
 - Use movimento ondulante
 - Trabalhe continuidade do som
 - Atividades para imprimir: [fonema /s/](/atividades/fonema-s) e [/z/](/atividades/fonema-z)
+- Sequência completa: [exercícios e atividades para o fonema /s/](/blog/fonema-s-exercicios-terapia-fala)
 
 #### Exercícios de Fonemas Líquidos
 **Atividade - "Leão"**:

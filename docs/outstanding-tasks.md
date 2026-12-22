@@ -11,15 +11,15 @@ Owner: **Dev** = code change, **Eliane** = content or clinical decision, **João
 
 The landing page hides the free /s/ offer until /s/ has published activities. These items must be done before that happens, or the page will promise something the backend does not do.
 
-- [ ] **Backend download rules match the free /s/ offer** (Dev)
-  - Today: `app/api/download-limit/route.ts` gives non-subscribers 5 downloads of **any** phoneme (`limit = isPro ? 999999 : 5`).
-  - Needed: signed-in users download all `FREE_PHONEME` activities without limit; other phonemes return 403 for non-subscribers; remove the 5-download limit.
-  - Files: `app/api/download-limit/route.ts`, `lib/actions/file-download.action.ts`, routes that generate S3 URLs for downloads.
-  - Done when: integration tests cover 401 (no session), 403 (locked phoneme, free user), 200 (free phoneme, free user) and 200 (any phoneme, PRO).
+- [x] **Backend download rules match the free /s/ offer** (Dev)
+  - Done: `lib/files/download.ts` (used by `POST /api/files/[fileId]/download`) gives non-subscribers only this month's free samples (`lib/access.ts`); there is no 5-download limit and `/api/download-limit` no longer exists.
+  - Tests: `__tests__/integration/api/download-gating.test.ts` and `file-download-route.test.ts` cover 401, 403 (paid activity, free user), 200 (free sample) and 200 (PRO).
 
-- [ ] **Tests and rate limit for `/api/free-preview/[fileId]`** (Dev)
-  - Public route, no auth by design. Only serves images of PUBLISHED activities of `FREE_PHONEME`.
-  - Needed: tests for 400 (invalid id), 404 (other phoneme, unpublished, non-image), 302 (valid, with and without `?download=1`); apply the project rate limiter.
+- [x] **Tests and rate limit for `/api/free-preview/[fileId]`** (Dev)
+  - Done: 400, 404 (not a free sample, missing row, empty body), 200 and 429 are tested in `free-preview.test.ts`. The route uses `rateLimiters.general` (100 requests per 15 min per IP).
+
+- [x] **Large preview size only for people who can download** (Dev)
+  - `GET /api/activities/[id]/preview` returns the 960 px size only to admins, subscribers and free samples; everyone else gets 480 px. Tested in `activity-preview-access.test.ts`.
 
 - [ ] **Publish /s/ activities in production, with image files attached** (Eliane)
   - Production currently has only 2 published activities (/b/ and /z/).
@@ -43,25 +43,24 @@ The landing page hides the free /s/ offer until /s/ has published activities. Th
 - [ ] **"Alimentos" in Outros has no activity type** (Dev, after Eliane confirms topics)
   - `ActivityType` has no food value, so the tile stays "Em breve". Adding one needs a Prisma migration (`yarn prisma migrate dev --name add-food-activity-type`).
 
-- [ ] **Placeholder phone numbers on legal pages** (João: real contact data; Dev: replace)
+- [x] **Placeholder phone numbers on legal pages** (João: real contact data; Dev: replace)
   - `(11) 99999-9999` and `(11) 88888-8888` in `app/lgpd`, `app/dpo`, `app/privacidade`, `app/termos`, `app/cookies`, `components/seo/StructuredData.tsx`. Use real numbers or show email only.
 
-- [ ] **Public test routes** (Dev)
+- [x] **Public test routes** (Dev)
   - `/test-consent` and `/test-exercises` are in the production build. Also check `/api/test`, `/api/test-csrf` and `/dashboard/landing`. Delete or block.
 
-- [ ] **404s seen on the landing page** (Dev)
+- [x] **404s seen on the landing page** (Dev)
   - `/api/user/subscription` is called by `hooks/useSubscription.ts` but the route does not exist.
   - `/icon-144x144.png` is referenced by `public/manifest.json` but missing.
 
-- [ ] **Dashboard still shows a free plan card** (Dev)
+- [x] **Dashboard still shows a free plan card** (Dev)
   - `components/SubscriptionPlans.tsx` renders "Gratuito R$ 0,00" from `FREE_PLAN` in `lib/pricing.ts`. Align with the paid-only model plus free /s/.
 
-- [ ] **Run the full test suite** (Dev)
-  - `yarn test` has not been run during the relaunch. Project rules require it, plus `yarn build`, before work counts as done.
+- [x] **Run the full test suite** (Dev)
+  - 2026-12-16: `yarn test` 113 suites / 1005 tests pass and `next build` succeeds.
 
-- [ ] **Migrations workflow** (Dev)
-  - `scripts/dev.sh` runs `prisma db push` on every start, which breaks the migrations-only rule.
-  - Production database is not baselined (`P3005`), which is why `migrate deploy` was removed from the Vercel build. Baseline it, then restore `migrate deploy`.
+- [x] **Migrations workflow** (Dev)
+  - `scripts/dev.sh` runs `prisma migrate deploy`. The Vercel build runs `scripts/vercel-migrate.mjs`, which baselines `0_init` on production when the live schema matches `schema.prisma`.
 
 ---
 
