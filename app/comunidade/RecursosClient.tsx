@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 export default function RecursosClient() {
   const [resources, setResources] = useState<Resource[]>([]);
@@ -50,7 +51,7 @@ export default function RecursosClient() {
       const filteredResources = await resourcesService.getResources(filters);
       setResources(filteredResources);
     } catch (error) {
-      console.error('Error filtering resources:', error);
+      logger.error('recursosclient', 'Error filtering resources', error);
     }
   }, [searchTerm, selectedType, selectedCategory]);
 
@@ -72,7 +73,7 @@ export default function RecursosClient() {
       setFreeResources(freeData);
       setStats(statsData);
     } catch (error) {
-      console.error('Error loading resources:', error);
+      logger.error('recursosclient', 'Error loading resources', error);
     } finally {
       setLoading(false);
     }
@@ -103,7 +104,7 @@ export default function RecursosClient() {
         window.open(viewUrl, '_blank');
       }
     } catch (error) {
-      console.error('Error viewing resource:', error);
+      logger.error('recursosclient', 'Error viewing resource', error);
     }
   };
 
@@ -121,7 +122,7 @@ export default function RecursosClient() {
         );
       }
     } catch (error) {
-      console.error('Error downloading resource:', error);
+      logger.error('recursosclient', 'Error downloading resource', error);
     }
   };
 

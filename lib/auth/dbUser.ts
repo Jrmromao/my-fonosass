@@ -1,6 +1,7 @@
 import { prisma } from '@/app/db';
 import { clerkClient } from '@clerk/nextjs/server';
 import { Prisma, type UserRole } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 export interface DbUser {
   id: string;
@@ -40,12 +41,15 @@ export async function getOrCreateDbUser(
     const clerk = await clerkClient();
     clerkUser = await clerk.users.getUser(clerkUserId);
   } catch (error) {
-    console.error('getOrCreateDbUser: Clerk lookup failed', error);
+    logger.error('dbuser', 'getOrCreateDbUser: Clerk lookup failed', error);
     return null;
   }
 
   if (clerkUser.privateMetadata?.[DELETION_FLAG]) {
-    console.warn('getOrCreateDbUser: refused, account is being deleted');
+    logger.warn(
+      'dbuser',
+      'getOrCreateDbUser: refused, account is being deleted'
+    );
     return null;
   }
 
@@ -53,7 +57,10 @@ export async function getOrCreateDbUser(
     (e) => e.id === clerkUser.primaryEmailAddressId
   );
   if (!primary || primary.verification?.status !== 'verified') {
-    console.warn('getOrCreateDbUser: refused, no verified primary email');
+    logger.warn(
+      'dbuser',
+      'getOrCreateDbUser: refused, no verified primary email'
+    );
     return null;
   }
 
@@ -79,7 +86,10 @@ export async function getOrCreateDbUser(
       });
       if (raced) return raced;
       // Otherwise the email belongs to another account: do not merge.
-      console.error('getOrCreateDbUser: email already used by another row');
+      logger.error(
+        'dbuser',
+        'getOrCreateDbUser: email already used by another row'
+      );
       return null;
     }
     throw error;

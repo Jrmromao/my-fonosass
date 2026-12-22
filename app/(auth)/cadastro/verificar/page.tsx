@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 type State = 'checking' | 'verified' | 'expired' | 'mismatch' | 'failed';
 
@@ -48,7 +49,11 @@ export default function VerifyEmailLink() {
           async () => undefined
         );
       } catch (err) {
-        console.error('[sign-up/verificar] email link:', errorCode(err));
+        logger.error(
+          'verificar',
+          '[sign-up/verificar] email link',
+          errorCode(err)
+        );
         const code =
           err instanceof Error && isEmailLinkError(err) ? err.code : null;
         setState(
@@ -72,7 +77,11 @@ export default function VerifyEmailLink() {
           return;
         }
       } catch (err) {
-        console.error('[sign-up/verificar] finish sign-up:', errorCode(err));
+        logger.error(
+          'verificar',
+          '[sign-up/verificar] finish sign-up',
+          errorCode(err)
+        );
       }
       setState('verified');
     })();

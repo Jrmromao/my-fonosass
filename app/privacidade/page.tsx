@@ -131,6 +131,14 @@ export default function PrivacyPolicyPage() {
             nos registros técnicos da hospedagem.
           </li>
           <li>
+            <strong>Contagem de visitas e curtidas:</strong> para contar
+            visualizações e curtidas de artigos e de recursos gratuitos sem
+            repetição, guardamos apenas uma versão codificada do endereço IP (um
+            código irreversível, feito com uma chave secreta nossa). Não
+            guardamos o endereço IP em si nesses registros e não conseguimos
+            recuperá-lo a partir do código.
+          </li>
+          <li>
             <strong>Seus pedidos de privacidade:</strong> a data de cada cópia
             dos seus dados que você baixa, e os pedidos de correção que você
             enviar, com a nossa resposta.

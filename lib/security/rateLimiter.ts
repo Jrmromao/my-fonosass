@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 import { NextRequest, NextResponse } from 'next/server';
 import { getClientIp } from './clientIp';
+import { logger } from '@/lib/logger';
 
 // Shared store: when Upstash credentials exist, counters live in Redis so the
 // limit holds across serverless instances. Without them (local dev, tests) the
@@ -31,7 +32,8 @@ export interface RateLimitResult {
 if (!redis && process.env.NODE_ENV === 'production') {
   // Without Redis each serverless instance counts on its own, so limits are
   // weak. Visible in the logs so a missing env var is noticed.
-  console.warn(
+  logger.warn(
+    'ratelimiter',
     '[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN missing: using per-instance memory'
   );
 }

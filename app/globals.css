@@ -76,6 +76,23 @@
     @apply bg-transparent text-gray-100 p-0;
   }
 
+  .prose table {
+    @apply my-8 w-full border-collapse text-left text-sm leading-relaxed;
+  }
+
+  .prose th,
+  .prose td {
+    @apply border border-neutral-200 px-3 py-2 align-top text-neutral-700;
+  }
+
+  .prose th {
+    @apply bg-violet-50 font-semibold text-neutral-900;
+  }
+
+  .prose img {
+    @apply my-8 h-auto w-full rounded-2xl border border-neutral-200;
+  }
+
   /* Smooth scrolling */
   html {
     scroll-behavior: smooth;

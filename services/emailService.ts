@@ -7,6 +7,7 @@ import {
 import { phonemeLabel } from '@/lib/activityLabels';
 import { formatBRL } from '@/lib/pricing';
 import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID } from './emailLogo';
+import { logger } from '@/lib/logger';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const APP_URL =
@@ -57,7 +58,7 @@ async function sendFromEliane(
     // The Resend SDK returns failures in `error` instead of throwing.
     if (error) throw error;
   } catch (error) {
-    console.error(`${label} email failed:`, error);
+    logger.error('email', 'Email failed', error, { label });
     if (options.throwOnError) throw error;
   }
 }

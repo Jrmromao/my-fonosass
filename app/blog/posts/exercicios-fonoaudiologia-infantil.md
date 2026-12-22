@@ -52,7 +52,7 @@ Os **exercícios de fonoaudiologia infantil** podem ser categorizados de diversa
 
 2.  **Exercícios de Articulação e Produção de Fonemas:** Focados em ensinar a criança a posicionar corretamente a língua, lábios e mandíbula para produzir sons específicos.
     *   **Para o fonema [/r/ vibrante](/atividades/fonema-r-forte):** Exercícios de vibração de língua, imitação de sons de motor, ou trava-línguas adaptados.
-    *   **Para o fonema [/s/](/atividades/fonema-s):** Exercícios para posicionamento da língua atrás dos dentes superiores, sopro direcionado.
+    *   **Para o fonema [/s/](/atividades/fonema-s):** Exercícios para posicionamento da língua atrás dos dentes superiores, sopro direcionado. O passo a passo está em [exercícios para o fonema /s/ na terapia](/blog/fonema-s-exercicios-terapia-fala).
     *   **Para o fonema [/l/](/atividades/fonema-l):** Exercícios de elevação da ponta da língua, imitação de sons de sino.
 
 3.  **Exercícios de Linguagem Expressiva e Receptiva:**

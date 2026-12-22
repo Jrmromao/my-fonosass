@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export interface PerformanceMetrics {
   requestId: string;
@@ -21,11 +22,11 @@ export class PerformanceMonitor {
 
   static startRequest(request: NextRequest): string {
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+
     // Store request start time in request headers for later retrieval
     request.headers.set('x-request-id', requestId);
     request.headers.set('x-request-start', Date.now().toString());
-    
+
     return requestId;
   }
 
@@ -46,8 +47,11 @@ export class PerformanceMonitor {
       responseTime,
       timestamp: new Date(startTime),
       userAgent: request.headers.get('user-agent') || undefined,
-      ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
-      memoryUsage: process.memoryUsage()
+      ip:
+        request.headers.get('x-forwarded-for') ||
+        request.headers.get('x-real-ip') ||
+        undefined,
+      memoryUsage: process.memoryUsage(),
     };
 
     // Add to metrics
@@ -64,7 +68,10 @@ export class PerformanceMonitor {
     }
 
     // Check for high memory usage
-    if (metric.memoryUsage && metric.memoryUsage.heapUsed > this.HIGH_MEMORY_THRESHOLD) {
+    if (
+      metric.memoryUsage &&
+      metric.memoryUsage.heapUsed > this.HIGH_MEMORY_THRESHOLD
+    ) {
       this.logHighMemoryUsage(metric);
     }
 
@@ -91,27 +98,41 @@ export class PerformanceMonitor {
   } {
     const now = new Date();
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-    const recentMetrics = this.metrics.filter(m => m.timestamp > oneHourAgo);
+    const recentMetrics = this.metrics.filter((m) => m.timestamp > oneHourAgo);
 
     const totalRequests = recentMetrics.length;
-    const averageResponseTime = recentMetrics.reduce((sum, m) => sum + m.responseTime, 0) / totalRequests || 0;
-    const slowRequests = recentMetrics.filter(m => m.responseTime > this.SLOW_REQUEST_THRESHOLD).length;
-    const errorRate = recentMetrics.filter(m => m.statusCode >= 400).length / totalRequests || 0;
+    const averageResponseTime =
+      recentMetrics.reduce((sum, m) => sum + m.responseTime, 0) /
+        totalRequests || 0;
+    const slowRequests = recentMetrics.filter(
+      (m) => m.responseTime > this.SLOW_REQUEST_THRESHOLD
+    ).length;
+    const errorRate =
+      recentMetrics.filter((m) => m.statusCode >= 400).length / totalRequests ||
+      0;
 
     // Memory usage stats
     const memoryUsages = recentMetrics
-      .filter(m => m.memoryUsage)
-      .map(m => m.memoryUsage!.heapUsed);
-    
-    const averageMemory = memoryUsages.reduce((sum, mem) => sum + mem, 0) / memoryUsages.length || 0;
+      .filter((m) => m.memoryUsage)
+      .map((m) => m.memoryUsage!.heapUsed);
+
+    const averageMemory =
+      memoryUsages.reduce((sum, mem) => sum + mem, 0) / memoryUsages.length ||
+      0;
     const peakMemory = Math.max(...memoryUsages, 0);
     const currentMemory = process.memoryUsage().heapUsed;
 
     // Top slow endpoints
-    const endpointStats = new Map<string, { totalTime: number; count: number }>();
-    recentMetrics.forEach(metric => {
+    const endpointStats = new Map<
+      string,
+      { totalTime: number; count: number }
+    >();
+    recentMetrics.forEach((metric) => {
       const endpoint = `${metric.method} ${metric.url}`;
-      const existing = endpointStats.get(endpoint) || { totalTime: 0, count: 0 };
+      const existing = endpointStats.get(endpoint) || {
+        totalTime: 0,
+        count: 0,
+      };
       existing.totalTime += metric.responseTime;
       existing.count += 1;
       endpointStats.set(endpoint, existing);
@@ -121,7 +142,7 @@ export class PerformanceMonitor {
       .map(([endpoint, stats]) => ({
         endpoint,
         averageTime: stats.totalTime / stats.count,
-        count: stats.count
+        count: stats.count,
       }))
       .sort((a, b) => b.averageTime - a.averageTime)
       .slice(0, 10);
@@ -134,30 +155,28 @@ export class PerformanceMonitor {
       memoryUsage: {
         average: Math.round(averageMemory / 1024 / 1024), // MB
         peak: Math.round(peakMemory / 1024 / 1024), // MB
-        current: Math.round(currentMemory / 1024 / 1024) // MB
+        current: Math.round(currentMemory / 1024 / 1024), // MB
       },
-      topSlowEndpoints
+      topSlowEndpoints,
     };
   }
 
   private static logSlowRequest(metric: PerformanceMetrics): void {
-    console.warn('🐌 Slow request detected:', {
+    logger.warn('performance', 'Slow request detected', {
       requestId: metric.requestId,
       method: metric.method,
-      url: metric.url,
+      path: metric.url.split('?')[0],
       responseTime: metric.responseTime,
-      statusCode: metric.statusCode
+      statusCode: metric.statusCode,
     });
   }
 
   private static logHighMemoryUsage(metric: PerformanceMetrics): void {
-    console.warn('🧠 High memory usage detected:', {
+    logger.warn('performance', 'High memory usage detected', {
       requestId: metric.requestId,
-      memoryUsage: {
-        heapUsed: Math.round(metric.memoryUsage!.heapUsed / 1024 / 1024), // MB
-        heapTotal: Math.round(metric.memoryUsage!.heapTotal / 1024 / 1024), // MB
-        external: Math.round(metric.memoryUsage!.external / 1024 / 1024) // MB
-      }
+      heapUsedMB: Math.round(metric.memoryUsage!.heapUsed / 1024 / 1024),
+      heapTotalMB: Math.round(metric.memoryUsage!.heapTotal / 1024 / 1024),
+      externalMB: Math.round(metric.memoryUsage!.external / 1024 / 1024),
     });
   }
 
@@ -185,7 +204,12 @@ export function withPerformanceMonitoring<T extends any[]>(
         JSON.stringify({ error: 'Internal server error' }),
         { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
-      PerformanceMonitor.endRequest(requestId, request, errorResponse, startTime);
+      PerformanceMonitor.endRequest(
+        requestId,
+        request,
+        errorResponse,
+        startTime
+      );
       throw error;
     }
   };

@@ -14,17 +14,14 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { auth } from '@clerk/nextjs/server';
 import { z } from 'zod';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 const paramsSchema = z.object({
   fileId: z.string().min(1).max(64),
 });
 
 export type DownloadFailureReason =
-  | 'invalid'
-  | 'unauthenticated'
-  | 'not_found'
-  | 'subscription'
-  | 'error';
+  'invalid' | 'unauthenticated' | 'not_found' | 'subscription' | 'error';
 
 export type DownloadResult =
   | {
@@ -128,7 +125,10 @@ export async function resolveFileDownload(input: {
 
     const bucketName = process.env.AWS_S3_BUCKET_NAME;
     if (!bucketName) {
-      console.error('AWS_S3_BUCKET_NAME environment variable is not set');
+      logger.error(
+        'download',
+        'AWS_S3_BUCKET_NAME environment variable is not set'
+      );
       return {
         success: false,
         error: 'Erro de configuração do servidor.',
@@ -182,7 +182,7 @@ export async function resolveFileDownload(input: {
       fileSizeInBytes: file.sizeInBytes,
     };
   } catch (error) {
-    console.error('Error generating presigned URL:', error);
+    logger.error('download', 'Error generating presigned URL', error);
     return {
       success: false,
       error: 'Não foi possível gerar o download.',

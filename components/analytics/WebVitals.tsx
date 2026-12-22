@@ -3,6 +3,7 @@
 import { formatMetricValue, getMetricRating } from '@/lib/web-vitals-utils';
 import { useEffect } from 'react';
 import { Metric, onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
+import { logger } from '@/lib/logger';
 
 interface WebVitalsProps {
   analyticsId?: string;
@@ -52,8 +53,9 @@ export default function WebVitals({
         });
       } catch (error) {
         if (debug) {
-          console.error(
-            'Failed to send Web Vitals to custom analytics:',
+          logger.error(
+            'webvitals',
+            'Failed to send Web Vitals to custom analytics',
             error
           );
         }
@@ -63,7 +65,7 @@ export default function WebVitals({
     // Function to log metrics for debugging
     const logMetric = (metric: Metric) => {
       if (debug) {
-        console.log(`[Web Vitals] ${metric.name}:`, {
+        logger.info('web-vitals', metric.name, {
           value: metric.value,
           rating: metric.rating,
           delta: metric.delta,
@@ -103,7 +105,7 @@ export default function WebVitals({
 
     // Additional metrics for comprehensive monitoring
     if (debug) {
-      console.log('[Web Vitals] Monitoring initialized');
+      logger.info('webvitals', '[Web Vitals] Monitoring initialized');
     }
   }, [analyticsId, debug]);
 

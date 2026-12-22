@@ -29,3 +29,18 @@ accepted with the provider (check each).
   provider that receives personal data. Compare it with this table whenever
   either changes.
 - OpenAI and Google tools must never be fed account data or anything about a patient or child.
+
+## Visitor IP pseudonymization
+
+- Anonymous analytics rows (`blog_likes`, `blog_views`, `resource_downloads`,
+  `resource_views`) store `h1:` + 32 hex chars: HMAC-SHA256 of the IP with
+  `IP_HASH_SECRET` (`lib/security/hashIp.ts`). Never the raw IP.
+- Kept raw on purpose: `consent_records` / `consent_audit_logs` (proof of
+  consent) and `audit_events` (security investigations), and `download_history`
+  (linked to a user, erased with the account).
+- `IP_HASH_SECRET` is set in Vercel (Preview and Production, different values).
+  Missing in production: rows are stored without an IP (blog likes answer 503).
+  Rotating it makes old values unmatchable: a visitor could like a post twice.
+- Backfill for rows stored before this change: `scripts/hash-stored-ips.ts`
+  (dry run by default, `--apply` to write). Run it with the secret of the
+  environment whose database you target.

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 export interface Resource {
   id: string;
   title: string;
@@ -103,7 +104,7 @@ export class ResourcesService {
     try {
       return await this.makeRequest<Resource>(`/${id}`);
     } catch (error) {
-      console.error('Error fetching resource:', error);
+      logger.error('resourcesservice', 'Error fetching resource', error);
       return null;
     }
   }
@@ -143,7 +144,7 @@ export class ResourcesService {
       });
       return true;
     } catch (error) {
-      console.error('Error recording view:', error);
+      logger.error('resourcesservice', 'Error recording view', error);
       return false;
     }
   }
@@ -181,7 +182,7 @@ export class ResourcesService {
 
       return true;
     } catch (error) {
-      console.error('Error downloading resource:', error);
+      logger.error('resourcesservice', 'Error downloading resource', error);
       return false;
     }
   }
@@ -241,7 +242,7 @@ export class ResourcesService {
       });
       return true;
     } catch (error) {
-      console.error('Error rating resource:', error);
+      logger.error('resourcesservice', 'Error rating resource', error);
       return false;
     }
   }
@@ -250,7 +251,7 @@ export class ResourcesService {
     try {
       return await this.makeRequest(`/${id}/rate`);
     } catch (error) {
-      console.error('Error fetching ratings:', error);
+      logger.error('resourcesservice', 'Error fetching ratings', error);
       return null;
     }
   }

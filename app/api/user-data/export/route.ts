@@ -6,6 +6,7 @@ import {
 } from '@/lib/privacy/dataExportRequests';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 /**
  * LGPD data portability: everything we store about the signed-in user, as a
@@ -104,7 +105,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error exporting user data:', error);
+    logger.error('export', 'Error exporting user data', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

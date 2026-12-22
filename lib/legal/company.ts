@@ -28,7 +28,7 @@ export const COMPANY = {
 } as const;
 
 /** Date of the current version of the legal pages. Update on every change. */
-export const LEGAL_LAST_UPDATED = '3 de dezembro de 2026';
+export const LEGAL_LAST_UPDATED = '8 de dezembro de 2026';
 
 /** True when all identification fields are filled in. */
 export function isCompanyInfoComplete(): boolean {

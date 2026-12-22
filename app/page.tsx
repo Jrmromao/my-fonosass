@@ -10,6 +10,7 @@ import { TYPE_LABELS, label, phonemeLabel } from '@/lib/activityLabels';
 import { LANGUAGE_TOPIC, OTHER_TOPICS, PHONEMES } from '@/lib/phonemes';
 import { ActivityStatus } from '@prisma/client';
 import type { Metadata } from 'next';
+import { logger } from '@/lib/logger';
 
 // Title and description come from the root layout.
 export const metadata: Metadata = {
@@ -144,7 +145,7 @@ async function getCatalog(): Promise<{
     };
   } catch (error) {
     // Landing must render even if the DB is unreachable (e.g. during build).
-    console.error('[home] failed to load catalog', error);
+    logger.error('app', '[home] failed to load catalog', error);
     const empty = new Map<string, number>();
     return {
       phonemes: PHONEMES.map((phoneme) => ({ phoneme, count: 0 })),

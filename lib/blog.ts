@@ -2,6 +2,9 @@ import fs from 'fs';
 import matter from 'gray-matter';
 import path from 'path';
 import { z } from 'zod';
+import { latestPostModified, postLastModified } from './blog/dates';
+
+export { latestPostModified, postLastModified };
 
 const postsDirectory = path.join(process.cwd(), 'app/blog/posts');
 
@@ -24,16 +27,25 @@ const dateSchema = z.preprocess(
     .refine(isRealDate, 'a data não existe no calendário')
 );
 
+const faqItemSchema = z.object({
+  question: z.string().trim().min(1),
+  answer: z.string().trim().min(1),
+});
+
 export const blogFrontMatterSchema = z.object({
   title: z.string().trim().min(1),
   excerpt: z.string().trim().min(1),
   date: dateSchema,
+  /** Last substantive edit (YYYY-MM-DD). Drives dateModified and sitemap lastmod. */
+  updated: dateSchema.optional(),
   author: z.string().trim().min(1),
   authorRole: z.string().trim().min(1).optional(),
   authorInstagram: z.url().optional(),
   category: z.string().trim().min(1).optional(),
   tags: z.array(z.string().trim().min(1)).default([]),
   featured: z.boolean().default(false),
+  /** Rendered as a visible FAQ section plus FAQPage JSON-LD. */
+  faq: z.array(faqItemSchema).default([]),
   seo: z
     .object({
       title: z.string().trim().min(1),

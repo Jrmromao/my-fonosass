@@ -7,6 +7,7 @@ import { getClientIp } from '@/lib/security/clientIp';
 import { rateLimiters } from '@/lib/security/rateLimiter';
 import { createHash } from 'crypto';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
           const fileContent = fs.readFileSync(jsonPath, 'utf8');
           existingData = JSON.parse(fileContent);
         } catch (err) {
-          console.error('Error reading JSON file:', err);
+          logger.error('waiting-list', 'Error reading JSON file', err);
         }
       }
 
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest) {
         await s3Service.uploadFile(jsonKey, jsonContent, 'application/json');
       }
     } catch (s3Error) {
-      console.error('Error uploading to S3:', s3Error);
+      logger.error('waiting-list', 'Error uploading to S3', s3Error);
       // Don't fail the request if S3 upload fails, just log the error
     }
 
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error adding email to waiting list:', error);
+    logger.error('waiting-list', 'Error adding email to waiting list', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }

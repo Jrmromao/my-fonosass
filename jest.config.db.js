@@ -15,6 +15,8 @@ const customJestConfig = {
   verbose: true,
   roots: ['<rootDir>/__tests__/integration'],
   automock: false,
+  // Same alias as tsconfig / jest.config.js, so tests can import route handlers.
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/$1' },
   modulePathIgnorePatterns: ['<rootDir>/__mocks__'],
 };
 

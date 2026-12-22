@@ -3,6 +3,7 @@ import { prisma } from '@/app/db';
 import { auth } from '@clerk/nextjs/server';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 /**
  * Shared authorization + state-machine rules for the activity approval
@@ -12,11 +13,7 @@ import { NextResponse } from 'next/server';
  */
 
 export type ActivityStatus =
-  | 'DRAFT'
-  | 'PENDING_REVIEW'
-  | 'PUBLISHED'
-  | 'REJECTED'
-  | 'ARCHIVED';
+  'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'ARCHIVED';
 
 export class AuthzError extends Error {
   constructor(
@@ -97,7 +94,7 @@ export function errorResponse(error: unknown): {
   if (error instanceof AuthzError) {
     return { body: { error: error.message }, status: error.status };
   }
-  console.error('[approval] unexpected error:', error);
+  logger.error('approval', '[approval] unexpected error', error);
   return { body: { error: 'Erro interno' }, status: 500 };
 }
 

@@ -7,6 +7,7 @@ import { stripe } from '@/lib/stripe';
 import { clerkClient } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type { Stripe } from 'stripe';
+import { logger } from '@/lib/logger';
 
 // Helper function to update Clerk user metadata with subscription details
 async function updateClerkUserMetadata(
@@ -34,10 +35,9 @@ async function updateClerkUserMetadata(
 
     await clerk.users.updateUser(clerkUserId, { privateMetadata: metadata });
   } catch (error) {
-    console.error(
-      `Failed to update Clerk metadata for user ${clerkUserId}:`,
-      error
-    );
+    logger.error('stripe-webhook', 'Failed to update Clerk metadata', error, {
+      clerkUserId,
+    });
   }
 }
 
@@ -84,7 +84,7 @@ async function sendSubscriptionEmail(label: string, send: () => Promise<void>) {
   try {
     await send();
   } catch (error) {
-    console.error(`${label} email failed:`, error);
+    logger.error('stripe-webhook', 'Email failed', error, { label });
   }
 }
 
@@ -98,7 +98,10 @@ export async function POST(req: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    console.error('Missing STRIPE_WEBHOOK_SECRET environment variable');
+    logger.error(
+      'stripe',
+      'Missing STRIPE_WEBHOOK_SECRET environment variable'
+    );
     return NextResponse.json(
       { error: 'Server configuration error' },
       { status: 500 }
@@ -109,7 +112,7 @@ export async function POST(req: Request) {
   try {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (error) {
-    console.error('Webhook signature verification failed:', error);
+    logger.error('stripe', 'Webhook signature verification failed', error);
     return NextResponse.json(
       { error: 'Invalid webhook signature' },
       { status: 401 }
@@ -138,7 +141,9 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
       // arrives when the money lands. Card payments are paid at `completed`.
       case 'checkout.session.async_payment_failed': {
         const session = event.data.object as Stripe.Checkout.Session;
-        console.warn('Async checkout payment failed', session.id);
+        logger.warn('stripe-webhook', 'Async checkout payment failed', {
+          sessionId: session.id,
+        });
         // Nothing to undo: access is only granted once the session is paid.
         break;
       }
@@ -159,7 +164,8 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
         const userId = session.metadata?.userId;
 
         if (!clerkUserId || !userId) {
-          console.error(
+          logger.error(
+            'stripe',
             'Missing user IDs in checkout session metadata',
             session.id
           );
@@ -462,7 +468,7 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error processing webhook:', error);
+    logger.error('stripe', 'Error processing webhook', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

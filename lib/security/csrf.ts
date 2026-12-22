@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 import { NextRequest } from 'next/server';
 import { safeEqual } from './safeCompare';
+import { logger } from '@/lib/logger';
 
 const DEV_FALLBACK_SECRET = 'dev-only-csrf-secret-not-for-deployments';
 const TOKEN_MAX_AGE_MS = 60 * 60 * 1000;
@@ -74,7 +75,7 @@ export class CSRFProtection {
       return safeEqual(signature, sign(`${randomValue}:${timestamp}`));
     } catch (error) {
       // Fail closed (also when the secret is missing in a deployment).
-      console.error('CSRF token validation error:', error);
+      logger.error('csrf', 'CSRF token validation error', error);
       return false;
     }
   }

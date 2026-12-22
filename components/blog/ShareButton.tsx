@@ -9,6 +9,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type SVGProps } from 'react';
+import { logger } from '@/lib/logger';
 
 // Brand icons were removed from lucide-react 1.x, so keep the same stroke
 // paths locally for the share menu.
@@ -59,6 +60,7 @@ function LinkedinIcon(props: SVGProps<SVGSVGElement>) {
     </BrandIcon>
   );
 }
+
 
 interface ShareButtonProps {
   url: string;
@@ -123,7 +125,7 @@ export default function ShareButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      logger.error('sharebutton', 'Failed to copy', err);
     }
   };
 
@@ -132,7 +134,7 @@ export default function ShareButton({
       await navigator.share({ title, text: description, url: fullUrl });
       setIsOpen(false);
     } catch (err) {
-      console.error('Error sharing: ', err);
+      logger.error('sharebutton', 'Error sharing', err);
     }
   };
 

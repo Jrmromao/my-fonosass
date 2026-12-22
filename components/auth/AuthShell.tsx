@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { logger } from '@/lib/logger';
 
 interface AuthShellProps {
   title: string;
@@ -102,7 +103,7 @@ async function showcaseSample(): Promise<FreeSample | null> {
   try {
     return (await getFreeSamples())[0] ?? null;
   } catch (error) {
-    console.error('AuthShell: free samples unavailable', error);
+    logger.error('authshell', 'AuthShell: free samples unavailable', error);
     return null;
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export interface ErrorContext {
   userId?: string;
@@ -8,7 +9,8 @@ export interface ErrorContext {
   method?: string;
   timestamp: Date;
   severity: 'low' | 'medium' | 'high' | 'critical';
-  category: 'auth' | 'api' | 'database' | 'file' | 'payment' | 'system' | 'security';
+  category:
+    'auth' | 'api' | 'database' | 'file' | 'payment' | 'system' | 'security';
   stack?: string;
   metadata?: Record<string, any>;
 }
@@ -52,37 +54,41 @@ export class ErrorTracker {
 
     // Check for critical error threshold
     const recentCriticalErrors = this.errors.filter(
-      e => e.severity === 'critical' && 
-      e.timestamp > new Date(Date.now() - 5 * 60 * 1000) // Last 5 minutes
+      (e) =>
+        e.severity === 'critical' &&
+        e.timestamp > new Date(Date.now() - 5 * 60 * 1000) // Last 5 minutes
     );
 
     if (recentCriticalErrors.length >= this.CRITICAL_THRESHOLD) {
       this.sendAlert('Critical error threshold exceeded', {
         count: recentCriticalErrors.length,
-        errors: recentCriticalErrors
+        errors: recentCriticalErrors,
       });
     }
 
     // Log to console in development
     if (process.env.NODE_ENV === 'development') {
-      console.error('Error logged:', {
+      logger.error('errortracker', 'Error logged', {
         message: error.message,
-        context: errorContext
+        context: errorContext,
       });
     }
   }
 
   static logAPIError(
-    error: Error, 
-    request: NextRequest, 
+    error: Error,
+    request: NextRequest,
     additionalContext: Partial<ErrorContext> = {}
   ): void {
     this.logError(error, {
       url: request.url,
       method: request.method,
       userAgent: request.headers.get('user-agent') || undefined,
-      ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
-      ...additionalContext
+      ip:
+        request.headers.get('x-forwarded-for') ||
+        request.headers.get('x-real-ip') ||
+        undefined,
+      ...additionalContext,
     });
   }
 
@@ -95,30 +101,38 @@ export class ErrorTracker {
     const now = new Date();
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
-    const recentErrors = this.errors.filter(e => e.timestamp > oneHourAgo);
+    const recentErrors = this.errors.filter((e) => e.timestamp > oneHourAgo);
 
-    const bySeverity = this.errors.reduce((acc, error) => {
-      acc[error.severity] = (acc[error.severity] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const bySeverity = this.errors.reduce(
+      (acc, error) => {
+        acc[error.severity] = (acc[error.severity] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
 
-    const byCategory = this.errors.reduce((acc, error) => {
-      acc[error.category] = (acc[error.category] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const byCategory = this.errors.reduce(
+      (acc, error) => {
+        acc[error.category] = (acc[error.category] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
 
     return {
       total: this.errors.length,
       bySeverity,
       byCategory,
-      recentErrors
+      recentErrors,
     };
   }
 
   private static sendAlert(message: string, data: any): void {
     // In production, this would send to monitoring service (Sentry, DataDog, etc.)
-    console.error('🚨 ALERT:', message, data);
-    
+    logger.error('error-tracker', 'Alert', undefined, {
+      alertMessage: message,
+    });
+
     // TODO: Implement actual alerting
     // - Send to Slack/Discord
     // - Send email to admin

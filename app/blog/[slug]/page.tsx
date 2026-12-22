@@ -1,8 +1,10 @@
 import BlogPostClient from '@/components/blog/BlogPostClient';
-import { SHARE_IMAGES } from '@/lib/shareImage';
-import { getAllPosts, getPostBySlug } from '@/lib/blog';
+import { getAllPosts, getPostBySlug, postLastModified } from '@/lib/blog';
+import { blogAuthorPath, getBlogAuthorByName } from '@/lib/blog/authors';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+
+const SITE = 'https://www.almanaquedafala.com.br';
 
 interface BlogPostPageProps {
   params: Promise<{
@@ -42,22 +44,47 @@ export async function generateMetadata({
     ''
   );
 
+  const canonical = `${SITE}/blog/${post.slug}`;
+  const author = getBlogAuthorByName(post.author);
+  // Every post has a generated 1200x630 card at /blog/<slug>/og.
+  const ogImage = {
+    url: `${SITE}/blog/${post.slug}/og`,
+    width: 1200,
+    height: 630,
+    alt: post.title,
+  };
+
   return {
     title: seoTitle,
     description: post.seo?.description || post.excerpt,
     keywords: post.seo?.keywords || post.tags,
+    authors: [
+      {
+        name: post.author,
+        ...(author ? { url: `${SITE}${blogAuthorPath(author.slug)}` } : {}),
+      },
+    ],
     alternates: {
-      canonical: `https://www.almanaquedafala.com.br/blog/${post.slug}`,
+      canonical,
     },
     openGraph: {
       title: post.title,
       description: post.excerpt,
       type: 'article',
+      url: canonical,
+      siteName: 'Almanaque da Fala',
+      locale: 'pt_BR',
       publishedTime: post.date,
-      authors: [post.author],
+      modifiedTime: postLastModified(post),
+      authors: [author ? `${SITE}${blogAuthorPath(author.slug)}` : post.author],
       tags: post.tags,
-      url: `https://www.almanaquedafala.com.br/blog/${post.slug}`,
-      images: SHARE_IMAGES,
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: post.title,
+      description: post.excerpt,
+      images: [ogImage.url],
     },
   };
 }

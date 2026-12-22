@@ -14,6 +14,16 @@ jest.mock('resend', () => {
   };
 });
 
+const mockLogError = jest.fn();
+jest.mock('@/lib/logger', () => ({
+  logger: {
+    error: (...args: unknown[]) => mockLogError(...args),
+    warn: jest.fn(),
+    info: jest.fn(),
+    debug: jest.fn(),
+  },
+}));
+
 import { EmailService } from '../emailService';
 
 // Get the mockSend function from the mocked module
@@ -102,15 +112,19 @@ describe('EmailService', () => {
 
     it('should handle email sending errors gracefully', async () => {
       mockSend.mockRejectedValue(new Error('Email service error'));
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
 
       await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
 
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Welcome email failed:',
-        expect.any(Error)
+      expect(mockLogError).toHaveBeenCalledWith(
+        'email',
+        'Email failed',
+        expect.any(Error),
+        { label: 'Welcome' }
       );
-      consoleSpy.mockRestore();
+      // No recipient address in the log context (LGPD).
+      expect(JSON.stringify(mockLogError.mock.calls)).not.toContain(
+        'newuser@test.com'
+      );
     });
   });
 });

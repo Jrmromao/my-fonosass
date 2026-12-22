@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/app/db';
 import { Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 /** Keep claims long enough to cover Stripe's retry window (3 days). */
 const KEEP_DAYS = 30;
@@ -25,8 +26,9 @@ export async function claimWebhookEvent(
     ) {
       return false;
     }
-    console.error(
-      '[webhooks] could not claim event, processing anyway:',
+    logger.error(
+      'idempotency',
+      '[webhooks] could not claim event, processing anyway',
       error
     );
     return true;
@@ -37,7 +39,11 @@ export async function releaseWebhookEvent(id: string): Promise<void> {
   try {
     await prisma.processedWebhookEvent.deleteMany({ where: { id } });
   } catch (error) {
-    console.error('[webhooks] could not release event claim:', error);
+    logger.error(
+      'idempotency',
+      '[webhooks] could not release event claim',
+      error
+    );
   }
 }
 

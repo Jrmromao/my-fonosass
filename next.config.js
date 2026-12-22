@@ -19,6 +19,8 @@ const nextConfig = {
     '/api/activities/*/preview': [
       './node_modules/pdfjs-dist/standard_fonts/**',
     ],
+    // Per-post social cards generated with next/og (Satori).
+    '/blog/*/og': ['./assets/fonts/Inter-Medium.ttf'],
   },
 
   // Native / large server-only packages used by the library previews

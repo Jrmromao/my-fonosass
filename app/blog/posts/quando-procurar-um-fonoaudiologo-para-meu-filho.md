@@ -61,7 +61,7 @@ Identificar os sinais de alerta precocemente é o primeiro passo para garantir o
 
 **Crianças em Idade Escolar (a partir dos 6 anos):**
 
-*   **Dificuldades persistentes na fala:** Trocas de sons, distorções que afetam a inteligibilidade.
+*   **Dificuldades persistentes na fala:** Trocas de sons, distorções que afetam a inteligibilidade. Trocas envolvendo o /s/ são tema deste guia sobre [exercícios para o fonema /s/](/blog/fonema-s-exercicios-terapia-fala).
 *   **Dificuldades na leitura e escrita:** Dislexia, disgrafia, ou outras dificuldades de aprendizagem relacionadas à linguagem.
 *   **Problemas de fluência:** Gagueira ou outras alterações na fluência da fala.
 *   **Dificuldades na compreensão de textos:** Compreensão de leitura abaixo do esperado para a idade.

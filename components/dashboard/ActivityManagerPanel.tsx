@@ -48,6 +48,7 @@ import { phonemeLabel, subjectLabel } from '@/lib/activityLabels';
 import { PHONEMES } from '@/lib/phonemes';
 import { cn } from '@/lib/utils';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 const STATUS: Record<string, { label: string; className: string }> = {
   PUBLISHED: {
@@ -136,7 +137,7 @@ export function ActivityManagerPanel() {
         setPagination(data.pagination || { total: 0, totalPages: 1 });
       }
     } catch (err) {
-      console.error(err);
+      logger.error('activity-manager', 'Failed to load activities', err);
     } finally {
       setLoading(false);
       loadedOnce.current = true;

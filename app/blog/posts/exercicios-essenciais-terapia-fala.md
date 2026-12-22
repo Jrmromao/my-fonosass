@@ -45,4 +45,4 @@ Estes exercícios, quando aplicados corretamente e de forma consistente, podem t
 
 ---
 
-*Este artigo foi escrito por Dra. Ana Silva, fonoaudióloga especialista em terapia da fala com mais de 15 anos de experiência.*
+*Artigo escrito por [Eliane Mota](/blog/autora/eliane-mota), fonoaudióloga (CRFa 3-10032), criadora do Almanaque da Fala.*

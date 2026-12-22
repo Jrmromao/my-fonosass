@@ -9,6 +9,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 const s3 = createS3Client();
 
@@ -155,7 +156,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Activities search error:', error);
+    logger.error('search', 'Activities search error', error);
     return NextResponse.json(
       { error: 'Failed to fetch activities' },
       { status: 500 }

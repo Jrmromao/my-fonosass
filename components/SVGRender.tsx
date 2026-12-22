@@ -38,6 +38,7 @@ import { Activity, ActivityType } from '@prisma/client';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { logger } from '@/lib/logger';
 
 // Activity file type
 interface ActivityFile {
@@ -147,7 +148,7 @@ const SVGRender = () => {
           }
         }, 3000);
       } catch (error) {
-        console.error('Download failed:', error);
+        logger.error('svgrender', 'Download failed', error);
         setDownloadError(fileId);
         setTimeout(() => {
           if (isMounted) {
@@ -178,7 +179,7 @@ const SVGRender = () => {
             setActivities([]);
           }
         } catch (error) {
-          console.error('Error fetching activities:', error);
+          logger.error('svgrender', 'Error fetching activities', error);
         } finally {
           if (isMounted) {
             setIsLoading(false);
