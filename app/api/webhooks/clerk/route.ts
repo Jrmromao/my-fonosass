@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
-import { Webhook } from 'svix';
 import { WebhookEvent, clerkClient } from '@clerk/nextjs/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/db';
 import { logger } from '@/lib/logger';
+import {
+  parseClerkWebhookEvent,
+  verifyClerkWebhookSignature,
+} from '@/lib/security/clerkWebhook';
 import S3Service from '@/services/S3Service';
 
 // Constants for security configurations
@@ -152,9 +155,8 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
     }
 
-    // Get the body
-    const payload = await req.json();
-    const body = JSON.stringify(payload);
+    // Raw body: Svix signs the exact bytes sent, so verify before parsing.
+    const body = await req.text();
 
     // Create a new Svix instance with your webhook secret
     const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
@@ -167,22 +169,33 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       );
     }
 
-    const wh = new Webhook(webhookSecret);
-
-    let evt: WebhookEvent;
-
-    // Verify the webhook
+    // Verify the webhook signature (svix 2 verify() throws on failure).
     try {
-      evt = wh.verify(body, {
-        'svix-id': svix_id,
-        'svix-timestamp': svix_timestamp,
-        'svix-signature': svix_signature,
-      }) as WebhookEvent;
+      verifyClerkWebhookSignature(
+        body,
+        {
+          'svix-id': svix_id,
+          'svix-timestamp': svix_timestamp,
+          'svix-signature': svix_signature,
+        },
+        webhookSecret
+      );
     } catch (err) {
       logger.warn('clerk-webhook', 'Webhook verification failed');
       return NextResponse.json(
         { error: 'Invalid webhook signature' },
         { status: 401 }
+      );
+    }
+
+    let evt: WebhookEvent;
+    try {
+      evt = parseClerkWebhookEvent(body);
+    } catch (err) {
+      logger.warn('clerk-webhook', 'Invalid webhook payload');
+      return NextResponse.json(
+        { error: 'Invalid request data' },
+        { status: 400 }
       );
     }
 
