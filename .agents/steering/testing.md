@@ -26,6 +26,9 @@ extra.
   (`yarn test:db`).
 - **Check a new test can fail.** Before relying on it, break the behaviour
   it guards (e.g. change a limit) and confirm it goes red, then restore.
+- **Specs map requirements to tests.** Every `R<n>` in
+  `docs/specs/<slug>/requirements.md` has an evidence row; update
+  `docs/specs/<slug>/tasks.md` with the test file/name as each task closes.
 - **Before saying work is done:** run the related tests and report the
   counts; `yarn test` and `yarn build` per `.kiro/rules.md`.
 

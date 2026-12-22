@@ -1,6 +1,6 @@
 # Games: plan
 
-Last updated: 2026-12-01. Status: **planning**, nothing built yet.
+Last updated: 2026-12-22. Status: **planning**, nothing built yet.
 
 Status: `[ ]` open, `[~]` in progress, `[x]` done.
 Owner: **Dev** = code change, **Eliane** = content or clinical decision, **João** = business or account decision.
@@ -34,21 +34,23 @@ Interactive games the fonoaudiólogo uses **during a session** with the child. T
 - [ ] **João:** access. Proposal: 1 game free (signed in), all games in Pro.
 - [ ] **Dev:** rebuild the balloon game on the word bank, or keep it only as visual reference? Recommendation: rebuild.
 
-## Word bank (data model draft)
+## Word bank
 
-New tables, added through a Prisma migration (never `db push`):
+The canonical requirements and data model live in
+[`docs/specs/word-bank-curation/`](./specs/word-bank-curation/requirements.md).
+This plan does not redefine them.
 
-| Field | Notes |
-|---|---|
-| `Word.text` | e.g. "rato" |
-| `Word.phoneme` | code from `lib/phonemes.ts` (e.g. `R`) |
-| `Word.position` | `INITIAL` / `MEDIAL` / `FINAL` (enum) |
-| `Word.syllables` | e.g. "ra-to", for syllable games |
-| `Word.imageKey`, `Word.audioKey` | S3 keys (same bucket rules and signed URLs as activity pages) |
-| `Word.status` | `DRAFT` / `PUBLISHED`, admin review like activities |
-| `MinimalPair` | two `Word` ids (e.g. faca / vaca), for the pares surdo/sonoro games |
+- **v1 (curation):** `BankWord` with word, phoneme, position, syllables,
+  themes, vetted, author/reviewer and timestamps; `BankPhoneme` for the
+  phoneme list. The activity generator keeps reading
+  `lib/activities/wordBank.ts` until the curation UI is stable.
+- **v2 (games):** after v1 is shipped, extend with image/audio keys and
+  `MinimalPair` referencing `BankWord`. Only then switch
+  `getBankWords`/`getDistractors` to the database.
 
-Admin: a "Palavras" tab in Administração to add and review words: image, audio and phoneme. It reuses the upload and review patterns of activities.
+Admin: the "Palavras" tab in Administração follows
+`docs/specs/word-bank-curation/tasks.md` and reuses the upload/review patterns
+of activities.
 
 ## Game templates (candidates)
 
@@ -73,10 +75,13 @@ Common shell for all games:
 - [ ] Choose the first phonemes and about 20 words for each (**Eliane**)
 
 ### Phase 1: word bank
-- [ ] Migration: `Word`, `MinimalPair`, enums (**Dev**)
-- [ ] Admin "Palavras" tab: create, upload image and audio, review, publish (**Dev**)
-- [ ] API: published words by phoneme and position (signed URLs, session required) (**Dev**)
-- [ ] Load the first words, images and audio (**Eliane**)
+- [ ] Execute T0–T17 from
+  [`docs/specs/word-bank-curation/tasks.md`](./specs/word-bank-curation/tasks.md)
+  (**Dev**)
+- [ ] Validate the curated bank with Eliane before switching the generator
+  (**Eliane**)
+- [ ] Add image/audio keys and `MinimalPair` only after v1 is shipped
+  (**Dev**, v2)
 
 ### Phase 2: game shell and first 2 games
 - [ ] Route `/painel/jogos` and a game picker (**Dev**)

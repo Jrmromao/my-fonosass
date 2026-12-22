@@ -154,6 +154,31 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - ALWAYS use yarn (never npm)
 - Commands: `yarn install`, `yarn test`, `yarn dev`, `yarn build`
 
+## Specs (spec-driven)
+
+- Canonical location: `docs/specs/<slug>/requirements.md`, `design.md` and
+  `tasks.md`. Kiro reads the same files through the `.kiro/specs` symlink;
+  OpenCode uses the global `spec-driven` skill. Read
+  `docs/specs/README.md` before planning.
+- Write a spec when the change touches the schema, permissions, a new public
+  surface or more than one layer. Skip it for dependency bumps, copy fixes,
+  typos and one-file bug fixes; a small PR with a regression test is enough.
+- Requirements use EARS (`QUANDO ... o sistema DEVE ...`) and have one
+  verification row per requirement. The design records decisions,
+  alternatives and consequences. Tasks reference requirement ids (`R1`) and
+  the test/command that proves them.
+- Lifecycle: `draft` -> `review` -> `approved` -> `in progress` -> `shipped`.
+  Do not start implementation before requirements and design are approved by
+  the owner; clinical rules also need Eliane's review. The agent never marks
+  a spec `approved` on its own.
+- Never put personal data, e-mails, tokens or production ids in a spec. Use
+  roles (`role = ADMIN`) and link issues/PRs instead.
+- One source of truth: if a plan in `docs/` disagrees with a spec, the spec
+  wins and the plan must link to it instead of repeating the data model.
+- Definition of done: tasks checked, `yarn test` and `yarn build` pass,
+  `yarn test:db` passes when the change touches migrations/constraints, status
+  updated and PR linked.
+
 ## Testing Standards (MANDATORY)
 
 ### Every new API route MUST have:

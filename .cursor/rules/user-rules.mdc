@@ -3,6 +3,9 @@ description:
 globs: 
 alwaysApply: true
 ---
+
+> **Substituído:** use `.agents/rules.md` e `.agents/steering/*`. Este arquivo é legado e pode estar desatualizado.
+
 ### FonoSaaS User Rules (With Clean Code & Testable Code Principles)
 
 #### 1. Responsible AI & Code Usage  

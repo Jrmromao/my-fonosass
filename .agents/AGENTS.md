@@ -20,9 +20,17 @@ files under `.agents/` (or `DESIGN_SYSTEM.md`), never the symlinks.
 | `opencode.jsonc` | `opencode.jsonc` | OpenCode project config |
 | `AGENTS.md` | `AGENTS.md` | This entry point |
 
+## Specs (spec-driven)
+
+Specs are canonical in `docs/specs/<slug>/` (`requirements.md`, `design.md`,
+`tasks.md`). Kiro reaches the same files through the `.kiro/specs` symlink;
+OpenCode uses the global `spec-driven` skill. Read `docs/specs/README.md`
+before planning a feature. Small changes (dependency bump, typo, one-file fix)
+do not need a spec.
+
 Also canonical: `DESIGN_SYSTEM.md` (single source of truth for UI — colors, typography,
-buttons, layout, components) and `docs/knowledge-base/` (full knowledge base, read before
-changes when relevant).
+buttons, layout, components), `docs/specs/` (feature specs and workflow) and
+`docs/knowledge-base/` (full knowledge base, read before changes when relevant).
 
 Legacy `.amazonq/rules/*.md` and `.cursor/rules/*.md` are **not** loaded automatically:
 they are superseded and contain stale values (e.g. old `orange-500` brand colour). Use only

@@ -1,3 +1,5 @@
+> **Substituído:** use `.agents/rules.md`. Este arquivo é legado e pode estar desatualizado.
+
 # Codebase Architecture & Patterns
 
 ## Project: Almanaque da Fala - Speech Therapy Platform
