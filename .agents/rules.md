@@ -12,6 +12,13 @@ All user-facing text MUST be written in correct Brazilian Portuguese (pt-BR):
 
 When generating or modifying Portuguese text, always verify accents and grammar before committing.
 
+## Market, Language & Compliance
+
+- **Market:** Brazil. Currency in `R$` (e.g. `R$ 299,00`), dates in `DD/MM/AAAA`, phone mask `(11) 99999-9999`.
+- **LGPD:** applies to all personal and health data. Collect the minimum, never log PII, and keep the LGPD pages (`/privacidade`, `/termos`, `/cookies`, `/lgpd`, `/dpo`).
+- **CFFa:** follow fonoaudiólogo regulations for clinical content and professional claims.
+- **Test coverage:** target >80% where the suite reports coverage; never reduce existing coverage.
+
 ## Target Audience & Positioning
 
 - Primary customer: **Fonoaudiólogos que atendem crianças** (speech therapists working with children)
@@ -211,7 +218,7 @@ it('should skip duplicate activities during sync', ...)
 ### Before declaring work done:
 1. `yarn test` — all must pass
 2. `yarn build` — must compile without errors
-3. No reduction in existing test coverage
+3. Target >80% coverage; no reduction in existing test coverage
 
 ## AI Usage (INTERNAL ONLY)
 

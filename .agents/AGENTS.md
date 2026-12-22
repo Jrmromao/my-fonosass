@@ -8,6 +8,13 @@ Clerk, Stripe, AWS S3, OpenAI, Resend. Deploy: Vercel. Package manager: **yarn o
 reach them through symlinks (`.kiro/**`, `AGENTS.md`, `opencode.jsonc`). Edit the canonical
 files under `.agents/` (or `DESIGN_SYSTEM.md`), never the symlinks.
 
+## Product
+
+- Patient management, digital records (prontuários), interactive therapy tools, appointment scheduling.
+- Billing and subscriptions (Stripe) and multi-user clinic support.
+- Market: Brazil — pt-BR, `R$`, `DD/MM/AAAA`, phones `(11) 99999-9999`; CFFa regulations apply.
+- LGPD pages: `/privacidade`, `/termos`, `/cookies`, `/lgpd`, `/dpo`.
+
 ## Canonical rules (loaded automatically)
 
 | File in `.agents/` | Symlinked at | Covers |
@@ -26,7 +33,8 @@ Specs are canonical in `docs/specs/<slug>/` (`requirements.md`, `design.md`,
 `tasks.md`). Kiro reaches the same files through the `.kiro/specs` symlink;
 OpenCode uses the global `spec-driven` skill. Read `docs/specs/README.md`
 before planning a feature. Small changes (dependency bump, typo, one-file fix)
-do not need a spec.
+do not need a spec. The global `dev-workflow` skill routes any task to the
+right procedure (`spec-driven`, `db-ops`, `dependency-triage`, `release`).
 
 Also canonical: `DESIGN_SYSTEM.md` (single source of truth for UI — colors, typography,
 buttons, layout, components), `docs/specs/` (feature specs and workflow) and
@@ -44,7 +52,7 @@ they are superseded and contain stale values (e.g. old `orange-500` brand colour
 - **Zod validation** on every server input (`.strict()`, types, lengths, enums).
 - **Never call server actions from client components** — use API routes for client data fetching.
 - **Tailwind CSS v3** — never upgrade to v4.
-- **Auth is Clerk**; never remove LGPD compliance features or auth checks.
+- **Auth is Clerk**; never remove LGPD compliance features or auth checks. Follow CFFa rules for clinical content.
 - No hardcoded passwords, emails or personal data. Never mention AI in public copy.
 - No `console.*` in app/shared code — use `logger` from `lib/logger.ts`.
 - API routes answer with `apiOk(...)` / `apiError(...)` from `lib/api/response.ts`.

@@ -39,6 +39,8 @@ extra.
 | Unit (logic, components) | `__tests__/unit/**` | `yarn test:unit` |
 | Route integration (real handler + lib, mocked boundaries) | `__tests__/integration/api/**` | `yarn test:integration` |
 | Real database | `__tests__/integration/**/*.docker.test.ts` | `yarn test:db` |
+| Security | `__tests__/security/**` | `yarn test:security` |
+| End to end | Playwright | `yarn test:e2e` |
 
 ## Real-database tests
 
@@ -47,5 +49,3 @@ extra.
 Use it when the behaviour depends on the database itself: constraints,
 cascades, transactions, concurrency, query filters. Never create schema in a
 test (no `db push`, no SQL); seed rows with the Prisma client.
-| Security | `__tests__/security/**` | `yarn test:security` |
-| End to end | Playwright | `yarn test:e2e` |
