@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
-import { getAllPosts } from '@/lib/blog';
+import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
+import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { NextResponse } from 'next/server';
@@ -73,6 +74,18 @@ async function getTopicEntries(): Promise<SitemapEntry[]> {
 
 export async function GET() {
   const posts = getAllPosts();
+  const blogLastModified = latestPostModified(posts);
+  const authorEntries: SitemapEntry[] = Object.values(BLOG_AUTHORS).map(
+    (author) => {
+      const last = latestPostModified(
+        posts.filter((post) => post.author === author.name)
+      );
+      return {
+        url: `${BASE_URL}${blogAuthorPath(author.slug)}`,
+        ...(last ? { lastModified: toDate(last) } : {}),
+      };
+    }
+  );
 
   const entries: SitemapEntry[] = [
     ...STATIC_PATHS.map((path) => ({
@@ -80,12 +93,13 @@ export async function GET() {
     })),
     {
       url: `${BASE_URL}/blog`,
-      lastModified: posts[0] ? toDate(posts[0].date) : undefined,
+      ...(blogLastModified ? { lastModified: toDate(blogLastModified) } : {}),
     },
     ...posts.map((post) => ({
       url: `${BASE_URL}/blog/${post.slug}`,
-      lastModified: toDate(post.date),
+      lastModified: toDate(postLastModified(post)),
     })),
+    ...authorEntries,
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
   ];
