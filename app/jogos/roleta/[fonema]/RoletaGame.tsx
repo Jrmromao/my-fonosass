@@ -19,6 +19,7 @@ const WHEEL_RADIUS = 196;
 const LABEL_INNER_RADIUS = 74;
 const LABEL_OUTER_RADIUS = 174;
 const LABEL_FONT_SIZE = 17;
+const TILT_DEG = 52;
 
 const SEGMENT_TONES = [
   'fill-sky-100',
@@ -127,6 +128,12 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
       </p>
 
       <div className="relative mx-auto mt-5 aspect-square w-full max-w-[340px]">
+        {/* Sombra no chão, para dar profundidade à roleta */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[6%] left-1/2 h-5 w-3/4 -translate-x-1/2 rounded-full bg-violet-950/15 blur-md"
+        />
+
         <button
           type="button"
           onClick={spin}
@@ -135,97 +142,123 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
           className="absolute inset-0 block h-full w-full cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 disabled:cursor-wait"
         >
           <span
-            className="absolute inset-0 block will-change-transform"
-            style={{
-              transform: `rotate(${rotation}deg)`,
-              transition: spinning
-                ? `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`
-                : 'none',
-            }}
+            className="absolute inset-0 block"
+            style={{ perspective: '1000px' }}
           >
-            <svg
-              viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
-              className="h-full w-full"
-              aria-hidden="true"
+            <span
+              className="absolute inset-0 block"
+              style={{
+                transformStyle: 'preserve-3d',
+                transform: `rotateX(${TILT_DEG}deg)`,
+              }}
             >
-              {words.map((word, index) => (
-                <path
-                  key={`segment-${word}`}
-                  d={segmentPath(index, words.length)}
-                  className={segmentTone(index, words.length)}
-                  stroke="#ffffff"
-                  strokeWidth={2.5}
-                />
-              ))}
-              <circle
-                cx={WHEEL_CENTER}
-                cy={WHEEL_CENTER}
-                r={WHEEL_RADIUS - 3}
-                className="fill-none stroke-coral-300"
-                strokeWidth={6}
+              {/* Espessura da roleta (bordas em camadas) */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 block rounded-full bg-coral-800"
+                style={{ transform: 'translateZ(-26px)' }}
               />
-              {words.map((word, index) => {
-                const span = 360 / words.length;
-                const angle = index * span + span / 2;
-                const isLeftSide = angle > 180 && angle < 360;
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 block rounded-full bg-coral-700"
+                style={{ transform: 'translateZ(-13px)' }}
+              />
 
-                if (isLeftSide) {
-                  return (
-                    <g
-                      key={`label-${word}`}
-                      transform={`rotate(${angle} ${WHEEL_CENTER} ${WHEEL_CENTER})`}
-                    >
-                      <text
-                        x={WHEEL_CENTER}
-                        y={WHEEL_CENTER - LABEL_OUTER_RADIUS}
-                        transform={`rotate(90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_OUTER_RADIUS})`}
-                        textAnchor="start"
-                        dominantBaseline="central"
-                        className="fill-violet-950 font-display font-bold"
-                        style={{ fontSize: LABEL_FONT_SIZE }}
+              {/* Face giratória */}
+              <span
+                className="absolute inset-0 block overflow-hidden rounded-full will-change-transform"
+                style={{
+                  transform: `rotateZ(${rotation}deg)`,
+                  transition: spinning
+                    ? `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`
+                    : 'none',
+                }}
+              >
+                <svg
+                  viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
+                  className="h-full w-full"
+                  aria-hidden="true"
+                >
+                  {words.map((word, index) => (
+                    <path
+                      key={`segment-${word}`}
+                      d={segmentPath(index, words.length)}
+                      className={`${segmentTone(index, words.length)} stroke-white`}
+                      strokeWidth={2.5}
+                    />
+                  ))}
+                  <circle
+                    cx={WHEEL_CENTER}
+                    cy={WHEEL_CENTER}
+                    r={WHEEL_RADIUS - 3}
+                    className="fill-none stroke-coral-300"
+                    strokeWidth={6}
+                  />
+                  {words.map((word, index) => {
+                    const span = 360 / words.length;
+                    const angle = index * span + span / 2;
+                    const isLeftSide = angle > 180 && angle < 360;
+
+                    if (isLeftSide) {
+                      return (
+                        <g
+                          key={`label-${word}`}
+                          transform={`rotate(${angle} ${WHEEL_CENTER} ${WHEEL_CENTER})`}
+                        >
+                          <text
+                            x={WHEEL_CENTER}
+                            y={WHEEL_CENTER - LABEL_OUTER_RADIUS}
+                            transform={`rotate(90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_OUTER_RADIUS})`}
+                            textAnchor="start"
+                            dominantBaseline="central"
+                            className="fill-violet-950 font-display font-bold"
+                            style={{ fontSize: LABEL_FONT_SIZE }}
+                          >
+                            {word}
+                          </text>
+                        </g>
+                      );
+                    }
+
+                    return (
+                      <g
+                        key={`label-${word}`}
+                        transform={`rotate(${angle} ${WHEEL_CENTER} ${WHEEL_CENTER})`}
                       >
-                        {word}
-                      </text>
-                    </g>
-                  );
-                }
-
-                return (
-                  <g
-                    key={`label-${word}`}
-                    transform={`rotate(${angle} ${WHEEL_CENTER} ${WHEEL_CENTER})`}
-                  >
-                    <text
-                      x={WHEEL_CENTER}
-                      y={WHEEL_CENTER - LABEL_INNER_RADIUS}
-                      transform={`rotate(-90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_INNER_RADIUS})`}
-                      textAnchor="start"
-                      dominantBaseline="central"
-                      className="fill-violet-950 font-display font-bold"
-                      style={{ fontSize: LABEL_FONT_SIZE }}
-                    >
-                      {word}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+                        <text
+                          x={WHEEL_CENTER}
+                          y={WHEEL_CENTER - LABEL_INNER_RADIUS}
+                          transform={`rotate(-90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_INNER_RADIUS})`}
+                          textAnchor="start"
+                          dominantBaseline="central"
+                          className="fill-violet-950 font-display font-bold"
+                          style={{ fontSize: LABEL_FONT_SIZE }}
+                        >
+                          {word}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </span>
+            </span>
           </span>
         </button>
 
-        {/* Ponteiro fixo no topo */}
-        <div className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2">
-          <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true">
+        {/* Ponteiro fixo sobre a borda superior */}
+        <div className="pointer-events-none absolute left-1/2 top-[22.5%] z-20 -translate-x-1/2 -translate-y-[72%] drop-shadow-md">
+          <svg width="46" height="54" viewBox="0 0 40 48" aria-hidden="true">
             <path
-              d="M17 38 L3 9 Q1 3 7 3 H27 Q33 3 31 9 Z"
+              d="M20 44 L5 12 Q2 5 9 5 H31 Q38 5 35 12 Z"
               className="fill-coral-700 stroke-white"
-              strokeWidth="3"
+              strokeWidth="3.5"
               strokeLinejoin="round"
             />
+            <circle cx="20" cy="14" r="4.5" className="fill-white" />
           </svg>
         </div>
 
-        {/* Centro fixo com o fonema */}
+        {/* Botão central fixo com o fonema */}
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-coral-700 shadow-sm">
             <span className="font-mono text-base font-semibold text-white">
@@ -235,7 +268,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
         </div>
       </div>
 
-      <div className="mt-5 flex min-h-[96px] flex-col items-center justify-center">
+      <div className="mt-4 flex min-h-[96px] flex-col items-center justify-center">
         {showResult ? (
           <>
             <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-neutral-600">
