@@ -79,9 +79,9 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
   return (
     <section
       aria-label={`Roleta do fonema ${phonemeLabel}`}
-      className="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-10"
+      className="rounded-2xl border border-neutral-200 bg-white p-6 text-center sm:p-10"
     >
-      <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+      <p className="font-mono text-sm text-neutral-600">
         Fonema {phonemeLabel}
       </p>
 
@@ -90,11 +90,11 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
         aria-hidden={spinning}
       >
         {currentWord ? (
-          <span className="break-words font-display text-5xl font-extrabold leading-tight text-gray-900 sm:text-6xl">
+          <span className="break-words font-display text-5xl font-bold leading-tight text-violet-950 sm:text-6xl">
             {currentWord}
           </span>
         ) : (
-          <span className="text-base text-gray-400">
+          <span className="text-base text-neutral-600">
             Toque em “Girar a roleta” para sortear uma palavra
           </span>
         )}
@@ -108,7 +108,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
         type="button"
         onClick={spin}
         disabled={spinning}
-        className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-orange-500 px-8 py-3.5 text-base font-medium text-white transition-colors hover:bg-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+        className="mt-8 inline-flex items-center justify-center gap-2 rounded-md bg-coral-700 px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
       >
         <RotateCw
           className={`h-4 w-4 ${spinning ? 'animate-spin' : ''}`}
@@ -121,7 +121,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
             : 'Girar a roleta'}
       </button>
 
-      <p className="mt-4 text-xs text-gray-400">
+      <p className="mt-4 text-xs text-neutral-600">
         {words.length} palavras com o som {phonemeLabel}
       </p>
     </section>

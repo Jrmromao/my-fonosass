@@ -1,6 +1,7 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { getRoletaConfig, ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -33,12 +34,13 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/jogos/roleta/${config.phoneme}` },
+    alternates: { canonical: url },
     openGraph: {
       title,
       description,
       url,
       type: 'website',
+      images: SHARE_IMAGES,
     },
   };
 }
@@ -68,19 +70,19 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
   if (!config) notFound();
 
   return (
-    <div className="min-h-screen bg-white">
-      <SharedNavbar />
+    <div className="min-h-screen bg-violet-100 text-violet-950">
+      <SharedNavbar tone="lavender" />
 
-      <main className="pb-16 pt-24 md:pt-28">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6">
+      <main id="main-content" className="pb-16 pt-28 md:pb-20 md:pt-32">
+        <div className="mx-auto max-w-2xl px-6">
           <div className="text-center">
-            <span className="inline-flex items-center rounded bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700">
-              Jogo gratuito
+            <span className="inline-flex items-center rounded bg-coral-700 px-2.5 py-0.5 text-xs font-semibold text-white">
+              Grátis
             </span>
-            <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-gray-900 md:text-4xl">
-              Roleta do fonema {config.label}
+            <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-violet-950 md:text-4xl">
+              Roleta do fonema <span className="font-mono">{config.label}</span>
             </h1>
-            <p className="mt-3 text-base text-gray-500">
+            <p className="mx-auto mt-3 max-w-xl text-base text-neutral-600">
               Gire a roleta, leia a palavra em voz alta e peça para a criança
               repetir. Funciona no celular, no tablet ou no computador.
             </p>
@@ -90,21 +92,21 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
             <RoletaGame phonemeLabel={config.label} words={config.words} />
           </div>
 
-          <section className="mt-12 border-t border-gray-100 pt-8">
-            <h2 className="font-display text-xl font-bold text-gray-900">
+          <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-bold text-violet-950">
               Como brincar
             </h2>
             <ol className="mt-5 space-y-4">
               {steps.map((step, stepIndex) => (
                 <li key={step.title} className="flex gap-4">
-                  <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-600">
+                  <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-coral-50 font-display text-xs font-bold text-coral-800">
                     {stepIndex + 1}
                   </span>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900">
+                    <h3 className="text-sm font-semibold text-neutral-900">
                       {step.title}
                     </h3>
-                    <p className="mt-0.5 text-sm leading-relaxed text-gray-500">
+                    <p className="mt-0.5 text-sm leading-relaxed text-neutral-600">
                       {step.description}
                     </p>
                   </div>
@@ -113,11 +115,12 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
             </ol>
           </section>
 
-          <section className="mt-10 rounded-xl border border-gray-200 bg-gray-50 p-6 text-center sm:p-8">
-            <h2 className="font-display text-xl font-bold text-gray-900">
-              Quer as atividades impressas do fonema {config.label}?
+          <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 text-center sm:p-8">
+            <h2 className="font-display text-2xl font-bold text-violet-950">
+              Quer as atividades impressas do fonema{' '}
+              <span className="font-mono">{config.label}</span>?
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-500">
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-600">
               Crie sua conta grátis para começar ou veja os planos para
               desbloquear a biblioteca completa de atividades ilustradas,
               organizadas por fonema e por tema.
@@ -125,13 +128,13 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center rounded-full bg-orange-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-orange-600"
+                className="inline-flex items-center rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
               >
                 Criar conta grátis
               </Link>
               <Link
-                href="/#assinatura"
-                className="inline-flex items-center rounded-full border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-white"
+                href="/#planos"
+                className="inline-flex items-center rounded-md border border-neutral-200 px-5 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
               >
                 Ver planos
               </Link>

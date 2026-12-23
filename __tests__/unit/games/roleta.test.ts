@@ -1,3 +1,4 @@
+import { WORD_BANK } from '@/lib/activities/wordBank';
 import { pickNextIndex } from '@/lib/games/roleta';
 import {
   getRoletaConfig,
@@ -17,6 +18,13 @@ describe('Roleta dos fonemas', () => {
     it('normaliza o fonema na busca', () => {
       expect(getRoletaConfig(' S ')?.phoneme).toBe('s');
       expect(getRoletaConfig('inexistente')).toBeNull();
+    });
+
+    it('usa o banco canônico de palavras como fonte única', () => {
+      const expected = WORD_BANK.S.map((entry) =>
+        entry.word.toLocaleLowerCase('pt-BR')
+      );
+      expect(ROLETA_CONFIGS.s.words).toEqual(expected);
     });
 
     it('tem pelo menos 12 palavras únicas por fonema', () => {

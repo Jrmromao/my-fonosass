@@ -1,3 +1,5 @@
+import { WORD_BANK } from '@/lib/activities/wordBank';
+
 export interface RoletaConfig {
   phoneme: string;
   label: string;
@@ -5,39 +7,17 @@ export interface RoletaConfig {
 }
 
 /**
- * Banco de palavras da Roleta dos Fonemas.
+ * Configuração da Roleta dos Fonemas.
  *
- * Lista inicial do protótipo para o fonema /s/ (s inicial, ss, ç e c antes de
- * e/i). Deve ser revisada pela fonoaudióloga responsável antes da divulgação.
+ * As palavras vêm do banco canônico (`WORD_BANK`), a mesma fonte usada pelo
+ * gerador de atividades. Para habilitar um fonema novo, adicione uma entrada
+ * aqui; a rota /jogos/roleta/[fonema] é gerada automaticamente.
  */
 export const ROLETA_CONFIGS: Record<string, RoletaConfig> = {
   s: {
     phoneme: 's',
     label: '/s/',
-    words: [
-      'sapo',
-      'sapato',
-      'suco',
-      'sopa',
-      'sofá',
-      'sino',
-      'semente',
-      'salada',
-      'saia',
-      'passarinho',
-      'travesseiro',
-      'pêssego',
-      'vassoura',
-      'cebola',
-      'cereja',
-      'cidade',
-      'cinema',
-      'bicicleta',
-      'coração',
-      'dança',
-      'carroça',
-      'pedaço',
-    ],
+    words: WORD_BANK.S.map((entry) => entry.word.toLocaleLowerCase('pt-BR')),
   },
 };
 
