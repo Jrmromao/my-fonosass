@@ -1,11 +1,13 @@
 'use client';
 
+import type { LeadSource } from '@/lib/leads/leadSchema';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
 interface EmailCaptureFormProps {
-  source: 'roleta' | 'landing';
+  source: LeadSource;
   phoneme?: string;
+  heading?: string;
 }
 
 type FormStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -13,6 +15,7 @@ type FormStatus = 'idle' | 'loading' | 'success' | 'error';
 export default function EmailCaptureForm({
   source,
   phoneme,
+  heading = 'Receba atividades e novidades por e-mail',
 }: EmailCaptureFormProps) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<FormStatus>('idle');
@@ -82,7 +85,7 @@ export default function EmailCaptureForm({
         htmlFor={inputId}
         className="block text-sm font-semibold text-neutral-900"
       >
-        Receba atividades e novidades por e-mail
+        {heading}
       </label>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <input

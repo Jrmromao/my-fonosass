@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const LEAD_SOURCES = ['roleta', 'landing'] as const;
+export const LEAD_SOURCES = ['roleta', 'roleta-result', 'landing'] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
 export const leadSchema = z

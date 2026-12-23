@@ -69,6 +69,20 @@ describe('POST /api/leads', () => {
     });
   });
 
+  it('accepts the in-result nudge source with the selected phoneme', async () => {
+    const res = await post({
+      email: 'bia@example.com',
+      source: 'roleta-result',
+      phoneme: 'k',
+    });
+    expect(res.status).toBe(201);
+    expect(mockSaveLead).toHaveBeenCalledWith({
+      email: 'bia@example.com',
+      source: 'roleta-result',
+      phoneme: 'k',
+    });
+  });
+
   it('answers 400 with per-field errors for invalid input', async () => {
     const res = await post({ email: 'x', source: 'outro', extra: true });
     expect(res.status).toBe(400);

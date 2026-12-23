@@ -103,6 +103,7 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
             <RoletaGame
               key={config.phoneme}
               phonemeLabel={config.label}
+              phoneme={config.phoneme}
               words={config.words}
             />
           </div>

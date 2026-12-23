@@ -1,6 +1,7 @@
 'use client';
 
 import RoletaWheelSvg from '@/components/games/RoletaWheelSvg';
+import EmailCaptureForm from '@/components/leads/EmailCaptureForm';
 import {
   computeWheelRotation,
   countBoundaryCrossings,
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface RoletaGameProps {
   phonemeLabel: string;
+  phoneme?: string;
   words: string[];
 }
 
@@ -22,9 +24,14 @@ const MIN_TICK_INTERVAL_MS = 45;
 const POINTER_FLICK_DEG = 16;
 const SOUND_STORAGE_KEY = 'roleta-sound';
 
-export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
+export default function RoletaGame({
+  phonemeLabel,
+  phoneme,
+  words,
+}: RoletaGameProps) {
   const [spinning, setSpinning] = useState(false);
   const [resultIndex, setResultIndex] = useState<number | null>(null);
+  const [hasRevealed, setHasRevealed] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
 
   const rotationRef = useRef(0);
@@ -116,6 +123,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
       rafRef.current = null;
       setSpinning(false);
       setResultIndex(targetIndex);
+      setHasRevealed(true);
       if (soundOnRef.current) audioRef.current?.playWin();
       try {
         track('roleta_spin', { fonema: phonemeLabel });
@@ -308,6 +316,16 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
       <p className="mt-4 text-xs text-neutral-600">
         {words.length} palavras com o som {phonemeLabel}
       </p>
+
+      {hasRevealed ? (
+        <div className="mt-5 animate-in rounded-xl bg-violet-50 p-4 text-left duration-300 fade-in slide-in-from-bottom-2 sm:p-5">
+          <EmailCaptureForm
+            source="roleta-result"
+            phoneme={phoneme}
+            heading={`Quer receber mais palavras e atividades do ${phonemeLabel} por e-mail?`}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
