@@ -122,7 +122,7 @@
     "@types/stripe": "^8.0.417",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^1.5.0",
-    "@vercel/speed-insights": "^1.2.0",
+    "@vercel/speed-insights": "^2.1.1",
     "aws-sdk": "^2.1693.0",
     "brace-expansion": "^2.1.6",
     "class-variance-authority": "^0.7.1",
