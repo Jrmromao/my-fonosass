@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [dev] # prod disabled: needs a pooler URL in PROD_DATABASE_URL
+        env: [dev, prod]
     steps:
       - name: Ping ${{ matrix.env }} database
         env:
