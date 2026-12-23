@@ -9,7 +9,7 @@ import {
 } from '@/lib/games/roleta';
 import { createRoletaAudio, type RoletaAudio } from '@/lib/games/roletaAudio';
 import { track } from '@vercel/analytics';
-import { RotateCw, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { RotateCw, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface RoletaGameProps {
@@ -23,6 +23,7 @@ const SPIN_EASING = createCubicBezierEasing(0.12, 0.8, 0.16, 1);
 const MIN_TICK_INTERVAL_MS = 45;
 const POINTER_FLICK_DEG = 16;
 const SOUND_STORAGE_KEY = 'roleta-sound';
+const NUDGE_DISMISSED_KEY = 'roleta-nudge-dismissed';
 
 export default function RoletaGame({
   phonemeLabel,
@@ -32,6 +33,7 @@ export default function RoletaGame({
   const [spinning, setSpinning] = useState(false);
   const [resultIndex, setResultIndex] = useState<number | null>(null);
   const [hasRevealed, setHasRevealed] = useState(false);
+  const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
 
   const rotationRef = useRef(0);
@@ -48,8 +50,20 @@ export default function RoletaGame({
         soundOnRef.current = false;
         setSoundOn(false);
       }
+      if (window.sessionStorage.getItem(NUDGE_DISMISSED_KEY) === '1') {
+        setNudgeDismissed(true);
+      }
     } catch {
-      // localStorage indisponível: mantém o som ligado.
+      // Armazenamento indisponível: mantém o som ligado e mostra a sugestão.
+    }
+  }, []);
+
+  const dismissNudge = useCallback(() => {
+    setNudgeDismissed(true);
+    try {
+      window.sessionStorage.setItem(NUDGE_DISMISSED_KEY, '1');
+    } catch {
+      // sessionStorage indisponível: some só nesta visita.
     }
   }, []);
 
@@ -317,13 +331,25 @@ export default function RoletaGame({
         {words.length} palavras com o som {phonemeLabel}
       </p>
 
-      {hasRevealed ? (
-        <div className="mt-5 animate-in rounded-xl bg-violet-50 p-4 text-left duration-300 fade-in slide-in-from-bottom-2 sm:p-5">
-          <EmailCaptureForm
-            source="roleta-result"
-            phoneme={phoneme}
-            heading={`Quer receber mais palavras e atividades do ${phonemeLabel} por e-mail?`}
-          />
+      {hasRevealed && !nudgeDismissed ? (
+        <div className="fixed inset-x-4 bottom-4 z-40 animate-in duration-300 fade-in slide-in-from-bottom-4 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:mx-0 sm:w-[400px]">
+          <div className="relative rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-sm sm:p-5">
+            <button
+              type="button"
+              onClick={dismissNudge}
+              aria-label="Fechar sugestão de e-mail"
+              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="pr-7">
+              <EmailCaptureForm
+                source="roleta-result"
+                phoneme={phoneme}
+                heading={`Quer receber mais palavras e atividades do ${phonemeLabel} por e-mail?`}
+              />
+            </div>
+          </div>
         </div>
       ) : null}
     </section>
