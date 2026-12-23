@@ -58,7 +58,26 @@ async function sendFromEliane(
     // The Resend SDK returns failures in `error` instead of throwing.
     if (error) throw error;
   } catch (error) {
-    logger.error('email', 'Email failed', error, { label });
+    const context: Record<string, string | number | boolean | null> = {
+      label,
+    };
+    // Resend returns plain objects ({ name, message, statusCode }) instead of
+    // Error instances; surface them so failures are diagnosable in the logs.
+    if (!(error instanceof Error) && error && typeof error === 'object') {
+      const record = error as {
+        name?: unknown;
+        message?: unknown;
+        statusCode?: unknown;
+      };
+      if (typeof record.name === 'string') context.errorName = record.name;
+      if (typeof record.message === 'string') {
+        context.errorMessage = record.message.slice(0, 120);
+      }
+      if (typeof record.statusCode === 'number') {
+        context.statusCode = record.statusCode;
+      }
+    }
+    logger.error('email', 'Email failed', error, context);
     if (options.throwOnError) throw error;
   }
 }
