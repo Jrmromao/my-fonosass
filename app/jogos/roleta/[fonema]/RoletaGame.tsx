@@ -25,9 +25,7 @@ const WHEEL_SIZE = 400;
 const WHEEL_CENTER = WHEEL_SIZE / 2;
 const WHEEL_RADIUS = 186;
 const PEG_RADIUS = 193;
-const LABEL_INNER_RADIUS = 68;
-const LABEL_OUTER_RADIUS = 162;
-const LABEL_FONT_SIZE = 16.5;
+const LABEL_CENTER_RADIUS = 112;
 
 const SEGMENT_TONES = [
   'fill-sky-300',
@@ -217,18 +215,19 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
       : null;
   const showResult = resultWord !== null && !spinning;
   const span = words.length > 0 ? 360 / words.length : 0;
+  const labelFontSize = Math.min(21, Math.max(15, 10 + span * 0.3));
 
   return (
     <section
       aria-label={`Roleta do fonema ${phonemeLabel}`}
-      className="relative rounded-2xl border border-neutral-200 bg-white p-5 text-center sm:p-8"
+      className="relative rounded-2xl border border-neutral-200 bg-white p-4 text-center sm:p-8"
     >
       <button
         type="button"
         onClick={toggleSound}
         aria-label={soundOn ? 'Desligar som' : 'Ligar som'}
         aria-pressed={soundOn}
-        className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+        className="absolute right-3 top-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 sm:right-4 sm:top-4"
       >
         {soundOn ? (
           <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -237,11 +236,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
         )}
       </button>
 
-      <p className="font-mono text-sm text-neutral-600">
-        Fonema {phonemeLabel}
-      </p>
-
-      <div className="relative mx-auto mt-5 aspect-square w-full max-w-[340px]">
+      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[440px]">
         {/* Sombra no chão, para dar profundidade à roleta */}
         <div
           aria-hidden="true"
@@ -313,27 +308,6 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
                 const angle = index * span + span / 2;
                 const isLeftSide = angle > 180 && angle < 360;
 
-                if (isLeftSide) {
-                  return (
-                    <g
-                      key={`label-${word}`}
-                      transform={`rotate(${angle} ${WHEEL_CENTER} ${WHEEL_CENTER})`}
-                    >
-                      <text
-                        x={WHEEL_CENTER}
-                        y={WHEEL_CENTER - LABEL_OUTER_RADIUS}
-                        transform={`rotate(90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_OUTER_RADIUS})`}
-                        textAnchor="start"
-                        dominantBaseline="central"
-                        className="fill-violet-950 font-display font-bold"
-                        style={{ fontSize: LABEL_FONT_SIZE }}
-                      >
-                        {word}
-                      </text>
-                    </g>
-                  );
-                }
-
                 return (
                   <g
                     key={`label-${word}`}
@@ -341,12 +315,12 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
                   >
                     <text
                       x={WHEEL_CENTER}
-                      y={WHEEL_CENTER - LABEL_INNER_RADIUS}
-                      transform={`rotate(-90 ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_INNER_RADIUS})`}
-                      textAnchor="start"
+                      y={WHEEL_CENTER - LABEL_CENTER_RADIUS}
+                      transform={`rotate(${isLeftSide ? 90 : -90} ${WHEEL_CENTER} ${WHEEL_CENTER - LABEL_CENTER_RADIUS})`}
+                      textAnchor="middle"
                       dominantBaseline="central"
                       className="fill-violet-950 font-display font-bold"
-                      style={{ fontSize: LABEL_FONT_SIZE }}
+                      style={{ fontSize: labelFontSize }}
                     >
                       {word}
                     </text>
@@ -364,7 +338,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
             className="block"
             style={{ transformOrigin: '50% 22%' }}
           >
-            <svg width="42" height="50" viewBox="0 0 40 48" aria-hidden="true">
+            <svg width="46" height="54" viewBox="0 0 40 48" aria-hidden="true">
               <path
                 d="M20 44 L5 12 Q2 5 9 5 H31 Q38 5 35 12 Z"
                 className="fill-coral-700 stroke-white"
@@ -384,7 +358,7 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
 
         {/* Botão central fixo com o fonema */}
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <div className="relative flex h-[68px] w-[68px] items-center justify-center">
+          <div className="relative flex h-[72px] w-[72px] items-center justify-center sm:h-[84px] sm:w-[84px]">
             <span
               aria-hidden="true"
               className="absolute inset-0 translate-y-[3px] rounded-full bg-coral-800"
@@ -392,9 +366,9 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
             <span className="relative flex h-full w-full items-center justify-center rounded-full border-4 border-white bg-coral-700">
               <span
                 aria-hidden="true"
-                className="absolute left-[13px] top-[7px] h-[7px] w-[15px] -rotate-[24deg] rounded-full bg-white/35"
+                className="absolute left-[20%] top-[11%] h-[10%] w-[27%] -rotate-[24deg] rounded-full bg-white/35"
               />
-              <span className="font-mono text-base font-semibold text-white">
+              <span className="font-mono text-base font-semibold text-white sm:text-lg">
                 {phonemeLabel}
               </span>
             </span>

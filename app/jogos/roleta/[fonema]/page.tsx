@@ -1,10 +1,15 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
-import { getRoletaConfig, ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
+import {
+  getRoletaConfig,
+  ROLETA_OPTIONS,
+  ROLETA_PHONEME_KEYS,
+} from '@/lib/games/roletaWords';
 import { SHARE_IMAGES } from '@/lib/shareImage';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import PhonemeSelect from './PhonemeSelect';
 import RoletaGame from './RoletaGame';
 
 interface RoletaPageProps {
@@ -74,7 +79,7 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
       <SharedNavbar tone="lavender" />
 
       <main id="main-content" className="pb-16 pt-28 md:pb-20 md:pt-32">
-        <div className="mx-auto max-w-2xl px-6">
+        <div className="mx-auto max-w-2xl px-4 sm:px-6">
           <div className="text-center">
             <span className="inline-flex items-center rounded bg-coral-700 px-2.5 py-0.5 text-xs font-semibold text-white">
               Grátis
@@ -83,13 +88,22 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
               Roleta do fonema <span className="font-mono">{config.label}</span>
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-base text-neutral-600">
-              Gire a roleta, leia a palavra em voz alta e peça para a criança
-              repetir. Funciona no celular, no tablet ou no computador.
+              Escolha um fonema, gire a roleta, leia a palavra em voz alta e
+              peça para a criança repetir. Funciona no celular, no tablet ou no
+              computador.
             </p>
           </div>
 
-          <div className="mt-8">
-            <RoletaGame phonemeLabel={config.label} words={config.words} />
+          <div className="mt-6 flex justify-center">
+            <PhonemeSelect current={config.phoneme} options={ROLETA_OPTIONS} />
+          </div>
+
+          <div className="mt-4">
+            <RoletaGame
+              key={config.phoneme}
+              phonemeLabel={config.label}
+              words={config.words}
+            />
           </div>
 
           <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">

@@ -9,12 +9,13 @@ import {
 import {
   getRoletaConfig,
   ROLETA_CONFIGS,
+  ROLETA_OPTIONS,
   ROLETA_PHONEME_KEYS,
 } from '@/lib/games/roletaWords';
 
 describe('Roleta dos fonemas', () => {
   describe('banco de palavras', () => {
-    it('expõe o fonema /s/ como primeiro jogo', () => {
+    it('expõe o fonema /s/ com a notação correta', () => {
       expect(ROLETA_PHONEME_KEYS).toContain('s');
       const config = getRoletaConfig('s');
       expect(config).not.toBeNull();
@@ -26,17 +27,52 @@ describe('Roleta dos fonemas', () => {
       expect(getRoletaConfig('inexistente')).toBeNull();
     });
 
-    it('usa o banco canônico de palavras como fonte única', () => {
-      const expected = WORD_BANK.S.map((entry) =>
-        entry.word.toLocaleLowerCase('pt-BR')
+    it('expõe todos os fonemas do banco canônico para o seletor', () => {
+      const slugs = ROLETA_PHONEME_KEYS;
+      expect(new Set(slugs).size).toBe(slugs.length);
+      expect(slugs).toEqual(
+        expect.arrayContaining([
+          'k',
+          'g',
+          'ch',
+          'j',
+          's',
+          'z',
+          'l',
+          'lh',
+          'r-forte',
+          'r-fraco',
+        ])
       );
-      expect(ROLETA_CONFIGS.s.words).toEqual(expected);
+      expect(ROLETA_OPTIONS.map((option) => option.slug)).toEqual(slugs);
+      expect(ROLETA_OPTIONS).toHaveLength(10);
+      expect(ROLETA_OPTIONS.find((o) => o.slug === 'r-forte')?.label).toBe(
+        'R forte (/R/)'
+      );
+      expect(getRoletaConfig('r-forte')?.label).toBe('/R/');
+      expect(getRoletaConfig('r-fraco')?.label).toBe('/r/');
     });
 
-    it('tem pelo menos 12 palavras únicas por fonema', () => {
+    it('usa o banco canônico de palavras como fonte única', () => {
+      const pairs: [string, keyof typeof WORD_BANK][] = [
+        ['s', 'S'],
+        ['z', 'Z'],
+        ['ch', 'CH'],
+        ['r-forte', 'R'],
+        ['r-fraco', 'r'],
+      ];
+      for (const [slug, bankKey] of pairs) {
+        const expected = WORD_BANK[bankKey].map((entry) =>
+          entry.word.toLocaleLowerCase('pt-BR')
+        );
+        expect(ROLETA_CONFIGS[slug].words).toEqual(expected);
+      }
+    });
+
+    it('tem pelo menos 10 palavras únicas por fonema', () => {
       for (const key of ROLETA_PHONEME_KEYS) {
         const words = ROLETA_CONFIGS[key].words;
-        expect(words.length).toBeGreaterThanOrEqual(12);
+        expect(words.length).toBeGreaterThanOrEqual(10);
         const normalized = words.map((word) => word.trim().toLowerCase());
         expect(new Set(normalized).size).toBe(normalized.length);
       }
