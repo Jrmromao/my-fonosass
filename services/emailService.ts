@@ -284,6 +284,27 @@ export class EmailService {
     );
   }
 
+  /** Double opt-in: pede confirmação do e-mail antes de incluir na lista. */
+  static async sendLeadConfirmation(input: { to: string; confirmUrl: string }) {
+    await sendFromEliane(
+      'Lead confirmation',
+      {
+        to: input.to,
+        subject:
+          'Confirme seu e-mail para receber as novidades do Almanaque da Fala',
+        html: baseTemplate(`
+        <p>Olá!</p>
+        <p>Recebemos um pedido para cadastrar este e-mail na lista de atividades e novidades do Almanaque da Fala.</p>
+        <p>Para confirmar a inscrição, clique no botão abaixo. O link vale por 48 horas.</p>
+        ${button(input.confirmUrl, 'Confirmar inscrição')}
+        <p>Se você não fez esse pedido, ignore este e-mail. Nenhum dado entra na lista sem a sua confirmação.</p>
+        ${SIGNATURE}
+      `),
+      },
+      { throwOnError: true }
+    );
+  }
+
   /** Forwards a message from the public contact page; replies go to the sender. */
   static async sendContactMessage(input: {
     supportEmail: string;

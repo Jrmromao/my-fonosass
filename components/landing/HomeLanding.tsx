@@ -201,6 +201,8 @@ export default function HomeLanding({
           </div>
         </section>
 
+        <RoletaTeaser />
+
         <PricingSection />
 
         {/* Library */}
@@ -211,8 +213,6 @@ export default function HomeLanding({
           freePreview={freePreview}
           totalActivities={totalActivities}
         />
-
-        <RoletaTeaser />
 
         {/* FAQ */}
         <section

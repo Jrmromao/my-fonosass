@@ -1,7 +1,12 @@
 import {
   appendLead,
+  createLeadToken,
+  LEAD_CONFIRMATION_TTL_MS,
+  LEAD_TOKEN_PATTERN,
   leadsDailyKey,
   leadsToCsv,
+  isPendingLeadExpired,
+  pendingLeadKey,
   type StoredLead,
 } from '@/lib/leads/leadStore';
 
@@ -54,5 +59,29 @@ describe('leadStore', () => {
 
   it('exports only the header when there are no leads', () => {
     expect(leadsToCsv([])).toBe('email,source,phoneme,date\n');
+  });
+
+  it('creates 48-char hex confirmation tokens and stores them under leads/pending', () => {
+    const token = createLeadToken();
+    expect(token).toMatch(LEAD_TOKEN_PATTERN);
+    expect(pendingLeadKey(token)).toBe(`leads/pending/${token}.json`);
+  });
+
+  it('expires a pending lead after 48 hours', () => {
+    const pending = {
+      token: 'a'.repeat(48),
+      email: 'ana@example.com',
+      source: 'roleta',
+      phoneme: 's',
+      createdAt: '2026-12-23T10:00:00.000Z',
+    };
+    const createdAt = Date.parse(pending.createdAt);
+    expect(
+      isPendingLeadExpired(pending, createdAt + LEAD_CONFIRMATION_TTL_MS)
+    ).toBe(false);
+    expect(
+      isPendingLeadExpired(pending, createdAt + LEAD_CONFIRMATION_TTL_MS + 1)
+    ).toBe(true);
+    expect(isPendingLeadExpired({ ...pending, createdAt: 'nope' })).toBe(true);
   });
 });

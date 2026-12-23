@@ -1,6 +1,11 @@
 import { createS3Client } from '@/lib/files/s3Client';
 import { csvCell } from '@/lib/security/csv';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
+import { randomBytes } from 'crypto';
 
 export interface StoredLead {
   email: string;
@@ -9,7 +14,113 @@ export interface StoredLead {
   date: string;
 }
 
+export interface PendingLead {
+  token: string;
+  email: string;
+  source: string;
+  phoneme: string | null;
+  createdAt: string;
+}
+
 export const LEADS_PREFIX = 'leads/daily';
+export const LEADS_PENDING_PREFIX = 'leads/pending';
+export const LEAD_CONFIRMATION_TTL_MS = 48 * 60 * 60 * 1000;
+export const LEAD_TOKEN_PATTERN = /^[a-f0-9]{48}$/;
+
+export function createLeadToken(): string {
+  return randomBytes(24).toString('hex');
+}
+
+export function pendingLeadKey(token: string): string {
+  return `${LEADS_PENDING_PREFIX}/${token}.json`;
+}
+
+export function isPendingLeadExpired(
+  pending: PendingLead,
+  now = Date.now()
+): boolean {
+  const created = Date.parse(pending.createdAt);
+  return !Number.isFinite(created) || now - created > LEAD_CONFIRMATION_TTL_MS;
+}
+
+export async function savePendingLead(pending: PendingLead): Promise<void> {
+  const s3 = createS3Client();
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: leadsBucket(),
+      Key: pendingLeadKey(pending.token),
+      Body: JSON.stringify(pending),
+      ContentType: 'application/json',
+      ServerSideEncryption: 'AES256',
+    })
+  );
+}
+
+export async function getPendingLead(
+  token: string
+): Promise<PendingLead | null> {
+  const s3 = createS3Client();
+  try {
+    const response = await s3.send(
+      new GetObjectCommand({
+        Bucket: leadsBucket(),
+        Key: pendingLeadKey(token),
+      })
+    );
+    const body = await response.Body?.transformToString();
+    if (!body) return null;
+    const parsed: unknown = JSON.parse(body);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const record = parsed as Partial<PendingLead>;
+    if (
+      typeof record.token !== 'string' ||
+      typeof record.email !== 'string' ||
+      typeof record.source !== 'string' ||
+      typeof record.createdAt !== 'string'
+    ) {
+      return null;
+    }
+    return {
+      token: record.token,
+      email: record.email,
+      source: record.source,
+      phoneme: typeof record.phoneme === 'string' ? record.phoneme : null,
+      createdAt: record.createdAt,
+    };
+  } catch (error) {
+    if (isMissingKey(error)) return null;
+    throw error;
+  }
+}
+
+export async function deletePendingLead(token: string): Promise<void> {
+  const s3 = createS3Client();
+  try {
+    await s3.send(
+      new DeleteObjectCommand({
+        Bucket: leadsBucket(),
+        Key: pendingLeadKey(token),
+      })
+    );
+  } catch (error) {
+    if (!isMissingKey(error)) throw error;
+  }
+}
+
+/** Confirma a inscrição: só aqui o e-mail entra na lista diária exportável. */
+export async function confirmLead(
+  pending: PendingLead,
+  now = new Date()
+): Promise<{ added: boolean }> {
+  const saved = await saveLead({
+    email: pending.email,
+    source: pending.source,
+    phoneme: pending.phoneme ?? undefined,
+    now,
+  });
+  await deletePendingLead(pending.token);
+  return saved;
+}
 
 export function leadsDailyKey(date: string): string {
   return `${LEADS_PREFIX}/leads-${date}.json`;

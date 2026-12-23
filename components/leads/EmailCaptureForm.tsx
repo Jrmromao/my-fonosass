@@ -73,8 +73,8 @@ export default function EmailCaptureForm({
         role="status"
         className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-left text-sm leading-relaxed text-emerald-900"
       >
-        Pronto! Seu e-mail foi cadastrado. Você vai receber nossas novidades e
-        atividades por e-mail.
+        Quase pronto! Enviamos um e-mail de confirmação para você. Abra o e-mail
+        e clique no link para confirmar sua inscrição.
       </div>
     );
   }

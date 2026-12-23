@@ -1,11 +1,19 @@
 import { apiError, apiOk } from '@/lib/api/response';
 import { leadSchema } from '@/lib/leads/leadSchema';
-import { saveLead } from '@/lib/leads/leadStore';
+import {
+  createLeadToken,
+  deletePendingLead,
+  savePendingLead,
+} from '@/lib/leads/leadStore';
 import { logger } from '@/lib/logger';
 import { rateLimiters } from '@/lib/security/rateLimiter';
 import { NextRequest } from 'next/server';
 
-/** Captura de e-mail (Roleta dos Fonemas e landing). */
+/**
+ * Captura de e-mail (Roleta dos Fonemas e landing) com double opt-in:
+ * grava o pedido como pendente e envia o e-mail de confirmação. Só depois do
+ * clique no link o e-mail entra na lista confirmada.
+ */
 export async function POST(request: NextRequest) {
   try {
     const limit = await rateLimiters.leadCapture.checkAsync(request);
@@ -30,14 +38,34 @@ export async function POST(request: NextRequest) {
       return apiOk(undefined, { status: 201, noStore: true });
     }
 
-    await saveLead({ email, source, phoneme });
+    const token = createLeadToken();
+    await savePendingLead({
+      token,
+      email,
+      source,
+      phoneme: phoneme ?? null,
+      createdAt: new Date().toISOString(),
+    });
+
+    try {
+      const origin = new URL(request.url).origin;
+      // Lazy import: emailService builds a Resend client at module load.
+      const { EmailService } = await import('@/services/emailService');
+      await EmailService.sendLeadConfirmation({
+        to: email,
+        confirmUrl: `${origin}/api/leads/confirm?token=${token}`,
+      });
+    } catch (error) {
+      await deletePendingLead(token).catch(() => undefined);
+      throw error;
+    }
 
     return apiOk(undefined, { status: 201, noStore: true });
   } catch (error) {
     // Never log the e-mail (LGPD): the error itself is enough to triage.
-    logger.error('leads', 'Failed to save lead', error);
+    logger.error('leads', 'Failed to start lead confirmation', error);
     return apiError(
-      'Não foi possível salvar seu e-mail agora. Tente novamente.',
+      'Não foi possível enviar o e-mail de confirmação agora. Tente novamente.',
       500,
       { noStore: true }
     );
