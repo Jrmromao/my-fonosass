@@ -1,8 +1,13 @@
 'use client';
 
-import { computeWheelRotation } from '@/lib/games/roleta';
+import {
+  computeWheelRotation,
+  countBoundaryCrossings,
+  createCubicBezierEasing,
+} from '@/lib/games/roleta';
+import { createRoletaAudio, type RoletaAudio } from '@/lib/games/roletaAudio';
 import { track } from '@vercel/analytics';
-import { RotateCw, Sparkles } from 'lucide-react';
+import { RotateCw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface RoletaGameProps {
@@ -11,7 +16,10 @@ interface RoletaGameProps {
 }
 
 const SPIN_DURATION_MS = 3800;
-const SPIN_EASING = 'cubic-bezier(0.12, 0.8, 0.16, 1)';
+const SPIN_EASING = createCubicBezierEasing(0.12, 0.8, 0.16, 1);
+const MIN_TICK_INTERVAL_MS = 45;
+const POINTER_FLICK_DEG = 16;
+const SOUND_STORAGE_KEY = 'roleta-sound';
 
 const WHEEL_SIZE = 400;
 const WHEEL_CENTER = WHEEL_SIZE / 2;
@@ -59,39 +67,100 @@ function segmentTone(index: number, count: number) {
 }
 
 export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
-  const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [resultIndex, setResultIndex] = useState<number | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+
+  const rotationRef = useRef(0);
   const indexRef = useRef<number | null>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelRef = useRef<HTMLSpanElement>(null);
+  const pointerRef = useRef<HTMLSpanElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const audioRef = useRef<RoletaAudio | null>(null);
+  const soundOnRef = useRef(true);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(SOUND_STORAGE_KEY) === 'off') {
+        soundOnRef.current = false;
+        setSoundOn(false);
+      }
+    } catch {
+      // localStorage indisponível: mantém o som ligado.
+    }
+  }, []);
 
   useEffect(
     () => () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      audioRef.current?.dispose();
+      audioRef.current = null;
     },
     []
   );
 
+  const flickPointer = useCallback(() => {
+    const el = pointerRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (typeof el.getAnimations === 'function') {
+      el.getAnimations().forEach((animation) => animation.cancel());
+    }
+    el.animate(
+      [
+        { transform: 'rotate(0deg)' },
+        { transform: `rotate(${POINTER_FLICK_DEG}deg)` },
+        { transform: 'rotate(0deg)' },
+      ],
+      { duration: 140, easing: 'ease-out' }
+    );
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    const next = !soundOnRef.current;
+    soundOnRef.current = next;
+    setSoundOn(next);
+    try {
+      window.localStorage.setItem(SOUND_STORAGE_KEY, next ? 'on' : 'off');
+    } catch {
+      // localStorage indisponível: preferência vale só para esta visita.
+    }
+    if (next) {
+      if (!audioRef.current) audioRef.current = createRoletaAudio();
+      audioRef.current?.playTick(1.1);
+    }
+  }, []);
+
   const spin = useCallback(() => {
     if (spinning || words.length === 0) return;
 
-    const { rotation: nextRotation, targetIndex } = computeWheelRotation({
-      count: words.length,
+    const count = words.length;
+    const { rotation: targetRotation, targetIndex } = computeWheelRotation({
+      count,
       previousIndex: indexRef.current,
-      currentRotation: rotation,
+      currentRotation: rotationRef.current,
     });
 
     indexRef.current = targetIndex;
     setResultIndex(null);
+
+    // O AudioContext precisa nascer dentro do gesto do usuário (clique).
+    if (soundOnRef.current && !audioRef.current) {
+      audioRef.current = createRoletaAudio();
+    }
 
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const finish = () => {
-      setRotation(nextRotation);
+      rotationRef.current = targetRotation;
+      if (wheelRef.current) {
+        wheelRef.current.style.transform = `rotate(${targetRotation}deg)`;
+      }
+      rafRef.current = null;
       setSpinning(false);
       setResultIndex(targetIndex);
+      if (soundOnRef.current) audioRef.current?.playWin();
       try {
         track('roleta_spin', { fonema: phonemeLabel });
       } catch {
@@ -104,13 +173,43 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
       return;
     }
 
+    const startRotation = rotationRef.current;
+    const delta = targetRotation - startRotation;
+    const startedAt = performance.now();
+    let previousAngle = startRotation;
+    let lastTickAt = 0;
+
     setSpinning(true);
-    setRotation(nextRotation);
-    timeoutRef.current = setTimeout(() => {
-      timeoutRef.current = null;
-      finish();
-    }, SPIN_DURATION_MS + 80);
-  }, [phonemeLabel, rotation, spinning, words.length]);
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / SPIN_DURATION_MS);
+      const angle = startRotation + delta * SPIN_EASING(progress);
+
+      rotationRef.current = angle;
+      if (wheelRef.current) {
+        wheelRef.current.style.transform = `rotate(${angle}deg)`;
+      }
+
+      const crossings = countBoundaryCrossings(previousAngle, angle, count);
+      previousAngle = angle;
+
+      if (crossings > 0 && now - lastTickAt >= MIN_TICK_INTERVAL_MS) {
+        lastTickAt = now;
+        if (soundOnRef.current) {
+          audioRef.current?.playTick(0.94 + Math.random() * 0.12);
+        }
+        flickPointer();
+      }
+
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(step);
+  }, [flickPointer, phonemeLabel, spinning, words.length]);
 
   const resultWord =
     resultIndex !== null && resultIndex >= 0 && resultIndex < words.length
@@ -122,8 +221,22 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
   return (
     <section
       aria-label={`Roleta do fonema ${phonemeLabel}`}
-      className="rounded-2xl border border-neutral-200 bg-white p-5 text-center sm:p-8"
+      className="relative rounded-2xl border border-neutral-200 bg-white p-5 text-center sm:p-8"
     >
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-label={soundOn ? 'Desligar som' : 'Ligar som'}
+        aria-pressed={soundOn}
+        className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+      >
+        {soundOn ? (
+          <Volume2 className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <VolumeX className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+
       <p className="font-mono text-sm text-neutral-600">
         Fonema {phonemeLabel}
       </p>
@@ -143,13 +256,9 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
           className="absolute inset-0 block h-full w-full cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 disabled:cursor-wait"
         >
           <span
+            ref={wheelRef}
             className="absolute inset-0 block overflow-hidden rounded-full shadow-sm will-change-transform"
-            style={{
-              transform: `rotate(${rotation}deg)`,
-              transition: spinning
-                ? `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`
-                : 'none',
-            }}
+            style={{ transform: 'rotate(0deg)' }}
           >
             <svg
               viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
@@ -250,21 +359,27 @@ export default function RoletaGame({ phonemeLabel, words }: RoletaGameProps) {
 
         {/* Ponteiro fixo sobre a borda superior */}
         <div className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1/2 drop-shadow-md">
-          <svg width="42" height="50" viewBox="0 0 40 48" aria-hidden="true">
-            <path
-              d="M20 44 L5 12 Q2 5 9 5 H31 Q38 5 35 12 Z"
-              className="fill-coral-700 stroke-white"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M13 11 Q13 8 16 8"
-              className="fill-none stroke-white/60"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <circle cx="20" cy="15" r="4.2" className="fill-white" />
-          </svg>
+          <span
+            ref={pointerRef}
+            className="block"
+            style={{ transformOrigin: '50% 22%' }}
+          >
+            <svg width="42" height="50" viewBox="0 0 40 48" aria-hidden="true">
+              <path
+                d="M20 44 L5 12 Q2 5 9 5 H31 Q38 5 35 12 Z"
+                className="fill-coral-700 stroke-white"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M13 11 Q13 8 16 8"
+                className="fill-none stroke-white/60"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <circle cx="20" cy="15" r="4.2" className="fill-white" />
+            </svg>
+          </span>
         </div>
 
         {/* Botão central fixo com o fonema */}

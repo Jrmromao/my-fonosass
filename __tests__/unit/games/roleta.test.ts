@@ -1,6 +1,8 @@
 import { WORD_BANK } from '@/lib/activities/wordBank';
 import {
   computeWheelRotation,
+  countBoundaryCrossings,
+  createCubicBezierEasing,
   pickNextIndex,
   segmentIndexAtPointer,
 } from '@/lib/games/roleta';
@@ -132,6 +134,62 @@ describe('Roleta dos fonemas', () => {
         result.targetIndex
       );
       expect(result.rotation).toBeGreaterThan(-725);
+    });
+  });
+
+  describe('som e movimento do ponteiro', () => {
+    const count = ROLETA_CONFIGS.s.words.length;
+
+    it('conta os limites de segmento cruzados pelo ponteiro', () => {
+      // 17 segmentos -> span = 360/17 ≈ 21.176°
+      const segmentSpan = 360 / 17;
+      expect(countBoundaryCrossings(0, 0, 17)).toBe(0);
+      expect(countBoundaryCrossings(100, 50, 17)).toBe(0);
+      expect(countBoundaryCrossings(0, segmentSpan, 17)).toBe(1);
+      expect(countBoundaryCrossings(0, segmentSpan * 3 - 0.01, 17)).toBe(2);
+      expect(countBoundaryCrossings(0, 360, 17)).toBe(17);
+      expect(countBoundaryCrossings(360, 720, 17)).toBe(17);
+      expect(countBoundaryCrossings(0, 100, 0)).toBe(0);
+    });
+
+    it('soma os cliques do giro completo e para exatamente no alvo', () => {
+      const easing = createCubicBezierEasing(0.12, 0.8, 0.16, 1);
+      const result = computeWheelRotation({
+        count,
+        previousIndex: null,
+        currentRotation: 0,
+        random: () => 0.3,
+      });
+
+      let previous = 0;
+      let crossings = 0;
+      for (let frame = 1; frame <= 240; frame += 1) {
+        const angle = result.rotation * easing(frame / 240);
+        crossings += countBoundaryCrossings(previous, angle, count);
+        previous = angle;
+      }
+
+      // ~5–6 voltas completas: cada volta cruza os 17 pinos
+      expect(crossings).toBeGreaterThanOrEqual(5 * count);
+      expect(crossings).toBeLessThanOrEqual(6 * count + 1);
+      expect(previous).toBeCloseTo(result.rotation, 6);
+    });
+
+    it('easing cúbico tem extremos 0 e 1 e é monotônico', () => {
+      const easing = createCubicBezierEasing(0.12, 0.8, 0.16, 1);
+      expect(easing(0)).toBe(0);
+      expect(easing(1)).toBe(1);
+      expect(easing(-0.5)).toBe(0);
+      expect(easing(1.5)).toBe(1);
+
+      let previous = 0;
+      for (let step = 1; step <= 50; step += 1) {
+        const value = easing(step / 50);
+        expect(value).toBeGreaterThanOrEqual(previous);
+        expect(value).toBeLessThanOrEqual(1);
+        previous = value;
+      }
+      expect(easing(0.5)).toBeGreaterThan(0.5);
     });
   });
 });
