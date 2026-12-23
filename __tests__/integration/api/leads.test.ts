@@ -63,12 +63,24 @@ const post = async (body: unknown) => {
 };
 
 describe('POST /api/leads', () => {
+  const originalResendKey = process.env.RESEND_API_KEY;
+  const originalVercelEnv = process.env.VERCEL_ENV;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.RESEND_API_KEY = 're_test_key';
+    delete process.env.VERCEL_ENV;
     mockCheck.mockResolvedValue({ success: true });
     mockSavePending.mockResolvedValue(undefined);
     mockDeletePending.mockResolvedValue(undefined);
     mockSendConfirmation.mockResolvedValue(undefined);
+  });
+
+  afterAll(() => {
+    if (originalResendKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = originalResendKey;
+    if (originalVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = originalVercelEnv;
   });
 
   it('stores a pending normalized lead and sends the confirmation e-mail', async () => {
@@ -156,5 +168,24 @@ describe('POST /api/leads', () => {
     expect(mockLogError).toHaveBeenCalledTimes(1);
     const logged = JSON.stringify(mockLogError.mock.calls[0]);
     expect(logged).not.toMatch(/ana@example\.com/i);
+  });
+
+  it('keeps the pending lead without sending e-mail on preview when the key is missing', async () => {
+    delete process.env.RESEND_API_KEY;
+    process.env.VERCEL_ENV = 'preview';
+    const res = await post(VALID);
+    expect(res.status).toBe(201);
+    expect(mockSavePending).toHaveBeenCalledTimes(1);
+    expect(mockSendConfirmation).not.toHaveBeenCalled();
+    expect(mockDeletePending).not.toHaveBeenCalled();
+  });
+
+  it('never confirms silently in production without the e-mail key', async () => {
+    delete process.env.RESEND_API_KEY;
+    process.env.VERCEL_ENV = 'production';
+    const res = await post(VALID);
+    expect(res.status).toBe(500);
+    expect(mockDeletePending).toHaveBeenCalledWith(mockToken);
+    expect(mockSendConfirmation).not.toHaveBeenCalled();
   });
 });

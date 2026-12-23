@@ -47,17 +47,33 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     });
 
-    try {
-      const origin = new URL(request.url).origin;
-      // Lazy import: emailService builds a Resend client at module load.
-      const { EmailService } = await import('@/services/emailService');
-      await EmailService.sendLeadConfirmation({
-        to: email,
-        confirmUrl: `${origin}/api/leads/confirm?token=${token}`,
-      });
-    } catch (error) {
+    const canSendEmail = Boolean(process.env.RESEND_API_KEY);
+    const isProduction = process.env.VERCEL_ENV === 'production';
+
+    if (canSendEmail) {
+      try {
+        const origin = new URL(request.url).origin;
+        // Lazy import: emailService builds a Resend client at module load.
+        const { EmailService } = await import('@/services/emailService');
+        await EmailService.sendLeadConfirmation({
+          to: email,
+          confirmUrl: `${origin}/api/leads/confirm?token=${token}`,
+        });
+      } catch (error) {
+        await deletePendingLead(token).catch(() => undefined);
+        throw error;
+      }
+    } else if (isProduction) {
+      // Nunca confirmar em silêncio em produção sem conseguir enviar o e-mail.
       await deletePendingLead(token).catch(() => undefined);
-      throw error;
+      throw new Error('RESEND_API_KEY não configurada em produção');
+    } else {
+      // Preview/desenvolvimento sem chave: mantém o pendente para testar o
+      // fluxo de confirmação; nenhum e-mail é enviado.
+      logger.warn(
+        'leads',
+        'RESEND_API_KEY ausente: e-mail de confirmação não enviado (ambiente não-produção)'
+      );
     }
 
     return apiOk(undefined, { status: 201, noStore: true });
