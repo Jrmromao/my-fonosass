@@ -8,7 +8,7 @@ import { NextRequest } from 'next/server';
 /** Captura de e-mail (Roleta dos Fonemas e landing). */
 export async function POST(request: NextRequest) {
   try {
-    const limit = await rateLimiters.userCreation.checkAsync(request);
+    const limit = await rateLimiters.leadCapture.checkAsync(request);
     if (!limit.success) {
       return apiError('Muitas tentativas. Tente novamente mais tarde.', 429, {
         noStore: true,

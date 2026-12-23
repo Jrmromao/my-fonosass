@@ -29,7 +29,9 @@ jest.mock('@/lib/audit/audit', () => ({
   recordAudit: (input: unknown) => mockAudit(input),
 }));
 
-const mockGetLeads = jest.fn(async (_date: string) => []);
+const mockGetLeads = jest.fn(
+  async (_date: string): Promise<Record<string, string>[]> => []
+);
 jest.mock('@/lib/leads/leadStore', () => ({
   getLeadsForDate: (date: string) => mockGetLeads(date),
   leadsToCsv: () =>

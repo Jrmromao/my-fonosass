@@ -15,7 +15,7 @@ jest.mock('next/server', () => ({
 
 const mockCheck = jest.fn(async () => ({ success: true }));
 jest.mock('@/lib/security/rateLimiter', () => ({
-  rateLimiters: { userCreation: { checkAsync: () => mockCheck() } },
+  rateLimiters: { leadCapture: { checkAsync: () => mockCheck() } },
 }));
 
 const mockSaveLead = jest.fn(async (_input: unknown) => ({ added: true }));

@@ -183,6 +183,17 @@ export const rateLimiters = {
     },
   }),
 
+  // Public e-mail capture (Roleta / landing): shared IPs (clinics, carrier NAT)
+  // can legitimately send several leads per hour, so keep it looser than auth.
+  leadCapture: RateLimiter.getInstance('leadCapture', {
+    windowMs: 60 * 60 * 1000, // 1 hour
+    maxRequests: 20,
+    keyGenerator: (req) => {
+      const ip = getClientIp(req);
+      return `leadCapture:${ip}`;
+    },
+  }),
+
   // File uploads
   fileUpload: RateLimiter.getInstance('fileUpload', {
     windowMs: 60 * 60 * 1000, // 1 hour
