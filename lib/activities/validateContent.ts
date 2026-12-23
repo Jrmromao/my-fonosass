@@ -9,7 +9,10 @@
  */
 
 export type ActivityType =
-  'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME' | 'CROSSWORD';
+  | 'FIND_CIRCLE'
+  | 'WORD_SEARCH'
+  | 'BOARD_GAME'
+  | 'CROSSWORD';
 
 import {
   carriesPhoneme,

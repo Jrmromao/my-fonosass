@@ -155,8 +155,9 @@ describe('addActivityPage', () => {
 
 describe('submitActivityForReview', () => {
   it('moves the draft to PENDING_REVIEW, conditional on its status', async () => {
-    const { submitActivityForReview } =
-      await import('@/lib/actions/activity.action');
+    const { submitActivityForReview } = await import(
+      '@/lib/actions/activity.action'
+    );
     draftWithPages(10);
     db().activity.updateMany.mockResolvedValue({ count: 1 });
 
@@ -168,8 +169,9 @@ describe('submitActivityForReview', () => {
   });
 
   it("refuses someone else's or an already reviewed activity", async () => {
-    const { submitActivityForReview } =
-      await import('@/lib/actions/activity.action');
+    const { submitActivityForReview } = await import(
+      '@/lib/actions/activity.action'
+    );
     db().activity.findFirst.mockResolvedValue(null);
 
     expect((await submitActivityForReview('act-1')).success).toBe(false);

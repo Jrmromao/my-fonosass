@@ -12,7 +12,10 @@ export const MAX_REQUESTS_PER_DAY = 5;
 export const EXPORT_FORMATS = ['json'] as const;
 
 export type ExportRequestStatus =
-  'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+  | 'PENDING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'EXPIRED';
 
 export interface ExportRequestDto {
   id: string;

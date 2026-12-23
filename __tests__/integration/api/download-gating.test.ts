@@ -71,8 +71,9 @@ const setup = ({
 };
 
 const download = async () => {
-  const { getFileDownloadUrl } =
-    await import('@/lib/actions/file-download.action');
+  const { getFileDownloadUrl } = await import(
+    '@/lib/actions/file-download.action'
+  );
   return getFileDownloadUrl({ fileId: FILE_ID });
 };
 
@@ -91,8 +92,9 @@ describe('Download gating', () => {
 
   it('should refuse invalid input', async () => {
     setup();
-    const { getFileDownloadUrl } =
-      await import('@/lib/actions/file-download.action');
+    const { getFileDownloadUrl } = await import(
+      '@/lib/actions/file-download.action'
+    );
     const result = await getFileDownloadUrl({ fileId: '' });
     expect(result.success).toBe(false);
   });

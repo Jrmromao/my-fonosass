@@ -81,8 +81,9 @@ describe('Activity Approval Workflow', () => {
       const { auth } = require('@clerk/nextjs/server');
       auth.mockResolvedValue({ userId: null });
 
-      const { POST } =
-        await import('@/app/api/admin/activities/[id]/approve/route');
+      const { POST } = await import(
+        '@/app/api/admin/activities/[id]/approve/route'
+      );
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
@@ -104,8 +105,9 @@ describe('Activity Approval Workflow', () => {
       mockAdmin();
       prisma.activity.findUnique.mockResolvedValue(null);
 
-      const { POST } =
-        await import('@/app/api/admin/activities/[id]/approve/route');
+      const { POST } = await import(
+        '@/app/api/admin/activities/[id]/approve/route'
+      );
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
@@ -134,8 +136,9 @@ describe('Activity Approval Workflow', () => {
         isPublic: true,
       });
 
-      const { POST } =
-        await import('@/app/api/admin/activities/[id]/approve/route');
+      const { POST } = await import(
+        '@/app/api/admin/activities/[id]/approve/route'
+      );
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
@@ -180,8 +183,9 @@ describe('Activity Approval Workflow', () => {
         status: 'REJECTED',
       });
 
-      const { POST } =
-        await import('@/app/api/admin/activities/[id]/discard/route');
+      const { POST } = await import(
+        '@/app/api/admin/activities/[id]/discard/route'
+      );
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/discard',
         {

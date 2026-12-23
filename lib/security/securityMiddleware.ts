@@ -9,7 +9,11 @@ import { rateLimiters } from './rateLimiter';
 export interface SecurityConfig {
   requireAuth?: boolean;
   rateLimitType?:
-    'general' | 'auth' | 'userCreation' | 'fileUpload' | 'payment';
+    | 'general'
+    | 'auth'
+    | 'userCreation'
+    | 'fileUpload'
+    | 'payment';
   /**
    * @deprecated Don't use. It strips quotes, "--" and the word "script" from
    * every string in the body, changing what users save. Validate the body

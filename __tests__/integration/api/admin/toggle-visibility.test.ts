@@ -18,8 +18,9 @@ const m = () => ({
 });
 
 const toggle = async (isPublic: boolean) => {
-  const { POST } =
-    await import('@/app/api/admin/activities/[id]/toggle-visibility/route');
+  const { POST } = await import(
+    '@/app/api/admin/activities/[id]/toggle-visibility/route'
+  );
   return POST(
     new Request('http://localhost/x', {
       method: 'POST',

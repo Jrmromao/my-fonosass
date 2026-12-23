@@ -223,7 +223,8 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
       .slice(0, 2) || 'U';
 
   const preferences = user?.unsafeMetadata?.preferences as
-    Preferences | undefined;
+    | Preferences
+    | undefined;
   const phonemes = preferences?.phonemes ?? [];
 
   const subscribed = !!stats?.data?.subscribed;
