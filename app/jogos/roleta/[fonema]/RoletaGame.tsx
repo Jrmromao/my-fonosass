@@ -30,11 +30,11 @@ const LABEL_OUTER_RADIUS = 162;
 const LABEL_FONT_SIZE = 16.5;
 
 const SEGMENT_TONES = [
-  'fill-sky-100',
-  'fill-sun-100',
-  'fill-coral-50',
-  'fill-cream-100',
-  'fill-violet-100',
+  'fill-sky-300',
+  'fill-sun-300',
+  'fill-coral-300',
+  'fill-violet-300',
+  'fill-coral-200',
 ] as const;
 
 function polarPoint(radius: number, angleDeg: number) {
