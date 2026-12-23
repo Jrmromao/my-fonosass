@@ -20,6 +20,7 @@ export const AUDIT_RETENTION_MONTHS = 6;
 /** Closed list of action codes (keeps the trail searchable and consistent). */
 export const AuditAction = {
   WAITING_LIST_READ: 'admin.waiting_list.read',
+  LEADS_READ: 'admin.leads.read',
   CORRECTION_RESOLVE: 'admin.correction_request.resolve',
   ACTIVITIES_SYNC: 'admin.activities.sync',
   FREE_SAMPLES_SET: 'admin.free_samples.set',

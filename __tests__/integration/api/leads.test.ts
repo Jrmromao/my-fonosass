@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+// Captura de e-mail (app/api/leads/route.ts): formato padrão de resposta,
+// rate limit, validação Zod, honeypot e nenhum dado pessoal nos logs.
+
+jest.mock('next/server', () => ({
+  NextResponse: {
+    json: (data: unknown, init?: { status?: number; headers?: HeadersInit }) =>
+      new Response(JSON.stringify(data), {
+        status: init?.status ?? 200,
+        headers: init?.headers,
+      }),
+  },
+}));
+
+const mockCheck = jest.fn(async () => ({ success: true }));
+jest.mock('@/lib/security/rateLimiter', () => ({
+  rateLimiters: { userCreation: { checkAsync: () => mockCheck() } },
+}));
+
+const mockSaveLead = jest.fn(async (_input: unknown) => ({ added: true }));
+jest.mock('@/lib/leads/leadStore', () => ({
+  saveLead: (input: unknown) => mockSaveLead(input),
+}));
+
+const mockLogError = jest.fn();
+jest.mock('@/lib/logger', () => ({
+  logger: {
+    error: (...args: unknown[]) => mockLogError(...args),
+    warn: jest.fn(),
+    info: jest.fn(),
+    debug: jest.fn(),
+  },
+}));
+
+const VALID = {
+  email: 'Ana@Example.com',
+  source: 'roleta',
+  phoneme: 's',
+};
+
+const post = async (body: unknown) => {
+  const { POST } = await import('@/app/api/leads/route');
+  return POST(
+    new Request('http://localhost/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }) as never
+  );
+};
+
+describe('POST /api/leads', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCheck.mockResolvedValue({ success: true });
+    mockSaveLead.mockResolvedValue({ added: true });
+  });
+
+  it('saves a normalized lead and answers 201 { success: true }', async () => {
+    const res = await post(VALID);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ success: true });
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(mockSaveLead).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      source: 'roleta',
+      phoneme: 's',
+    });
+  });
+
+  it('answers 400 with per-field errors for invalid input', async () => {
+    const res = await post({ email: 'x', source: 'outro', extra: true });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as {
+      success: boolean;
+      error: string;
+      fields: Record<string, string[]>;
+    };
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('Confira os campos e tente novamente.');
+    expect(Object.keys(body.fields)).toEqual(
+      expect.arrayContaining(['email', 'source'])
+    );
+    expect(mockSaveLead).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a body that is not JSON', async () => {
+    const res = await post('not json');
+    expect(res.status).toBe(400);
+    expect(mockSaveLead).not.toHaveBeenCalled();
+  });
+
+  it('answers 429 when rate limited', async () => {
+    mockCheck.mockResolvedValue({ success: false });
+    const res = await post(VALID);
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { success: boolean }).success).toBe(false);
+    expect(mockSaveLead).not.toHaveBeenCalled();
+  });
+
+  it('pretends success for bots that fill the honeypot', async () => {
+    const res = await post({ ...VALID, website: 'http://spam.example' });
+    expect(res.status).toBe(201);
+    expect(mockSaveLead).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 and logs without the e-mail when saving fails', async () => {
+    mockSaveLead.mockRejectedValue(new Error('S3 down'));
+    const res = await post(VALID);
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { success: boolean; error: string };
+    expect(body.success).toBe(false);
+    expect(body.error).not.toMatch(/S3/);
+
+    expect(mockLogError).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(mockLogError.mock.calls[0]);
+    expect(logged).not.toMatch(/ana@example\.com/i);
+  });
+});

@@ -15,6 +15,7 @@ import PhonemeLibrary, {
   type TopicCount,
 } from './PhonemeLibrary';
 import PricingSection from './PricingSection';
+import RoletaTeaser from './RoletaTeaser';
 import { isChristmasSeason } from '@/lib/seasonal';
 import { SeasonalOrnaments, SeasonalSnow } from './SeasonalDecor';
 
@@ -210,6 +211,8 @@ export default function HomeLanding({
           freePreview={freePreview}
           totalActivities={totalActivities}
         />
+
+        <RoletaTeaser />
 
         {/* FAQ */}
         <section

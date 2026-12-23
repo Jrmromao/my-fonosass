@@ -1,5 +1,6 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
+import EmailCaptureForm from '@/components/leads/EmailCaptureForm';
 import {
   getRoletaConfig,
   ROLETA_OPTIONS,
@@ -152,6 +153,12 @@ export default async function RoletaPage({ params }: RoletaPageProps) {
               >
                 Ver planos
               </Link>
+            </div>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
+            <div className="mx-auto max-w-md">
+              <EmailCaptureForm source="roleta" phoneme={config.phoneme} />
             </div>
           </section>
         </div>

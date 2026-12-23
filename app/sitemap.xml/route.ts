@@ -3,6 +3,7 @@ import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
+import { ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 
@@ -100,6 +101,9 @@ export async function GET() {
       lastModified: toDate(postLastModified(post)),
     })),
     ...authorEntries,
+    ...ROLETA_PHONEME_KEYS.map((slug) => ({
+      url: `${BASE_URL}/jogos/roleta/${slug}`,
+    })),
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
   ];
