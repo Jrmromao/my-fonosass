@@ -1,3 +1,5 @@
+> **Substituído:** use `DESIGN_SYSTEM.md` e `.agents/rules.md`. Este arquivo é legado e pode estar desatualizado.
+
 # Styling & UI Standards
 
 ## Design System

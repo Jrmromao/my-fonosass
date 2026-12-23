@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { prisma } from '@/app/db';
 import { userSchema } from '@/lib/schema';
 import { clerkClient } from '@clerk/nextjs/server';
+import { requireAdmin } from '@/lib/activities/approval';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 
 // Data Transfer Object (DTO) for User
 export interface UserDto {
@@ -26,9 +28,46 @@ export type ActionResponse<T> = {
   error?: string;
 };
 
-import crypto from 'crypto'; // Node.js built-in module for random generation
+import crypto from 'crypto';
+import { logger } from '@/lib/logger'; // Node.js built-in module for random generation
 
 const clerk = await clerkClient();
+
+// Server actions are public HTTP endpoints: every action in this file manages
+// other users, so each one requires a real ADMIN session.
+async function denyUnlessAdmin(): Promise<ActionResponse<never> | null> {
+  try {
+    await requireAdmin();
+    return null;
+  } catch {
+    return { success: false, error: 'Forbidden' };
+  }
+}
+
+/** Audit trail for user-management actions (ids only, no personal data). */
+async function auditUserAction(
+  action:
+    | typeof AuditAction.USER_INSERT
+    | typeof AuditAction.USER_INVITE
+    | typeof AuditAction.USER_UPDATE
+    | typeof AuditAction.USER_REMOVE,
+  targetId?: string,
+  metadata?: Record<string, string | number | boolean | null>
+) {
+  try {
+    const { dbUserId } = await requireAdmin();
+    await recordAudit({
+      action,
+      actorType: 'ADMIN',
+      actorId: dbUserId,
+      targetType: 'User',
+      targetId,
+      metadata,
+    });
+  } catch {
+    // Already authorized above; the trail must never break the action.
+  }
+}
 
 // Mapper function to convert User to UserDto
 const mapUserToDto = (
@@ -50,6 +89,9 @@ const mapUserToDto = (
 
 // Remove a user by ID
 export const remove = async (id: string): Promise<ActionResponse<UserDto>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     const deletedUser = await prisma.user.delete({
       where: { id },
@@ -58,12 +100,13 @@ export const remove = async (id: string): Promise<ActionResponse<UserDto>> => {
         subscriptions: true,
       },
     });
+    await auditUserAction(AuditAction.USER_REMOVE, id);
     return {
       success: true,
       data: mapUserToDto(deletedUser),
     };
   } catch (error) {
-    console.error('Error removing user:', error);
+    logger.error('user-action', 'Error removing user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to remove user',
@@ -75,6 +118,9 @@ export const remove = async (id: string): Promise<ActionResponse<UserDto>> => {
 export const findById = async (
   id: string
 ): Promise<ActionResponse<UserDto>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     const user = await prisma.user.findUnique({
       where: { id },
@@ -96,7 +142,7 @@ export const findById = async (
       data: mapUserToDto(user),
     };
   } catch (error) {
-    console.error('Error finding user:', error);
+    logger.error('user-action', 'Error finding user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to find user',
@@ -106,6 +152,9 @@ export const findById = async (
 
 // Get all users
 export const getAll = async (): Promise<ActionResponse<UserDto[]>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     const users = await prisma.user.findMany({
       include: {
@@ -119,7 +168,7 @@ export const getAll = async (): Promise<ActionResponse<UserDto[]>> => {
       data: users.map(mapUserToDto),
     };
   } catch (error) {
-    console.error('Error getting all users:', error);
+    logger.error('user-action', 'Error getting all users', error);
     return {
       success: false,
       error:
@@ -132,6 +181,9 @@ export const getAll = async (): Promise<ActionResponse<UserDto[]>> => {
 export const insert = async (
   userData: z.infer<typeof userSchema>
 ): Promise<ActionResponse<any>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     // Validate input using Zod schema
     const validatedData = userSchema.parse(userData);
@@ -147,6 +199,9 @@ export const insert = async (
       },
     });
 
+    await auditUserAction(AuditAction.USER_INVITE, undefined, {
+      role: validatedData.role || 'USER',
+    });
     return {
       success: true,
       data: {
@@ -154,7 +209,11 @@ export const insert = async (
       },
     };
   } catch (error: unknown) {
-    console.error('Error creating invitation:', JSON.stringify(error, null, 2));
+    logger.error(
+      'user-action',
+      'Error creating invitation',
+      JSON.stringify(error, null, 2)
+    );
 
     // Type guard for Clerk-specific errors
     if (typeof error === 'object' && error !== null) {
@@ -186,6 +245,9 @@ export const insert = async (
 export const invite = async (
   userData: z.infer<typeof userSchema>
 ): Promise<ActionResponse<UserDto>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     // Validate input using Zod schema
     const validatedData = userSchema.parse(userData);
@@ -220,11 +282,18 @@ export const invite = async (
     //     // inviterUserId: process.env.CLERK_ADMIN_USER_ID, // Uncomment if needed
     // });
 
+    await auditUserAction(AuditAction.USER_INSERT, undefined, {
+      role: validatedData.role || 'USER',
+    });
     return {
       success: true,
     };
   } catch (error: unknown) {
-    console.error('Error inserting user:', JSON.stringify(error, null, 2));
+    logger.error(
+      'user-action',
+      'Error inserting user',
+      JSON.stringify(error, null, 2)
+    );
 
     // Type guard for Clerk-specific errors
     if (typeof error === 'object' && error !== null) {
@@ -258,6 +327,9 @@ export const update = async (
   id: string,
   userData: Partial<z.infer<typeof userSchema>>
 ): Promise<ActionResponse<UserDto>> => {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
+
   try {
     const updatedUser = await prisma.user.update({
       where: { id },
@@ -268,12 +340,17 @@ export const update = async (
       },
     });
 
+    // Field NAMES only (never values); `role` changes are the sensitive ones.
+    await auditUserAction(AuditAction.USER_UPDATE, id, {
+      fields: Object.keys(userData).slice(0, 8).join(','),
+      roleChanged: 'role' in userData,
+    });
     return {
       success: true,
       data: mapUserToDto(updatedUser),
     };
   } catch (error) {
-    console.error('Error updating user:', error);
+    logger.error('user-action', 'Error updating user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to update user',

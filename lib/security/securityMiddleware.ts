@@ -9,11 +9,13 @@ import { rateLimiters } from './rateLimiter';
 export interface SecurityConfig {
   requireAuth?: boolean;
   rateLimitType?:
-    | 'general'
-    | 'auth'
-    | 'userCreation'
-    | 'fileUpload'
-    | 'payment';
+    'general' | 'auth' | 'userCreation' | 'fileUpload' | 'payment';
+  /**
+   * @deprecated Don't use. It strips quotes, "--" and the word "script" from
+   * every string in the body, changing what users save. Validate the body
+   * with a Zod schema in the route instead (.kiro/rules.md, Security).
+   * No route uses it; __tests__/unit/security/sourceGuards.test.ts keeps it so.
+   */
   validateInput?: boolean;
   allowedMethods?: string[];
   maxBodySize?: number;
@@ -66,7 +68,7 @@ export class SecurityMiddleware {
       // 3. Rate limiting
       if (config.rateLimitType) {
         const limiter = rateLimiters[config.rateLimitType];
-        const rateLimitResult = limiter.check(request);
+        const rateLimitResult = await limiter.checkAsync(request);
 
         if (!rateLimitResult.success) {
           return {
@@ -228,9 +230,9 @@ export class SecurityMiddleware {
       }
     }
 
-    // Check for suspicious headers
+    // Check for suspicious headers. Not x-forwarded-host: Next.js and the
+    // Vercel proxy set it on every request, so it flagged all traffic.
     const suspiciousHeaders = [
-      'x-forwarded-host',
       'x-originating-ip',
       'x-remote-ip',
       'x-remote-addr',

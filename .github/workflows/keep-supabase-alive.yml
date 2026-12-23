@@ -1,0 +1,26 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: '0 8 * * 1,4' # Monday and Thursday, 08:00 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    steps:
+      - name: Ping ${{ matrix.env }} database
+        env:
+          DB_URL: ${{ matrix.env == 'prod' && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "❌ Missing secret for ${{ matrix.env }}"
+            exit 1
+          fi
+          psql "$DB_URL" -tAc "SELECT 1" | grep -q 1 \
+            && echo "✅ ${{ matrix.env }} DB alive" \
+            || (echo "❌ ${{ matrix.env }} DB ping failed" && exit 1)

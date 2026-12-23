@@ -21,7 +21,7 @@ export default function HeroSection() {
               </Button>
               <Button
                 variant="outline"
-                className="text-indigo-600 border-indigo-600 hover:bg-indigo-50 text-lg px-8 py-6 rounded-full transition-all duration-300"
+                className="text-indigo-600 border-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 text-lg px-8 py-6 rounded-full transition-all duration-300"
               >
                 Agende uma Demo
               </Button>

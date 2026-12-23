@@ -110,9 +110,9 @@ describe('Blog Functionality - Basic Tests', () => {
       const dateObj = new Date(date);
 
       expect(dateObj).toBeInstanceOf(Date);
-      expect(dateObj.getFullYear()).toBe(2024);
-      expect(dateObj.getMonth()).toBe(0); // January is 0
-      expect(dateObj.getDate()).toBe(20);
+      expect(dateObj.getUTCFullYear()).toBe(2024);
+      expect(dateObj.getUTCMonth()).toBe(0); // January is 0
+      expect(dateObj.getUTCDate()).toBe(20);
     });
 
     it('should handle invalid dates', () => {
@@ -181,11 +181,12 @@ describe('Blog Functionality - Basic Tests', () => {
 
   describe('Error Handling', () => {
     it('should handle missing required fields gracefully', () => {
-      const incompletePost = {
-        slug: 'incomplete-post',
-        title: 'Incomplete Post',
-        // Missing other required fields
-      };
+      const incompletePost: { slug: string; title: string; excerpt?: string } =
+        {
+          slug: 'incomplete-post',
+          title: 'Incomplete Post',
+          // Missing other required fields
+        };
 
       // Should not crash when accessing missing fields
       expect(incompletePost.slug).toBe('incomplete-post');

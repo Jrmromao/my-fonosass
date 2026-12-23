@@ -1,6 +1,10 @@
 import { prisma } from '@/app/db';
-import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
-import { auth } from '@clerk/nextjs/server';
+import { apiError, apiOk } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
+import { getResourceViewer } from '@/lib/resources/access';
+import { limitResourceRequest } from '@/lib/resources/rateLimit';
+import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
 import { NextRequest } from 'next/server';
 
 export const POST = async (
@@ -8,32 +12,22 @@ export const POST = async (
   { params }: { params: Promise<{ id: string }> }
 ) => {
   try {
+    const limited = await limitResourceRequest(request, 'download');
+    if (limited) return limited;
+
     const { id } = await params;
 
     if (!id) {
-      return SecurityMiddleware.createErrorResponse(
-        'Resource ID is required',
-        400
-      );
+      return apiError('Recurso não informado.', 400, { noStore: true });
     }
 
-    // Get user info (optional for downloads)
-    const { userId } = await auth();
-    let user = null;
+    const viewer = await getResourceViewer();
+    const user = viewer.userId ? { id: viewer.userId } : null;
 
-    if (userId) {
-      user = await prisma.user.findUnique({
-        where: { clerkUserId: userId },
-        select: { id: true },
-      });
-    }
-
-    // Get client info
-    const ipAddress =
-      request.headers.get('x-forwarded-for') ||
-      request.headers.get('x-real-ip') ||
-      'unknown';
-    const userAgent = request.headers.get('user-agent') || 'unknown';
+    // Pseudonymized: the raw IP is never stored for anonymous visitors.
+    const ipAddress = hashIp(getClientIp(request));
+    const userAgent =
+      request.headers.get('user-agent')?.slice(0, 255) || 'unknown';
 
     // Check if resource exists and is published
     const resource = await prisma.resource.findUnique({
@@ -50,14 +44,17 @@ export const POST = async (
     });
 
     if (!resource) {
-      return SecurityMiddleware.createErrorResponse('Resource not found', 404);
+      return apiError('Recurso não encontrado.', 404, { noStore: true });
     }
 
     // Check if user has permission to download (if not free)
-    if (!resource.isFree && !user) {
-      return SecurityMiddleware.createErrorResponse(
-        'Authentication required for premium resources',
-        401
+    if (!resource.isFree && !viewer.canAccessPremium) {
+      return apiError(
+        user
+          ? 'É necessária uma assinatura ativa para este recurso.'
+          : 'Entre na sua conta para acessar este recurso.',
+        user ? 403 : 401,
+        { noStore: true }
       );
     }
 
@@ -81,19 +78,14 @@ export const POST = async (
       },
     });
 
-    return SecurityMiddleware.createSecureResponse({
-      success: true,
-      data: {
-        downloadUrl: resource.downloadUrl,
-        title: resource.title,
-      },
-      message: 'Download recorded successfully',
-    });
-  } catch (error) {
-    console.error('Error recording download:', error);
-    return SecurityMiddleware.createErrorResponse(
-      'Failed to record download',
-      500
+    return apiOk(
+      { downloadUrl: resource.downloadUrl, title: resource.title },
+      { noStore: true }
     );
+  } catch (error) {
+    logger.error('resources', 'Failed to record download', error);
+    return apiError('Não foi possível registrar o download.', 500, {
+      noStore: true,
+    });
   }
 };

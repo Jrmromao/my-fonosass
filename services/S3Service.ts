@@ -12,11 +12,11 @@ import {
   ListObjectsV2Command,
   PutBucketEncryptionCommand,
   PutPublicAccessBlockCommand,
-  S3Client,
-  type S3ClientConfig,
+  type S3Client,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
-import https from 'https';
+import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 class S3Service {
   private static instance: S3Service;
@@ -25,24 +25,9 @@ class S3Service {
 
   private constructor() {
     this.mainBucketName = process.env.AWS_S3_BUCKET_NAME as string;
-
-    const clientConfig: S3ClientConfig = {
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-      },
-      region: process.env.AWS_REGION as string,
-      requestHandler: {
-        httpOptions: {
-          agent: new https.Agent({
-            secureProtocol: 'TLSv1_2_method',
-            minVersion: 'TLSv1.2',
-          }),
-        },
-      },
-    };
-
-    this.s3Client = new S3Client(clientConfig);
+    // TLS: the SDK v3 ignored the old `httpOptions.agent` setting (an SDK v2
+    // option); AWS S3 endpoints require TLS 1.2+ on their side.
+    this.s3Client = createS3Client();
   }
 
   public static getInstance(): S3Service {
@@ -114,7 +99,7 @@ class S3Service {
             })
           );
         } catch (createError: any) {
-          console.error('Failed to create bucket:', {
+          logger.error('s3service', 'Failed to create bucket', {
             name: createError.name,
             message: createError.message,
             code: createError.$metadata?.httpStatusCode,
@@ -122,7 +107,7 @@ class S3Service {
           throw createError;
         }
       } else {
-        console.error('Unexpected error checking bucket:', {
+        logger.error('s3service', 'Unexpected error checking bucket', {
           name: error.name,
           message: error.message,
           code: error.$metadata?.httpStatusCode,
@@ -291,7 +276,7 @@ class S3Service {
       await this.ensureMainBucketExists();
       return true;
     } catch (error) {
-      console.error('AWS S3Service connection test failed:', error);
+      logger.error('s3service', 'AWS S3Service connection test failed', error);
       return false;
     }
   }

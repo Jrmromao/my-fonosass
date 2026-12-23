@@ -7,6 +7,18 @@
  */
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { BLOG_SLUG_PATTERN, parseBlogPost } from '../lib/blog';
+import { listPublicTopics, topicHeading } from '../lib/publicTopics';
+import { generateActivityContent } from '../lib/activities/generateContent';
+import { checkCoherence } from '../lib/activities/coherenceGate';
+import { ActivityPDFRenderer } from '../lib/activities/pdfRenderer';
+import { getWordIllustrations } from '../lib/activities/illustrator';
+import { generateSortActivity } from '../lib/activities/sortActivity';
+import { renderSortPdf, type CardImages } from '../lib/activities/sortRenderer';
+import {
+  buildCategorizeActivity,
+  CATEGORIZE_DATASETS,
+} from '../lib/activities/categorizeActivity';
 
 const GEMINI_KEY = process.env.GOOGLE_CLOUD_API_KEY!;
 const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -55,40 +67,6 @@ const ACTIVITY_TYPES = [
 ] as const;
 const AGES = [4, 6, 9, 12];
 
-async function geminiImage(prompt: string): Promise<Buffer | null> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-      }),
-    }
-  );
-  const data = await res.json();
-  if (!res.ok) {
-    console.error(
-      '    API error:',
-      data.error?.message || JSON.stringify(data).slice(0, 200)
-    );
-    return null;
-  }
-  if (!data.candidates?.[0]) {
-    console.error('    No candidates in response');
-    return null;
-  }
-  const imgPart = data.candidates[0].content.parts.find(
-    (p: any) => p.inlineData
-  );
-  if (!imgPart) {
-    console.error('    Response had text but no image');
-    return null;
-  }
-  return Buffer.from(imgPart.inlineData.data, 'base64');
-}
-
 async function geminiText(prompt: string): Promise<string> {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
@@ -118,51 +96,6 @@ async function sendTelegram(message: string) {
   });
 }
 
-async function sendActivityForReview(activity: {
-  imageBuffer: Buffer;
-  phoneme: string;
-  type: string;
-  topic: string;
-  age: number;
-  s3Key: string;
-  s3Url: string;
-}) {
-  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT) return;
-
-  const APP_URL =
-    process.env.NEXT_PUBLIC_APP_URL || 'https://www.almanaquedafala.com.br';
-  const approveUrl = `${APP_URL}/api/activities/review?action=approve&key=${encodeURIComponent(activity.s3Key)}`;
-  const rejectUrl = `${APP_URL}/api/activities/review?action=reject&key=${encodeURIComponent(activity.s3Key)}`;
-
-  const formData = new FormData();
-  formData.append('chat_id', TELEGRAM_CHAT);
-  formData.append(
-    'photo',
-    new Blob([activity.imageBuffer], { type: 'image/png' }),
-    'activity.png'
-  );
-  formData.append(
-    'caption',
-    `Nova atividade\n\nFonema: /${activity.phoneme}/\nTipo: ${activity.type}\nTema: ${activity.topic}\nIdade: ${activity.age} anos`
-  );
-  formData.append(
-    'reply_markup',
-    JSON.stringify({
-      inline_keyboard: [
-        [
-          { text: '✅ Aprovar', url: approveUrl },
-          { text: '❌ Rejeitar', url: rejectUrl },
-        ],
-      ],
-    })
-  );
-
-  await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto`, {
-    method: 'POST',
-    body: formData,
-  });
-}
-
 async function uploadToS3(
   key: string,
   body: Buffer,
@@ -181,237 +114,152 @@ async function uploadToS3(
 
 // ─── ACTIVITIES ───────────────────────────────────────────────
 
+// Curated phonemes with a vetted word bank. We restrict automated generation
+// to these so every activity has phonetically-correct, well-spelled content.
+const CURATED_PHONEMES = new Set([
+  'R',
+  'L',
+  'S',
+  'Z',
+  'CH',
+  'J',
+  'K',
+  'G',
+  'LH',
+]);
+
+// Map the script's type list to the deterministic pipeline's supported types.
+// COLOR_SPEAK is a picture-word activity, same shape as FIND_CIRCLE.
+const TYPE_MAP: Record<
+  string,
+  'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME' | 'CROSSWORD'
+> = {
+  FIND_CIRCLE: 'FIND_CIRCLE',
+  WORD_SEARCH: 'WORD_SEARCH',
+  BOARD_GAME: 'BOARD_GAME',
+  COLOR_SPEAK: 'FIND_CIRCLE',
+};
+
+function ageToRange(age: number): string {
+  if (age <= 3) return 'TODDLER';
+  if (age <= 5) return 'PRESCHOOL';
+  if (age <= 12) return 'CHILD';
+  if (age <= 17) return 'TEENAGER';
+  return 'ADULT';
+}
+
+function ageToDifficulty(age: number): 'EASY' | 'MEDIUM' | 'HARD' {
+  if (age <= 5) return 'EASY';
+  if (age <= 9) return 'MEDIUM';
+  return 'HARD';
+}
+
+/**
+ * Generate activities with the deterministic content + layout pipeline.
+ *
+ * Content (words, grid, crossword) comes from generateActivityContent(), which
+ * validates against the curated word bank and rebuilds puzzles in code. Layout
+ * is drawn by ActivityPDFRenderer. The image model is used ONLY for per-word
+ * clip-art (illustrator.ts), never for text or puzzle structure — this is what
+ * fixes the misspellings, broken grids, and wrong-phoneme words.
+ */
 async function generateActivities(phonemes: string[]) {
   console.log(
     `\n🎨 Generating activities for phonemes: ${phonemes.join(', ')}\n`
   );
   let count = 0;
 
-  for (const phoneme of phonemes) {
-    // Pick random combos for variety
-    const combos = [];
-    for (let i = 0; i < 10; i++) {
-      combos.push({
-        type: ACTIVITY_TYPES[i % ACTIVITY_TYPES.length],
-        topic: TOPICS[i % TOPICS.length],
-        age: AGES[i % AGES.length],
-      });
+  for (const [phonemeIndex, rawPhoneme] of phonemes.entries()) {
+    const phoneme = rawPhoneme.toUpperCase();
+
+    if (!CURATED_PHONEMES.has(phoneme)) {
+      console.log(
+        `  ⏭️ Skipping /${rawPhoneme}/ — no curated word bank (not yet supported)`
+      );
+      continue;
     }
 
-    for (const combo of combos) {
-      const style =
-        combo.age <= 5
-          ? 'Very childish, kindergarten style, big bubbly fonts, thick outlines, stars and hearts'
-          : combo.age <= 8
-            ? 'Colorful, playful, fun adventurous style, cute illustrations'
-            : combo.age <= 11
-              ? 'Modern, engaging like a real board game, cool dynamic fonts'
-              : 'Clean, modern workbook style, not childish';
+    // One activity per phoneme; vary type/topic/age across phonemes.
+    const rawType = ACTIVITY_TYPES[phonemeIndex % ACTIVITY_TYPES.length];
+    const type = TYPE_MAP[rawType];
+    const topic = TOPICS[phonemeIndex % TOPICS.length];
+    const age = AGES[phonemeIndex % AGES.length];
 
-      // ═══ STEP 1: Generate validated word list ═══
-      const wordListPrompt = `Liste exatamente 8 palavras em português brasileiro que:
-1. Contenham o fonema /${phoneme}/ (na posição inicial, medial ou final)
-2. Sejam do tema "${combo.topic}"
-3. Sejam adequadas para crianças de ${combo.age} anos
-4. Tenham ortografia 100% correta em português brasileiro
+    try {
+      // Target initial position for picture-word sheets (most common clinical
+      // starting point); other types stay position-agnostic for now.
+      const position =
+        type === 'FIND_CIRCLE' ? ('initial' as const) : undefined;
 
-Responda APENAS com as palavras separadas por vírgula, sem numeração, sem explicação.`;
+      // ═══ STEP 1: Deterministic, validated content (text only) ═══
+      const content = await generateActivityContent({
+        type,
+        phoneme,
+        topic,
+        age,
+        position,
+      });
 
-      const wordListRaw = await geminiText(wordListPrompt);
-      const words = wordListRaw
-        .split(',')
-        .map((w) => w.trim().toLowerCase())
-        .filter((w) => w.length > 0)
-        .slice(0, 8);
-
-      if (words.length < 4) {
-        console.log(`  ⚠️ Insufficient words for /${phoneme}/ ${combo.topic}`);
-        continue;
-      }
-
-      // ═══ STEP 2: Generate image WITHOUT watermark ═══
-      const prompt = `Create a premium A4 portrait activity sheet for kids age ${combo.age} speech therapy.
-
-CONTENT:
-- Theme: ${combo.topic}
-- Phoneme: /${phoneme}/
-- Activity type: ${combo.type.replace('_', ' ').toLowerCase()}
-- All text in Brazilian Portuguese
-- MANDATORY WORDS TO INCLUDE: ${words.join(', ')}
-- These words MUST appear correctly spelled in the activity
-
-VISUAL STYLE:
-- Background: clean white
-- Primary accent color: warm orange/coral (#f97316)
-- Secondary colors: soft gray borders, light orange highlights
-- ${style}
-- Header: activity title in bold, phoneme badge in orange circle, age indicator
-- DO NOT add any footer or watermark text — this will be added programmatically
-
-BRAND ELEMENTS:
-- 3-4 small colorful balloons as corner decorations
-- Each balloon has a single letter/phoneme on it
-- Balloons use these colors: #6366f1, #ec4899, #f59e0b, #10b981, #8b5cf6
-- Clean rounded borders on activity areas
-- Professional workbook quality
-
-CRITICAL:
-- Every word MUST be spelled correctly in Portuguese
-- All words MUST contain the phoneme /${phoneme}/
-- Do NOT add any watermark or footer text
-- Do NOT invent words that don't exist in Portuguese`;
-
-      // ═══ STEP 3: Generate with retry (max 2 attempts) ═══
-      let img: Buffer | null = null;
-      let qualityScore = 0;
-      let validationResult: any = null;
-
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          img = await geminiImage(attempt === 0 ? prompt : prompt + '\n\nPREVIOUS ATTEMPT FAILED. Fix: ensure all words are correctly spelled and contain the phoneme.');
-          if (!img) break;
-
-          // ═══ STEP 4: AI Vision validation with confidence scoring ═══
-          const validationPrompt = `Analise esta imagem de atividade terapêutica infantil. Responda APENAS com JSON:
-{
-  "words_readable": true/false,
-  "spelling_errors": [],
-  "words_with_phoneme": 0,
-  "total_words_visible": 0,
-  "age_appropriate": true/false,
-  "professional_quality": true/false,
-  "confidence_score": 0-100
-}
-
-Critérios de pontuação (confidence_score):
-- Palavras legíveis e corretas: +30 pontos
-- Todas contêm o fonema /${phoneme}/: +30 pontos
-- Visual profissional e adequado à idade ${combo.age}: +20 pontos
-- Sem erros ortográficos: +20 pontos
-- Cada erro ortográfico: -15 pontos
-
-Palavras esperadas: ${words.join(', ')}
-Fonema alvo: /${phoneme}/`;
-
-          const valRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [
-                    { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
-                    { text: validationPrompt },
-                  ],
-                }],
-              }),
-            }
-          );
-          const valData = await valRes.json();
-          const valText = valData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const jsonMatch = valText.match(/\{[\s\S]*\}/);
-
-          if (jsonMatch) {
-            validationResult = JSON.parse(jsonMatch[0]);
-            qualityScore = validationResult.confidence_score || 0;
-          } else {
-            qualityScore = 70; // Can't validate — assume moderate quality
-          }
-
-          if (qualityScore >= 70) break; // Good enough, stop retrying
-          console.log(`  ⚠️ Attempt ${attempt + 1} scored ${qualityScore}/100 — retrying...`);
-        } catch (err: any) {
-          console.log(`  ❌ Attempt ${attempt + 1} error: ${err.message}`);
-        }
-
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-
-      if (!img || qualityScore < 40) {
-        console.log(`  ⏭️ Skipping /${phoneme}/ ${combo.type} — score ${qualityScore}/100 (min 40)`);
-        continue;
-      }
-
-      // ═══ STEP 5: All activities go to PENDING_REVIEW — admin approves via Telegram/dashboard ═══
-      const status = 'PENDING_REVIEW';
-
-      // ═══ STEP 6: Wrap in branded PDF + upload to S3 ═══
-      try {
-        const { PDFDocument, rgb, StandardFonts } = require('pdf-lib');
-
-        // Create branded PDF with the activity image
-        const pdfDoc = await PDFDocument.create();
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const image = await pdfDoc.embedPng(img);
-
-        // Brand colors
-        const navy = rgb(30 / 255, 41 / 255, 59 / 255);
-        const gray400 = rgb(148 / 255, 163 / 255, 184 / 255);
-
-        // Layout
-        const margin = 40;
-        const headerHeight = 56;
-        const footerHeight = 36;
-        const maxWidth = 595 - margin * 2; // A4 width
-        const scale = Math.min(maxWidth / image.width, 1);
-        const imgWidth = image.width * scale;
-        const imgHeight = image.height * scale;
-        const pageWidth = 595;
-        const pageHeight = imgHeight + headerHeight + footerHeight + margin * 2;
-
-        const page = pdfDoc.addPage([pageWidth, pageHeight]);
-
-        // Header bar
-        page.drawRectangle({ x: 0, y: pageHeight - headerHeight, width: pageWidth, height: headerHeight, color: navy });
-        page.drawText('almanaquedafala.com.br', { x: margin, y: pageHeight - 35, size: 14, font: fontBold, color: rgb(1, 1, 1) });
-
-        const activityTitle = `${combo.type.replace('_', ' ')} — ${combo.topic} (/${phoneme}/)`;
-        page.drawText(activityTitle, { x: margin, y: pageHeight - 50, size: 9, font, color: rgb(0.8, 0.8, 0.8) });
-
-        // Image
-        const imgX = (pageWidth - imgWidth) / 2;
-        const imgY = footerHeight + margin;
-        page.drawImage(image, { x: imgX, y: imgY, width: imgWidth, height: imgHeight });
-
-        // Footer
-        page.drawRectangle({ x: 0, y: 0, width: pageWidth, height: footerHeight, color: rgb(0.98, 0.98, 0.99) });
-        page.drawLine({ start: { x: 0, y: footerHeight }, end: { x: pageWidth, y: footerHeight }, thickness: 0.5, color: rgb(0.9, 0.9, 0.92) });
-
-        const footerText = `Fonema /${phoneme}/ | ${combo.type.replace('_', ' ')} | Idade: ${combo.age} anos`;
-        page.drawText(footerText, { x: margin, y: 12, size: 8, font, color: gray400 });
-        page.drawText('almanaquedafala.com.br', {
-          x: pageWidth - margin - font.widthOfTextAtSize('almanaquedafala.com.br', 8),
-          y: 12, size: 8, font, color: navy,
-        });
-
-        const pdfBytes = await pdfDoc.save();
-        const pdfBuffer = Buffer.from(pdfBytes);
-
-        const key = `activities/${phoneme}/${combo.type.toLowerCase()}-${combo.topic}-age${combo.age}.pdf`;
-        const url = await uploadToS3(key, pdfBuffer, 'application/pdf');
-        count++;
+      // ═══ STEP 1b: Coherence gate — fail closed before anything else ═══
+      // Mirror of the image gate: an incoherent sheet must never reach S3 or a
+      // reviewer. Skip + log + notify, consistent with the rest of the flow.
+      const gate = checkCoherence({
+        type,
+        phoneme,
+        activity: content,
+        age,
+        position,
+      });
+      if (!gate.ok) {
         console.log(
-          `  [${count}] /${phoneme}/ ${combo.type} ${combo.topic} age${combo.age} — PDF created (score: ${qualityScore}/100)`
+          `  🚫 /${phoneme}/ ${rawType}: coerência falhou — ${gate.reasons.join('; ')}`
         );
-
-        // Send to Telegram for review with quality score (send PNG for visual preview)
-        await sendActivityForReview({
-          imageBuffer: img,
-          phoneme,
-          type: combo.type,
-          topic: combo.topic,
-          age: combo.age,
-          s3Key: key,
-          s3Url: url,
-        });
-
-        // Rate limit
-        await new Promise((r) => setTimeout(r, 3000));
-      } catch (err: any) {
-        console.log(`  ❌ /${phoneme}/ ${combo.type}: ${err.message}`);
+        await sendTelegram(
+          `🚫 *Atividade rejeitada (coerência)*\n/${phoneme}/ ${rawType} ${topic}\n${gate.reasons.join('\n')}`
+        );
+        continue;
       }
+
+      // ═══ STEP 2: Per-word clip-art (picture-word types only) ═══
+      let illustrations: Map<string, Buffer> | undefined;
+      if (type === 'FIND_CIRCLE') {
+        // Illustrate the answer words (the ones carrying the phoneme). Cached
+        // in S3 per word, so repeat words across sheets cost nothing.
+        const toIllustrate = (content.answers ?? content.items).slice(0, 8);
+        illustrations = await getWordIllustrations(
+          toIllustrate.map((w) => ({ word: w }))
+        );
+      }
+
+      // ═══ STEP 3: Deterministic PDF render ═══
+      const pdfBytes = await ActivityPDFRenderer.renderActivity(type, {
+        titulo: content.titulo,
+        instrucoes: content.instrucoes,
+        phoneme,
+        difficulty: ageToDifficulty(age),
+        ageRange: ageToRange(age),
+        items: content.items,
+        answers: content.answers,
+        grid: content.grid,
+        crossword: content.crossword,
+        illustrations,
+      });
+      const pdfBuffer = Buffer.from(pdfBytes);
+
+      // ═══ STEP 4: Upload to S3 (admin approves later via review flow) ═══
+      const key = `activities/${rawPhoneme.toLowerCase()}/${rawType.toLowerCase()}-${topic}-age${age}.pdf`;
+      await uploadToS3(key, pdfBuffer, 'application/pdf');
+      count++;
+      console.log(
+        `  [${count}] /${phoneme}/ ${rawType} ${topic} age${age} — PDF created (${content.items.length} items, ${illustrations?.size ?? 0} illustrations)`
+      );
+
+      // Review notification is sent by the sync-activities route after the
+      // DB row + single-use approvalToken exist.
+
+      await new Promise((r) => setTimeout(r, 1500));
+    } catch (err: any) {
+      console.log(`  ❌ /${phoneme}/ ${rawType}: ${err.message}`);
     }
   }
 
@@ -419,6 +267,100 @@ Fonema alvo: /${phoneme}/`;
     `🎨 *${count} atividades geradas!*\nFonemas: ${phonemes.join(', ')}\nAcesse o painel para revisar.`
   );
   console.log(`\n🎉 Done! ${count} activities uploaded to S3.`);
+}
+
+/**
+ * Generate rich "cut & sort" worksheets (one per theme). Content + layout are
+ * deterministic (sortActivity + sortRenderer); the image model only draws the
+ * per-card clip-art. Output matches the professional reference quality.
+ */
+async function generateSortActivities(themes: string[]) {
+  console.log(`\n✂️  Generating sort activities for: ${themes.join(', ')}\n`);
+  let count = 0;
+
+  for (const theme of themes) {
+    try {
+      const activity = await generateSortActivity({
+        theme,
+        age: 6,
+        cardCount: 12,
+      });
+
+      // Per-card clip-art -> data URIs for the HTML renderer (S3-cached).
+      const pngs = await getWordIllustrations(
+        activity.cards.map((c) => ({ word: c.word }))
+      );
+      const images: CardImages = new Map();
+      for (const [word, buf] of pngs) {
+        images.set(word, `data:image/png;base64,${buf.toString('base64')}`);
+      }
+
+      const pdf = await renderSortPdf(activity, images);
+
+      const key = `activities/sort/${theme.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+      await uploadToS3(key, pdf, 'application/pdf');
+      count++;
+      console.log(
+        `  [${count}] sort "${theme}" — "${activity.title}" (${activity.cards.length} cards, ${images.size} illustrations)`
+      );
+
+      await new Promise((r) => setTimeout(r, 1500));
+    } catch (err: any) {
+      console.log(`  ❌ sort "${theme}": ${err.message}`);
+    }
+  }
+
+  await sendTelegram(
+    `✂️ *${count} atividades de recortar geradas!*\nTemas: ${themes.join(', ')}\nAcesse o painel para revisar.`
+  );
+  console.log(`\n🎉 Done! ${count} sort activities uploaded to S3.`);
+}
+
+// ─── CATEGORIZE (semantic sort, Reference A) ──────────────────
+
+/**
+ * Generate categorize-by-attribute worksheets from VETTED datasets (Problem 7).
+ * No LLM in this path — the item→category mapping is hand-curated. Layout
+ * reuses the sort renderer. `ids` are dataset keys (default: all).
+ */
+async function generateCategorizeActivities(ids: string[]) {
+  console.log(`\n🧩 Generating categorize activities for: ${ids.join(', ')}\n`);
+  let count = 0;
+
+  for (const id of ids) {
+    const dataset = CATEGORIZE_DATASETS[id];
+    if (!dataset) {
+      console.log(`  ⏭️ Dataset "${id}" não encontrado — pulando`);
+      continue;
+    }
+    try {
+      const activity = buildCategorizeActivity(dataset);
+
+      const pngs = await getWordIllustrations(
+        activity.cards.map((c) => ({ word: c.word }))
+      );
+      const images: CardImages = new Map();
+      for (const [word, buf] of pngs) {
+        images.set(word, `data:image/png;base64,${buf.toString('base64')}`);
+      }
+
+      const pdf = await renderSortPdf(activity, images);
+      const key = `activities/categorize/${id}.pdf`;
+      await uploadToS3(key, pdf, 'application/pdf');
+      count++;
+      console.log(
+        `  [${count}] categorize "${id}" — "${activity.title}" (${activity.cards.length} cards)`
+      );
+      await new Promise((r) => setTimeout(r, 1500));
+    } catch (err: any) {
+      console.log(`  ❌ categorize "${id}": ${err.message}`);
+    }
+  }
+
+  await sendTelegram(
+    `🧩 *${count} atividades de classificar geradas!*\nConjuntos: ${ids.join(', ')}\nAcesse o painel para revisar.`
+  );
+  console.log(`\n🎉 Done! ${count} categorize activities uploaded to S3.`);
 }
 
 // ─── BLOG ─────────────────────────────────────────────────────
@@ -495,9 +437,17 @@ async function generateBlogPost(topic?: string) {
     const fresh = topics.filter(
       (t) =>
         !existingPosts.some((p: string) => {
-          const topicWords = t.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
-          const postWords = p.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
-          const overlap = topicWords.filter((w: string) => postWords.includes(w)).length;
+          const topicWords = t
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((w: string) => w.length > 3);
+          const postWords = p
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((w: string) => w.length > 3);
+          const overlap = topicWords.filter((w: string) =>
+            postWords.includes(w)
+          ).length;
           return overlap >= 2;
         })
     );
@@ -521,6 +471,12 @@ async function generateBlogPost(topic?: string) {
     .replace(/^-|-$/g, '')
     .slice(0, 60);
 
+  // An empty slug (e.g. a topic with no ASCII letters) would write "posts/.md".
+  if (!BLOG_SLUG_PATTERN.test(slug)) {
+    console.log(`  ❌ Could not derive a valid slug from "${selectedTopic}".`);
+    return;
+  }
+
   const filePath = `${postsDir}/${slug}.md`;
   if (existsSync(filePath)) {
     console.log(`  ⚠️ Post already exists: ${filePath}. Skipping.`);
@@ -540,7 +496,11 @@ Requisitos:
 - Público: fonoaudiólogos e pais de crianças em terapia
 
 IMPORTANTE - Conversão:
-- No meio do artigo, inclua um parágrafo natural mencionando que o Almanaque da Fala oferece atividades prontas para imprimir sobre este tema. Use algo como: "No Almanaque da Fala, disponibilizamos atividades ilustradas e prontas para imprimir que trabalham exatamente esse fonema. [Experimente grátis](/cadastro)."
+- Quando o artigo tratar de um fonema ou tema desta lista, inclua no máximo 3 links naturais para as páginas de atividades correspondentes, no formato markdown [texto](URL). Use SOMENTE estas URLs, nunca invente outras:
+${listPublicTopics()
+  .map((t) => `  - ${topicHeading(t)}: /atividades/${t.publicSlug}`)
+  .join('\n')}
+- Se nenhum tema da lista se aplicar, use um único link para /atividades.
 - No final, inclua um CTA claro: "Quer receber atividades prontas para usar na sua prática? Cadastre-se gratuitamente no Almanaque da Fala e acesse nossa biblioteca de materiais."
 - NÃO seja agressivo na venda. O CTA deve ser natural e útil, como uma recomendação de colega.
 
@@ -573,9 +533,25 @@ REGRAS SEO OBRIGATÓRIAS:
 - Sempre incluir authorRole: "Fonoaudióloga"
 authorInstagram: "https://www.instagram.com/fonoeliane"`;
 
-  const content = await geminiText(prompt);
-  if (!content) {
+  const rawContent = await geminiText(prompt);
+  if (!rawContent) {
     console.log('❌ Failed to generate');
+    return;
+  }
+
+  // The model sometimes wraps the whole file in a ```markdown fence.
+  const content = rawContent
+    .trim()
+    .replace(/^```(?:markdown|md)?\s*\n/, '')
+    .replace(/\n```$/, '');
+
+  // Never commit a post the site cannot build.
+  try {
+    parseBlogPost(slug, content);
+  } catch (err) {
+    console.log(
+      `  ❌ Generated post failed validation: ${(err as Error).message}`
+    );
     return;
   }
 
@@ -600,11 +576,23 @@ async function main() {
         ? ALL_PHONEMES
         : arg.split(',').map((p) => p.trim());
     await generateActivities(phonemes);
+  } else if (command === 'sort') {
+    // arg = comma-separated themes, e.g. "animais,alimentos"
+    const themes = arg
+      ? arg.split(',').map((t) => t.trim())
+      : ['animais', 'alimentos', 'objetos'];
+    await generateSortActivities(themes);
+  } else if (command === 'categorize') {
+    // arg = comma-separated dataset ids, e.g. "animais-movimento"
+    const ids = arg
+      ? arg.split(',').map((t) => t.trim())
+      : Object.keys(CATEGORIZE_DATASETS);
+    await generateCategorizeActivities(ids);
   } else if (command === 'blog') {
     await generateBlogPost(arg || undefined);
   } else {
     console.log(
-      'Usage: npx tsx scripts/generate-content.ts [activities|blog] [args]'
+      'Usage: npx tsx scripts/generate-content.ts [activities|sort|categorize|blog] [args]'
     );
   }
 }

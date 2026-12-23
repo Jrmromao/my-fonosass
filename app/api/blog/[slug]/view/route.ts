@@ -1,4 +1,9 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
+import { getTrackedBlogPost, truncate } from '@/lib/blog-tracking';
+import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
+import { rateLimiters } from '@/lib/security/rateLimiter';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(
@@ -6,46 +11,32 @@ export async function POST(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    const { slug } = await params;
-    const { ipAddress, userAgent, referer } = await request.json();
-
-    // Find or create blog post
-    let blogPost = await prisma.blogPost.findUnique({
-      where: { slug },
-    });
-
-    if (!blogPost) {
-      // Create blog post if it doesn't exist
-      blogPost = await prisma.blogPost.create({
-        data: {
-          slug,
-          title: slug
-            .replace(/-/g, ' ')
-            .replace(/\b\w/g, (l) => l.toUpperCase()),
-          viewCount: 0,
-          likeCount: 0,
-        },
-      });
+    const limit = await rateLimiters.general.checkAsync(request);
+    if (!limit.success) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
 
-    // Record the view
+    const { slug } = await params;
+    const body = await request.json().catch(() => ({}));
+
+    const blogPost = await getTrackedBlogPost(slug);
+    if (!blogPost) {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+
+    // IP is taken from the request, never from the client payload.
     await prisma.blogView.create({
       data: {
         postId: blogPost.id,
-        ipAddress,
-        userAgent,
-        referer,
+        ipAddress: hashIp(getClientIp(request)),
+        userAgent: truncate(body?.userAgent, 255),
+        referer: truncate(body?.referer, 500),
       },
     });
 
-    // Update view count
     const updatedPost = await prisma.blogPost.update({
       where: { id: blogPost.id },
-      data: {
-        viewCount: {
-          increment: 1,
-        },
-      },
+      data: { viewCount: { increment: 1 } },
     });
 
     return NextResponse.json({
@@ -53,7 +44,7 @@ export async function POST(
       viewCount: updatedPost.viewCount,
     });
   } catch (error) {
-    console.error('Error tracking blog view:', error);
+    logger.error('blog', 'Failed to track view', error);
     return NextResponse.json(
       { error: 'Failed to track view' },
       { status: 500 }
@@ -62,33 +53,21 @@ export async function POST(
 }
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
-
     const blogPost = await prisma.blogPost.findUnique({
       where: { slug },
-      select: {
-        viewCount: true,
-        likeCount: true,
-      },
+      select: { viewCount: true, likeCount: true },
     });
-
-    if (!blogPost) {
-      return NextResponse.json({
-        viewCount: 0,
-        likeCount: 0,
-      });
-    }
-
     return NextResponse.json({
-      viewCount: blogPost.viewCount,
-      likeCount: blogPost.likeCount,
+      viewCount: blogPost?.viewCount ?? 0,
+      likeCount: blogPost?.likeCount ?? 0,
     });
   } catch (error) {
-    console.error('Error fetching blog analytics:', error);
+    logger.error('blog', 'Failed to fetch analytics', error);
     return NextResponse.json(
       { error: 'Failed to fetch analytics' },
       { status: 500 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface CSRFResponse {
   success: boolean;
@@ -42,7 +43,7 @@ export function useCSRF() {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       setError(errorMessage);
-      console.error('Error fetching CSRF token:', err);
+      logger.error('usecsrf', 'Error fetching CSRF token', err);
       return null;
     } finally {
       setIsLoading(false);

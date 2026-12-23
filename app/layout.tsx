@@ -1,4 +1,7 @@
+import { safeJsonLd } from '@/lib/security/jsonLd';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
+import AnalyticsConsentBanner from '@/components/cookies/AnalyticsConsentBanner';
 import { Providers } from '@/components/Providers';
 import AccessibilityAudit from '@/components/accessibility/AccessibilityAudit';
 import WebVitals from '@/components/analytics/WebVitals';
@@ -8,37 +11,42 @@ import { ptBR } from '@clerk/localizations';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import { Inter, Nunito } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
+// Self-hosted (app/fonts, latin subset, variable weight; both SIL OFL).
+// next/font/google downloads from Google at build time, and a bad response
+// from Google failed a production build. Local files make builds offline.
+const inter = localFont({
+  src: './fonts/inter-latin-variable.woff2',
+  weight: '300 700',
   display: 'swap',
   preload: true,
   fallback: ['system-ui', 'arial'],
   variable: '--font-inter',
-  weight: ['300', '400', '500', '600', '700'],
 });
 
-const nunito = Nunito({
-  subsets: ['latin'],
+const nunito = localFont({
+  src: './fonts/nunito-latin-variable.woff2',
+  weight: '400 800',
   display: 'swap',
+  fallback: ['system-ui', 'arial'],
   variable: '--font-nunito',
-  weight: ['400', '600', '700', '800'],
 });
 
 export const metadata = {
   title: {
-    default: 'Almanaque da Fala - Solução Completa para Fonoaudiólogos',
+    default:
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     template: '%s | Almanaque da Fala',
   },
   description:
-    'Plataforma SaaS completa para fonoaudiólogos brasileiros. Gerencie pacientes, agendamentos, prontuários e exercícios terapêuticos em conformidade com LGPD e CFFa.',
+    'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças. Criadas e revisadas por fonoaudióloga.',
   keywords: [
     'fonoaudiologia',
     'fonoaudiólogo',
-    'SaaS',
-    'prontuários',
+    'atividades fonoaudiologia',
+    'exercícios por fonema',
     'exercícios fonoaudiológicos',
     'terapia da fala',
     'Brasil',
@@ -54,36 +62,27 @@ export const metadata = {
     telephone: false,
   },
   metadataBase: new URL('https://www.almanaquedafala.com.br'),
-  alternates: {
-    canonical: 'https://www.almanaquedafala.com.br',
-    languages: {
-      'pt-BR': 'https://www.almanaquedafala.com.br',
-      pt: 'https://www.almanaquedafala.com.br', // Fallback for Portuguese
-    },
-  },
+  // No canonical here: a layout canonical is inherited by every page that
+  // doesn't set its own, which told Google /faq, /contato etc. were copies
+  // of the homepage. Each public page sets `alternates.canonical` itself.
   openGraph: {
-    title: 'Almanaque da Fala - Solução Completa para Fonoaudiólogos',
+    title:
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     description:
-      'Plataforma SaaS completa para fonoaudiólogos brasileiros. Gerencie pacientes, agendamentos, prontuários e exercícios terapêuticos.',
+      'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças.',
     url: 'https://www.almanaquedafala.com.br',
     siteName: 'Almanaque da Fala',
     locale: 'pt_BR',
     type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Almanaque da Fala - Plataforma para Fonoaudiólogos',
-      },
-    ],
+    images: SHARE_IMAGES,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Almanaque da Fala - Solução Completa para Fonoaudiólogos',
+    title:
+      'Almanaque da Fala | Atividades prontas para imprimir, por fonema e por tema',
     description:
-      'Plataforma SaaS completa para fonoaudiólogos brasileiros. Gerencie pacientes, agendamentos e prontuários.',
-    images: ['/og-image.png'],
+      'Atividades prontas para imprimir, organizadas por fonema e por tema, para fonoaudiólogos que atendem crianças.',
+    images: [SHARE_IMAGES[0].url],
     creator: '@almanaquedafala',
   },
   robots: {
@@ -101,7 +100,7 @@ export const metadata = {
     google: process.env.GOOGLE_SITE_VERIFICATION,
   },
   category: 'healthcare',
-  classification: 'Speech Therapy Software',
+  classification: 'Fonoaudiologia',
   referrer: 'origin-when-cross-origin',
 };
 
@@ -111,32 +110,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider localization={ptBR}>
+    // Auth URLs set here (and in middleware.ts), so they don't depend on the
+    // NEXT_PUBLIC_CLERK_SIGN_*_URL env vars.
+    <ClerkProvider
+      localization={ptBR}
+      signInUrl="/entrar"
+      signUpUrl="/cadastro"
+      signInFallbackRedirectUrl="/painel"
+      signUpFallbackRedirectUrl="/painel"
+    >
       <html lang="pt-BR" suppressHydrationWarning>
         <head>
-          {/* Preload critical resources */}
-          <link
-            rel="preload"
-            href="/fonts/inter.woff2"
-            as="font"
-            type="font/woff2"
-            crossOrigin="anonymous"
-          />
-          <link
-            rel="preload"
-            href="/fonts/inter.woff"
-            as="font"
-            type="font/woff"
-            crossOrigin="anonymous"
-          />
-
           {/* DNS prefetch for external domains */}
-          <link rel="dns-prefetch" href="//www.googletagmanager.com" />
           <link rel="dns-prefetch" href="//va.vercel-scripts.com" />
           <link rel="dns-prefetch" href="//clerk.accounts.dev" />
 
           {/* Preconnect to external domains */}
-          <link rel="preconnect" href="https://www.googletagmanager.com" />
           <link rel="preconnect" href="https://va.vercel-scripts.com" />
           <link rel="preconnect" href="https://clerk.accounts.dev" />
 
@@ -148,7 +137,7 @@ export default function RootLayout({
             content="default"
           />
           <meta name="apple-mobile-web-app-title" content="Almanaque da Fala" />
-          <link rel="apple-touch-icon" href="/logo.png" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
           {/* Google Site Verification */}
           <meta
@@ -163,21 +152,19 @@ export default function RootLayout({
           <meta name="distribution" content="global" />
           <meta name="rating" content="general" />
           <meta name="revisit-after" content="1 days" />
-          <meta
-            name="robots"
-            content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-          />
+          {/* No hand-written robots meta: it rendered on every page next to
+              the one from `metadata.robots`, including pages set to noindex. */}
 
           {/* Structured Data for Better SEO */}
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
+              __html: safeJsonLd({
                 '@context': 'https://schema.org',
                 '@type': 'SoftwareApplication',
                 name: 'Almanaque da Fala',
                 description:
-                  'Plataforma SaaS completa para fonoaudiólogos brasileiros',
+                  'Atividades imprimíveis de fonoaudiologia infantil, organizadas por fonema e por tema',
                 url: 'https://www.almanaquedafala.com.br',
                 applicationCategory: 'HealthApplication',
                 operatingSystem: 'Web',
@@ -205,9 +192,12 @@ export default function RootLayout({
           </a>
 
           {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
-            <GoogleAnalytics
-              GA_MEASUREMENT_ID={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
-            />
+            <>
+              <GoogleAnalytics
+                GA_MEASUREMENT_ID={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
+              />
+              <AnalyticsConsentBanner />
+            </>
           )}
           <Providers>
             <StructuredData type="website" />
@@ -215,12 +205,12 @@ export default function RootLayout({
             <Analytics />
           </Providers>
           <SpeedInsights />
-          
+
           <WebVitals
             analyticsId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
             debug={process.env.NODE_ENV === 'development'}
           />
-          
+
           {/* <PerformanceMonitor /> */}
         </body>
       </html>

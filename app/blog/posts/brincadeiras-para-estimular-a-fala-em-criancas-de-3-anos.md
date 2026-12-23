@@ -65,7 +65,7 @@ A musicalidade da linguagem é um portal para a aquisição fonológica e o dese
 Atividades que envolvem tato, visão e audição, muitas vezes com materiais diversos.
 
 *   **Massinha de Modelar:** A manipulação da massinha pode ser acompanhada de muita conversa.
-    *   **Foco Fonoaudiológico:** Incentive a nomeação das cores, das formas criadas ("É uma bola azul!"), e das ações ("Estou amassando a massinha"). Se o objetivo for trabalhar um fonema específico, crie objetos que comecem com esse som (ex: "Vamos fazer um **p**ato de massinha"). No Almanaque da Fala, disponibilizamos atividades ilustradas e prontas para imprimir que trabalham exatamente esse fonema. [Experimente grátis](/cadastro).
+    *   **Foco Fonoaudiológico:** Incentive a nomeação das cores, das formas criadas ("É uma bola azul!"), e das ações ("Estou amassando a massinha"). Se o objetivo for trabalhar um fonema específico, crie objetos que comecem com esse som (ex: "Vamos fazer um **p**ato de massinha"). No Almanaque da Fala, há [atividades organizadas por fonema](/atividades), como as do [fonema /p/](/atividades/fonema-p), prontas para imprimir.
 
 *   **Caixa Surpresa/Cesto de Tesouros:** Uma caixa ou cesto com diversos objetos de diferentes texturas, tamanhos e sons.
     *   **Foco Fonoaudiológico:** Promove a nomeação de objetos, a descrição de suas características (macio, duro, redondo), e a formulação de hipóteses sobre o que está dentro da caixa.

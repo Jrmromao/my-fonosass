@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <rect width="1200" height="720" fill="#f5f3ff"/>
+  <rect x="56" y="44" width="150" height="34" rx="17" fill="#d5342f"/>
+  <text x="131" y="67" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1">FONEMA /S/</text>
+  <text x="1144" y="67" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#2e1065">Almanaque da Fala</text>
+  <text x="56" y="124" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#2e1065">Onde o /s/ aparece na palavra</text>
+  <text x="56" y="162" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#4b5563">A letra nem sempre tem o mesmo som. A posição na palavra muda a produção.</text>
+
+  <!-- Card 1 -->
+  <g>
+    <rect x="56" y="196" width="257" height="400" rx="20" fill="#ffffff" stroke="#e6e9ed" stroke-width="2"/>
+    <rect x="76" y="220" width="104" height="32" rx="16" fill="#d5342f"/>
+    <text x="128" y="242" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">som /s/</text>
+    <text x="76" y="294" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#2e1065">Início da palavra</text>
+    <text x="76" y="322" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#4b5563">como em sapo e sino</text>
+    <rect x="76" y="352" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="96" y="381" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">sapo</text>
+    <rect x="76" y="406" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="96" y="435" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">sino</text>
+    <rect x="76" y="460" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="96" y="489" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">sol</text>
+    <rect x="76" y="514" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="96" y="543" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">suco</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g>
+    <rect x="333" y="196" width="257" height="400" rx="20" fill="#ffffff" stroke="#e6e9ed" stroke-width="2"/>
+    <rect x="353" y="220" width="104" height="32" rx="16" fill="#d5342f"/>
+    <text x="405" y="242" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">som /s/</text>
+    <text x="353" y="294" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#2e1065">Com ss</text>
+    <text x="353" y="322" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#4b5563">o ss tem som de /s/</text>
+    <rect x="353" y="352" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="373" y="381" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">passeio</text>
+    <rect x="353" y="406" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="373" y="435" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">assado</text>
+    <rect x="353" y="460" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="373" y="489" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">pessoa</text>
+    <rect x="353" y="514" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="373" y="543" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">pêssego</text>
+  </g>
+
+  <!-- Card 3 -->
+  <g>
+    <rect x="610" y="196" width="257" height="400" rx="20" fill="#ffffff" stroke="#e6e9ed" stroke-width="2"/>
+    <rect x="630" y="220" width="104" height="32" rx="16" fill="#2e1065"/>
+    <text x="682" y="242" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">som /z/</text>
+    <text x="630" y="294" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#2e1065">S entre vogais</text>
+    <text x="630" y="322" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#4b5563">soa como o /z/, com vibração</text>
+    <rect x="630" y="352" width="217" height="44" rx="12" fill="#ede9fe"/>
+    <text x="650" y="381" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">casa</text>
+    <rect x="630" y="406" width="217" height="44" rx="12" fill="#ede9fe"/>
+    <text x="650" y="435" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">mesa</text>
+    <rect x="630" y="460" width="217" height="44" rx="12" fill="#ede9fe"/>
+    <text x="650" y="489" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">rosa</text>
+    <rect x="630" y="514" width="217" height="44" rx="12" fill="#ede9fe"/>
+    <text x="650" y="543" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">vaso</text>
+  </g>
+
+  <!-- Card 4 -->
+  <g>
+    <rect x="887" y="196" width="257" height="400" rx="20" fill="#ffffff" stroke="#e6e9ed" stroke-width="2"/>
+    <rect x="907" y="220" width="118" height="32" rx="16" fill="#d5342f"/>
+    <text x="966" y="242" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">som /S/</text>
+    <text x="907" y="294" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#2e1065">Fim da sílaba</text>
+    <text x="907" y="322" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="15" fill="#4b5563">arquifonema /S/</text>
+    <rect x="907" y="352" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="927" y="381" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">pasta</text>
+    <rect x="907" y="406" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="927" y="435" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">lápis</text>
+    <rect x="907" y="460" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="927" y="489" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">ônibus</text>
+    <rect x="907" y="514" width="217" height="44" rx="12" fill="#fdf0ef"/>
+    <text x="927" y="543" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" fill="#2e1065">mosca</text>
+  </g>
+
+  <line x1="56" y1="640" x2="1144" y2="640" stroke="#e6e9ed" stroke-width="2"/>
+  <text x="56" y="682" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" fill="#4b5563">A letra s muda de som conforme a posição. O trabalho terapêutico separa cada caso.</text>
+</svg>

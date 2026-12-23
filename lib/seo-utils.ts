@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_URL } from '@/lib/shareImage';
 /**
  * SEO Utilities for Almanaque da Fala
  * Provides helper functions for SEO optimization
@@ -21,7 +22,7 @@ export function generateMetaTags(seoData: SEOData) {
     description,
     keywords,
     canonicalUrl,
-    ogImage = '/og-image.png',
+    ogImage = SHARE_IMAGE_URL,
     noindex = false,
   } = seoData;
 

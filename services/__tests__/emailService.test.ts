@@ -14,6 +14,16 @@ jest.mock('resend', () => {
   };
 });
 
+const mockLogError = jest.fn();
+jest.mock('@/lib/logger', () => ({
+  logger: {
+    error: (...args: unknown[]) => mockLogError(...args),
+    warn: jest.fn(),
+    info: jest.fn(),
+    debug: jest.fn(),
+  },
+}));
+
 import { EmailService } from '../emailService';
 
 // Get the mockSend function from the mocked module
@@ -24,86 +34,6 @@ describe('EmailService', () => {
     jest.clearAllMocks();
   });
 
-  describe('sendDownloadLimitWarning', () => {
-    it('should send warning email with correct content', async () => {
-      mockSend.mockResolvedValue({ id: 'email-id' });
-
-      await EmailService.sendDownloadLimitWarning(
-        'user@test.com',
-        'João Silva',
-        1
-      );
-
-      expect(mockSend).toHaveBeenCalledWith({
-        from: 'Almanaque da Fala <noreply@almanaquedafala.com.br>',
-        to: 'user@test.com',
-        subject: '⚠️ Restam apenas 1 downloads gratuitos',
-        html: expect.stringContaining('Olá João Silva!'),
-      });
-      expect(mockSend).toHaveBeenCalledWith(
-        expect.objectContaining({
-          html: expect.stringContaining('1 downloads restantes'),
-        })
-      );
-    });
-
-    it('should handle email sending errors gracefully', async () => {
-      mockSend.mockRejectedValue(new Error('Email service error'));
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-      await EmailService.sendDownloadLimitWarning(
-        'user@test.com',
-        'João Silva',
-        1
-      );
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Error sending download limit warning:',
-        expect.any(Error)
-      );
-      consoleSpy.mockRestore();
-    });
-  });
-
-  describe('sendDownloadLimitReached', () => {
-    it('should send limit reached email with upgrade CTA', async () => {
-      mockSend.mockResolvedValue({ id: 'email-id' });
-
-      await EmailService.sendDownloadLimitReached(
-        'user@test.com',
-        'Maria Santos'
-      );
-
-      expect(mockSend).toHaveBeenCalledWith({
-        from: 'Almanaque da Fala <noreply@almanaquedafala.com.br>',
-        to: 'user@test.com',
-        subject: '🚫 Limite de downloads atingido - Upgrade para Pro',
-        html: expect.stringContaining('Olá Maria Santos!'),
-      });
-      expect(mockSend).toHaveBeenCalledWith(
-        expect.objectContaining({
-          html: expect.stringContaining('Upgrade Agora - R$ 39,90/mês'),
-        })
-      );
-    });
-
-    it('should handle email sending errors gracefully', async () => {
-      mockSend.mockRejectedValue(new Error('Email service error'));
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-      await EmailService.sendDownloadLimitReached(
-        'user@test.com',
-        'Maria Santos'
-      );
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Error sending download limit reached:',
-        expect.any(Error)
-      );
-      consoleSpy.mockRestore();
-    });
-  });
-
   describe('sendWelcomeEmail', () => {
     it('should send welcome email with onboarding content', async () => {
       mockSend.mockResolvedValue({ id: 'email-id' });
@@ -111,42 +41,90 @@ describe('EmailService', () => {
       await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
 
       expect(mockSend).toHaveBeenCalledWith({
-        from: 'Almanaque da Fala <noreply@almanaquedafala.com.br>',
+        attachments: expect.any(Array),
+        from: 'Eliane Mota <noreply@almanaquedafala.com.br>',
         to: 'newuser@test.com',
-        subject: '🎉 Bem-vindo ao Almanaque da Fala!',
-        html: expect.stringContaining('Bem-vindo, Pedro Costa!'),
+        subject: 'Boas-vindas ao Almanaque da Fala',
+        html: expect.stringContaining('Olá, Pedro!'),
       });
       expect(mockSend).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining('5 downloads gratuitos'),
+          // The free activities can change every month, so the email points
+          // to the "Grátis" badge instead of naming a phoneme.
+          html: expect.stringContaining(
+            'Baixe grátis as 2 atividades com o selo'
+          ),
         })
       );
     });
 
+    it('should be signed by Eliane Mota in pt-BR', async () => {
+      mockSend.mockResolvedValue({ id: 'email-id' });
+
+      await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
+
+      const { html } = mockSend.mock.calls[0][0];
+      expect(html).toContain('<strong>Eliane Mota</strong>');
+      expect(html).toContain('Um abraço');
+      expect(html).not.toMatch(/por mês|Contacto/);
+      expect(html).not.toMatch(/connosco|descarregar|\bvoce\b|\bOla\b/i);
+    });
+
+    it('should embed the logo inline (cid) instead of a remote URL', async () => {
+      mockSend.mockResolvedValue({ id: 'email-id' });
+
+      await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
+
+      const { html, attachments } = mockSend.mock.calls[0][0];
+      expect(html).toContain('src="cid:almanaque-logo"');
+      expect(attachments).toEqual([
+        expect.objectContaining({
+          contentId: 'almanaque-logo',
+          filename: 'logo.png',
+        }),
+      ]);
+    });
+
+    it('should escape HTML in the user name', async () => {
+      mockSend.mockResolvedValue({ id: 'email-id' });
+
+      await EmailService.sendWelcomeEmail(
+        'newuser@test.com',
+        '<script>alert(1)</script> X'
+      );
+
+      const { html } = mockSend.mock.calls[0][0];
+      expect(html).not.toContain('<script>');
+      expect(html).toContain('&lt;script&gt;');
+    });
+
     it('should include correct CTA links', async () => {
-      process.env.NEXT_PUBLIC_APP_URL = 'https://test.com';
       mockSend.mockResolvedValue({ id: 'email-id' });
 
       await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
 
       expect(mockSend).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining('https://test.com/dashboard/games'),
+          html: expect.stringContaining('/painel/biblioteca'),
         })
       );
     });
 
     it('should handle email sending errors gracefully', async () => {
       mockSend.mockRejectedValue(new Error('Email service error'));
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
 
       await EmailService.sendWelcomeEmail('newuser@test.com', 'Pedro Costa');
 
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Error sending welcome email:',
-        expect.any(Error)
+      expect(mockLogError).toHaveBeenCalledWith(
+        'email',
+        'Email failed',
+        expect.any(Error),
+        { label: 'Welcome' }
       );
-      consoleSpy.mockRestore();
+      // No recipient address in the log context (LGPD).
+      expect(JSON.stringify(mockLogError.mock.calls)).not.toContain(
+        'newuser@test.com'
+      );
     });
   });
 });

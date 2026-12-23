@@ -54,3 +54,10 @@ next-env.d.ts
 
 .playwright-mcp/
 .env*.local
+
+# Database/activity backups: full data dumps, never in git (they held
+# working approval tokens; see .gitleaksignore).
+/backups/
+
+# Per-worktree dev ports and containers (scripts/dev.sh)
+.dev-instance

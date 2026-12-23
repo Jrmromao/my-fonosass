@@ -30,41 +30,6 @@ export const aboutItems = [
   'Conformidade total com LGPD e padrões internacionais',
 ];
 
-export const plans = [
-  {
-    name: 'Básico',
-    price: 'R$ 97',
-    features: [
-      'Até 50 pacientes',
-      'Agendamento básico',
-      'Prontuário digital',
-      'Suporte por email',
-    ],
-  },
-  {
-    name: 'Profissional',
-    price: 'R$ 197',
-    features: [
-      'Pacientes ilimitados',
-      'Agendamento avançado',
-      'Prontuário digital',
-      'Relatórios e análises',
-      'Suporte prioritário',
-    ],
-  },
-  {
-    name: 'Clínica',
-    price: 'R$ 497',
-    features: [
-      'Múltiplos profissionais',
-      'Gestão completa',
-      'Telemedicina integrada',
-      'Personalização avançada',
-      'Suporte VIP',
-    ],
-  },
-];
-
 export const footerLinks = [
   { title: 'Produto', items: ['Recursos', 'Preços', 'Integrações'] },
   { title: 'Empresa', items: ['Sobre', 'Blog', 'Carreiras'] },

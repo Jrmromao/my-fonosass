@@ -87,6 +87,25 @@ module.exports = [
     },
   },
   {
+    // Server and shared code log through lib/logger.ts (.kiro/rules.md,
+    // "Logging"). A warning, not an error: existing calls are migrated as
+    // files are touched, and lint-staged shows it in every file you edit.
+    files: [
+      'app/**/*.{ts,tsx}',
+      'lib/**/*.{ts,tsx}',
+      'services/**/*.{ts,tsx}',
+      'components/**/*.{ts,tsx}',
+      'hooks/**/*.{ts,tsx}',
+      'middleware.ts',
+    ],
+    // lib/accessibility.ts is a dev-time audit that prints grouped output
+    // with console.group; it is not application logging.
+    ignores: ['lib/logger.ts', 'lib/accessibility.ts'],
+    rules: {
+      'no-console': 'warn',
+    },
+  },
+  {
     ignores: [
       'node_modules/**',
       '.next/**',

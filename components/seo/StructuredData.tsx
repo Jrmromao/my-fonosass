@@ -1,3 +1,5 @@
+import { COMPANY } from '@/lib/legal/company';
+import { safeJsonLd } from '@/lib/security/jsonLd';
 import Script from 'next/script';
 
 interface StructuredDataProps {
@@ -13,10 +15,10 @@ export default function StructuredData({
       '@type': 'Organization',
       name: 'Almanaque da Fala',
       alternateName: 'Almanaque da Fala',
-      url: 'https://almanaquedafala.com.br',
-      logo: 'https://almanaquedafala.com.br/logo.png',
+      url: 'https://www.almanaquedafala.com.br',
+      logo: 'https://www.almanaquedafala.com.br/logo.png',
       description:
-        'Plataforma SaaS completa para fonoaudiólogos brasileiros. Gerencie pacientes, agendamentos, prontuários e exercícios terapêuticos.',
+        'Biblioteca de atividades de fonoaudiologia para estimular a fala e a linguagem, para imprimir, organizadas por fonema e por tema, para fonoaudiólogos.',
       foundingDate: '2024',
       areaServed: {
         '@type': 'Country',
@@ -56,18 +58,10 @@ export default function StructuredData({
         name: 'Almanaque da Fala',
         alternateName: 'Almanaque da Fala',
         url: 'https://www.almanaquedafala.com.br',
-        description: 'Plataforma SaaS completa para fonoaudiólogos brasileiros',
+        description:
+          'Atividades de fonoaudiologia para imprimir, organizadas por fonema e por tema',
         inLanguage: 'pt-BR',
         isAccessibleForFree: false,
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate:
-              'https://www.almanaquedafala.com.br/dashboard?q={search_term_string}',
-          },
-          'query-input': 'required name=search_term_string',
-        },
         publisher: {
           '@type': 'Organization',
           name: 'Almanaque da Fala',
@@ -84,29 +78,9 @@ export default function StructuredData({
           ],
           contactPoint: {
             '@type': 'ContactPoint',
-            telephone: '+55-11-99999-9999',
+            email: COMPANY.contactEmail,
             contactType: 'customer service',
             availableLanguage: 'Portuguese',
-          },
-        },
-        application: {
-          '@type': 'SoftwareApplication',
-          name: 'Almanaque da Fala',
-          applicationCategory: 'HealthApplication',
-          operatingSystem: 'Web Browser',
-          offers: {
-            '@type': 'Offer',
-            price: '29.90',
-            priceCurrency: 'BRL',
-            priceValidUntil: '2025-12-31',
-            availability: 'https://schema.org/InStock',
-          },
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: '4.8',
-            reviewCount: '127',
-            bestRating: '5',
-            worstRating: '1',
           },
         },
       };
@@ -120,7 +94,7 @@ export default function StructuredData({
       id="structured-data"
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(getStructuredData()),
+        __html: safeJsonLd(getStructuredData()),
       }}
     />
   );

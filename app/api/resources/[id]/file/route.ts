@@ -1,7 +1,11 @@
 import { prisma } from '@/app/db';
+import { apiError } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
 import { generateResourcePDF } from '@/lib/pdfGenerator';
-import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
-import { auth } from '@clerk/nextjs/server';
+import { getResourceViewer } from '@/lib/resources/access';
+import { limitResourceRequest } from '@/lib/resources/rateLimit';
+import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const GET = async (
@@ -9,32 +13,24 @@ export const GET = async (
   { params }: { params: Promise<{ id: string }> }
 ) => {
   try {
+    // Anonymous callers allowed, and each call renders a PDF: rate limit first.
+    const limited = await limitResourceRequest(request, 'download');
+    if (limited) return limited;
+
     const { id } = await params;
 
     if (!id) {
-      return SecurityMiddleware.createErrorResponse(
-        'Resource ID is required',
-        400
-      );
+      return apiError('Recurso não informado.', 400, { noStore: true });
     }
 
-    // Get user info (optional for free downloads)
-    const { userId } = await auth();
-    let user = null;
+    // Who is asking (anonymous allowed for free resources)
+    const viewer = await getResourceViewer();
+    const user = viewer.userId ? { id: viewer.userId } : null;
 
-    if (userId) {
-      user = await prisma.user.findUnique({
-        where: { clerkUserId: userId },
-        select: { id: true },
-      });
-    }
-
-    // Get client info
-    const ipAddress =
-      request.headers.get('x-forwarded-for') ||
-      request.headers.get('x-real-ip') ||
-      'unknown';
-    const userAgent = request.headers.get('user-agent') || 'unknown';
+    // Pseudonymized: the raw IP is never stored for anonymous visitors.
+    const ipAddress = hashIp(getClientIp(request));
+    const userAgent =
+      request.headers.get('user-agent')?.slice(0, 255) || 'unknown';
 
     // Check if resource exists and is published (support both ID and slug)
     const resource = await prisma.resource.findFirst({
@@ -58,14 +54,17 @@ export const GET = async (
     });
 
     if (!resource) {
-      return SecurityMiddleware.createErrorResponse('Resource not found', 404);
+      return apiError('Recurso não encontrado.', 404, { noStore: true });
     }
 
     // Check if user has permission to download (if not free)
-    if (!resource.isFree && !user) {
-      return SecurityMiddleware.createErrorResponse(
-        'Authentication required for premium resources',
-        401
+    if (!resource.isFree && !viewer.canAccessPremium) {
+      return apiError(
+        user
+          ? 'É necessária uma assinatura ativa para este recurso.'
+          : 'Entre na sua conta para acessar este recurso.',
+        user ? 403 : 401,
+        { noStore: true }
       );
     }
 
@@ -114,24 +113,14 @@ export const GET = async (
         },
       });
     } catch (pdfError) {
-      console.error('Error generating PDF:', pdfError);
-
-      // Fallback: return error message
-      return new NextResponse(
-        `Error generating PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}`,
-        {
-          status: 500,
-          headers: {
-            'Content-Type': 'text/plain',
-          },
-        }
-      );
+      // Generic message only; details stay in the server log.
+      logger.error('resources', 'Failed to generate PDF', pdfError);
+      return apiError('Não foi possível gerar o PDF.', 500, { noStore: true });
     }
   } catch (error) {
-    console.error('Error serving PDF file:', error);
-    return SecurityMiddleware.createErrorResponse(
-      'Failed to serve PDF file',
-      500
-    );
+    logger.error('resources', 'Failed to serve PDF file', error);
+    return apiError('Não foi possível baixar o arquivo.', 500, {
+      noStore: true,
+    });
   }
 };

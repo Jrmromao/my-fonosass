@@ -1,13 +1,13 @@
 import { prisma } from '@/app/db';
+import {
+  claimWebhookEvent,
+  releaseWebhookEvent,
+} from '@/lib/webhooks/idempotency';
 import { stripe } from '@/lib/stripe';
 import { clerkClient } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type { Stripe } from 'stripe';
-
-// Rate limiting setup
-const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute window
-const MAX_REQUESTS_PER_WINDOW = 50;
-const requestTimestamps: number[] = [];
+import { logger } from '@/lib/logger';
 
 // Helper function to update Clerk user metadata with subscription details
 async function updateClerkUserMetadata(
@@ -35,36 +35,73 @@ async function updateClerkUserMetadata(
 
     await clerk.users.updateUser(clerkUserId, { privateMetadata: metadata });
   } catch (error) {
-    console.error(
-      `Failed to update Clerk metadata for user ${clerkUserId}:`,
-      error
-    );
+    logger.error('stripe-webhook', 'Failed to update Clerk metadata', error, {
+      clerkUserId,
+    });
+  }
+}
+
+// ─── Subscription emails ─────────────────────────────────────
+
+// Since API version 2025-03-31 (we use basil) the billing period lives on the
+// subscription items, not on the subscription. Fall back to the old field.
+type PeriodFields = {
+  current_period_start?: number;
+  current_period_end?: number;
+};
+
+function periodSeconds(
+  subscription: Stripe.Subscription,
+  edge: 'start' | 'end'
+): number | undefined {
+  const key = edge === 'start' ? 'current_period_start' : 'current_period_end';
+  const item = subscription.items?.data?.[0] as PeriodFields | undefined;
+  return (subscription as PeriodFields)[key] ?? item?.[key];
+}
+
+/** Period boundary as a Date; undefined (Prisma skips the field) if missing. */
+function periodDate(
+  subscription: Stripe.Subscription,
+  edge: 'start' | 'end'
+): Date | undefined {
+  const seconds = periodSeconds(subscription, edge);
+  return seconds ? new Date(seconds * 1000) : undefined;
+}
+
+function isCancelScheduled(sub: Partial<Stripe.Subscription>): boolean {
+  return Boolean(sub.cancel_at_period_end || sub.cancel_at);
+}
+
+async function findEmailRecipient(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, fullName: true },
+  });
+}
+
+/** Emails must never fail the webhook (Stripe would retry and re-run it). */
+async function sendSubscriptionEmail(label: string, send: () => Promise<void>) {
+  try {
+    await send();
+  } catch (error) {
+    logger.error('stripe-webhook', 'Email failed', error, { label });
   }
 }
 
 export async function POST(req: Request) {
-  // Basic rate limiting
-  const now = Date.now();
-  requestTimestamps.push(now);
-  while (
-    requestTimestamps.length > 0 &&
-    requestTimestamps[0] < now - RATE_LIMIT_WINDOW
-  ) {
-    requestTimestamps.shift();
-  }
-
-  if (requestTimestamps.length > MAX_REQUESTS_PER_WINDOW) {
-    console.warn('Rate limit exceeded for Stripe webhook');
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
-  }
-
+  // Authenticity is enforced by the Stripe signature below. No in-memory
+  // rate limit here: it counted forged requests too, so an attacker could
+  // trigger 429s for genuine Stripe deliveries.
   // Verify webhook signature
   const body = await req.text();
   const sig = req.headers.get('stripe-signature') as string;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    console.error('Missing STRIPE_WEBHOOK_SECRET environment variable');
+    logger.error(
+      'stripe',
+      'Missing STRIPE_WEBHOOK_SECRET environment variable'
+    );
     return NextResponse.json(
       { error: 'Server configuration error' },
       { status: 500 }
@@ -75,17 +112,47 @@ export async function POST(req: Request) {
   try {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (error) {
-    console.error('Webhook signature verification failed:', error);
+    logger.error('stripe', 'Webhook signature verification failed', error);
     return NextResponse.json(
       { error: 'Invalid webhook signature' },
       { status: 401 }
     );
   }
+  // Idempotency: Stripe delivers at least once and retries on failure.
+  // Claim the event id first; a duplicate delivery is acknowledged without
+  // repeating its side effects (emails, Clerk metadata, subscription writes).
+  const claimed = await claimWebhookEvent(event.id, event.type);
+  if (!claimed) {
+    return NextResponse.json({ success: true, duplicate: true });
+  }
 
+  const response = await handleStripeEvent(event);
+  // Failed: release the claim so Stripe's retry is processed.
+  if (!response.ok) await releaseWebhookEvent(event.id);
+  return response;
+}
+
+/** Business logic for one verified event. A non-2xx response makes Stripe retry. */
+async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
   try {
     switch (event.type) {
-      case 'checkout.session.completed': {
+      // Pix completes asynchronously: `completed` arrives when the mandate is
+      // authorized (payment may still be pending); `async_payment_succeeded`
+      // arrives when the money lands. Card payments are paid at `completed`.
+      case 'checkout.session.async_payment_failed': {
         const session = event.data.object as Stripe.Checkout.Session;
+        logger.warn('stripe-webhook', 'Async checkout payment failed', {
+          sessionId: session.id,
+        });
+        // Nothing to undo: access is only granted once the session is paid.
+        break;
+      }
+
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        // 'unpaid' = Pix still pending: record the subscription, no access yet.
+        const paid = session.payment_status !== 'unpaid';
 
         // Make sure this is a subscription checkout
         if (session.mode !== 'subscription' || !session.subscription) {
@@ -97,7 +164,8 @@ export async function POST(req: Request) {
         const userId = session.metadata?.userId;
 
         if (!clerkUserId || !userId) {
-          console.error(
+          logger.error(
+            'stripe',
             'Missing user IDs in checkout session metadata',
             session.id
           );
@@ -127,26 +195,22 @@ export async function POST(req: Request) {
         // Update Clerk user metadata
         await updateClerkUserMetadata(
           clerkUserId,
-          'active',
+          paid ? 'active' : 'pending',
           'PRO',
           subscriptionId,
-          (subscription as any).current_period_end
+          periodSeconds(subscription, 'end')
         );
 
         // Calculate period dates
-        const periodStart = new Date(
-          (subscription as any).current_period_start * 1000
-        );
-        const periodEnd = new Date(
-          (subscription as any).current_period_end * 1000
-        );
+        const periodStart = periodDate(subscription, 'start');
+        const periodEnd = periodDate(subscription, 'end');
 
         // Store subscription in database
         await prisma.subscription.upsert({
           where: { userId },
           update: {
             tier: 'PRO',
-            status: 'ACTIVE',
+            status: paid ? 'ACTIVE' : 'INACTIVE',
             paymentId: subscriptionId,
             currentPeriodStart: periodStart,
             currentPeriodEnd: periodEnd,
@@ -155,11 +219,30 @@ export async function POST(req: Request) {
           create: {
             userId,
             tier: 'PRO',
-            status: 'ACTIVE',
+            status: paid ? 'ACTIVE' : 'INACTIVE',
             paymentId: subscriptionId,
             currentPeriodStart: periodStart,
             currentPeriodEnd: periodEnd,
           },
+        });
+
+        // Confirmation only once paid (Pix sends it on async_payment_succeeded).
+        if (!paid) break;
+
+        await sendSubscriptionEmail('Subscription confirmed', async () => {
+          const user = await findEmailRecipient(userId);
+          const price = subscription.items.data[0]?.price;
+          if (!user || !price?.unit_amount || !periodEnd) return;
+          const { EmailService } = await import('@/services/emailService');
+          await EmailService.sendSubscriptionConfirmed(
+            user.email,
+            user.fullName,
+            {
+              amount: price.unit_amount / 100,
+              interval: price.recurring?.interval === 'year' ? 'year' : 'month',
+              renewsAt: periodEnd,
+            }
+          );
         });
 
         break;
@@ -192,12 +275,8 @@ export async function POST(req: Request) {
           },
           data: {
             status: 'ACTIVE',
-            currentPeriodStart: new Date(
-              (subscription as any).current_period_start * 1000
-            ),
-            currentPeriodEnd: new Date(
-              (subscription as any).current_period_end * 1000
-            ),
+            currentPeriodStart: periodDate(subscription, 'start'),
+            currentPeriodEnd: periodDate(subscription, 'end'),
             updatedAt: new Date(),
           },
         });
@@ -209,7 +288,7 @@ export async function POST(req: Request) {
             'active',
             'PRO',
             subscriptionId,
-            (subscription as any).current_period_end
+            periodSeconds(subscription, 'end')
           );
         }
 
@@ -254,7 +333,7 @@ export async function POST(req: Request) {
             'past_due',
             'PRO',
             subscriptionId,
-            (subscription as any).current_period_end
+            periodSeconds(subscription, 'end')
           );
         }
 
@@ -292,12 +371,8 @@ export async function POST(req: Request) {
           },
           data: {
             status: status as any,
-            currentPeriodStart: new Date(
-              (subscription as any).current_period_start * 1000
-            ),
-            currentPeriodEnd: new Date(
-              (subscription as any).current_period_end * 1000
-            ),
+            currentPeriodStart: periodDate(subscription, 'start'),
+            currentPeriodEnd: periodDate(subscription, 'end'),
             updatedAt: new Date(),
           },
         });
@@ -309,8 +384,34 @@ export async function POST(req: Request) {
             subscription.status,
             status === 'ACTIVE' ? 'PRO' : 'FREE',
             subscription.id,
-            (subscription as any).current_period_end
+            periodSeconds(subscription, 'end')
           );
+        }
+
+        // Customer just scheduled a cancellation (e.g. in the billing portal):
+        // confirm it and tell them until when they keep access.
+        const previous = (event.data.previous_attributes ??
+          {}) as Partial<Stripe.Subscription>;
+        const cancelFieldsChanged =
+          'cancel_at_period_end' in previous || 'cancel_at' in previous;
+        if (
+          cancelFieldsChanged &&
+          !isCancelScheduled(previous) &&
+          isCancelScheduled(subscription)
+        ) {
+          await sendSubscriptionEmail('Subscription cancelled', async () => {
+            const user = await findEmailRecipient(userId);
+            if (!user) return;
+            const accessUntil = subscription.cancel_at
+              ? new Date(subscription.cancel_at * 1000)
+              : (periodDate(subscription, 'end') ?? null);
+            const { EmailService } = await import('@/services/emailService');
+            await EmailService.sendSubscriptionCancelled(
+              user.email,
+              user.fullName,
+              accessUntil
+            );
+          });
         }
 
         break;
@@ -343,6 +444,22 @@ export async function POST(req: Request) {
           await updateClerkUserMetadata(clerkUserId, 'inactive', 'FREE');
         }
 
+        // A scheduled cancellation was already emailed when it was scheduled.
+        // Otherwise (cancelled immediately, or ended after failed payments)
+        // tell the customer it has ended.
+        if (!isCancelScheduled(subscription)) {
+          await sendSubscriptionEmail('Subscription cancelled', async () => {
+            const user = await findEmailRecipient(userId);
+            if (!user) return;
+            const { EmailService } = await import('@/services/emailService');
+            await EmailService.sendSubscriptionCancelled(
+              user.email,
+              user.fullName,
+              null
+            );
+          });
+        }
+
         break;
       }
 
@@ -351,7 +468,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error processing webhook:', error);
+    logger.error('stripe', 'Error processing webhook', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

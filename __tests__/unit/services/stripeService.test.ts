@@ -99,8 +99,8 @@ describe('StripeService', () => {
           },
         ],
         mode: 'subscription',
-        success_url: 'https://test-app.com/dashboard?success=true',
-        cancel_url: 'https://test-app.com/dashboard?canceled=true',
+        success_url: 'https://test-app.com/painel?success=true',
+        cancel_url: 'https://test-app.com/painel?canceled=true',
         metadata: {
           userId: 'user_123',
         },
@@ -125,7 +125,7 @@ describe('StripeService', () => {
         id: 'bps_test_123',
         url: 'https://billing.stripe.com/session/bps_test_123',
         customer: 'cus_test_123',
-        return_url: 'https://test-app.com/dashboard',
+        return_url: 'https://test-app.com/painel',
       };
 
       mockBillingPortalSessions.create.mockResolvedValue(mockSession);
@@ -135,7 +135,7 @@ describe('StripeService', () => {
       expect(result).toEqual(mockSession);
       expect(mockBillingPortalSessions.create).toHaveBeenCalledWith({
         customer: 'cus_test_123',
-        return_url: 'https://test-app.com/dashboard',
+        return_url: 'https://test-app.com/painel',
       });
     });
 
@@ -207,8 +207,8 @@ describe('StripeService', () => {
 
       expect(mockCheckoutSessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          success_url: 'https://test-app.com/dashboard?success=true',
-          cancel_url: 'https://test-app.com/dashboard?canceled=true',
+          success_url: 'https://test-app.com/painel?success=true',
+          cancel_url: 'https://test-app.com/painel?canceled=true',
         })
       );
     });
@@ -221,7 +221,7 @@ describe('StripeService', () => {
 
       expect(mockBillingPortalSessions.create).toHaveBeenCalledWith({
         customer: 'cus_test_123',
-        return_url: 'https://test-app.com/dashboard',
+        return_url: 'https://test-app.com/painel',
       });
     });
 

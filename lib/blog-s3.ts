@@ -1,11 +1,12 @@
 import {
-  S3Client,
   GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
+import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
-const s3 = new S3Client({ region: process.env.AWS_REGION || 'us-east-1' });
+const s3 = createS3Client();
 const BUCKET = 'fonosapp';
 const BLOG_PREFIX = 'blog/posts/';
 const IMAGE_PREFIX = 'blog/images/';
@@ -49,7 +50,7 @@ export async function getAllPostsFromS3(): Promise<BlogPostData[]> {
 
     return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
   } catch (error) {
-    console.error('Error fetching posts from S3:', error);
+    logger.error('blog-s3', 'Error fetching posts from S3', error);
     return [];
   }
 }

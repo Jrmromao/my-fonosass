@@ -1,8 +1,14 @@
+import type { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 // Mock dependencies
 jest.mock('@clerk/nextjs/server', () => ({
   auth: jest.fn(),
+}));
+
+// next/cache needs the Next.js runtime; only check that pages are refreshed.
+jest.mock('@/lib/cache/publicPages', () => ({
+  refreshPublicCatalogPages: jest.fn(),
 }));
 
 jest.mock('@/app/db', () => ({
@@ -12,8 +18,21 @@ jest.mock('@/app/db', () => ({
       findMany: jest.fn(),
       update: jest.fn(),
     },
+    user: {
+      findUnique: jest.fn(),
+    },
   },
 }));
+
+const ADMIN_DB_ID = 'db-admin-1';
+
+/** Authenticate as an ADMIN user (requireAdmin looks the user up in the DB). */
+function mockAdmin() {
+  const { auth } = require('@clerk/nextjs/server');
+  const { prisma } = require('@/app/db');
+  auth.mockResolvedValue({ userId: 'clerk-user-1' });
+  prisma.user.findUnique.mockResolvedValue({ id: ADMIN_DB_ID, role: 'ADMIN' });
+}
 
 describe('Activity Approval Workflow', () => {
   beforeEach(() => {
@@ -34,17 +53,14 @@ describe('Activity Approval Workflow', () => {
     });
 
     it('should return pending activities when authenticated', async () => {
-      const { auth } = require('@clerk/nextjs/server');
       const { prisma } = require('@/app/db');
 
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
+      mockAdmin();
       prisma.activity.findMany.mockResolvedValue([
         {
           id: 'act-1',
           name: 'Encontre e Circule - Animais',
           phoneme: 'P',
-          difficulty: 'BEGINNER',
-          ageRange: 'PRESCHOOL',
           status: 'PENDING_REVIEW',
         },
       ]);
@@ -65,16 +81,15 @@ describe('Activity Approval Workflow', () => {
       const { auth } = require('@clerk/nextjs/server');
       auth.mockResolvedValue({ userId: null });
 
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/approve/route'
-      );
+      const { POST } =
+        await import('@/app/api/admin/activities/[id]/approve/route');
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -84,22 +99,20 @@ describe('Activity Approval Workflow', () => {
     });
 
     it('should return 404 when activity does not exist', async () => {
-      const { auth } = require('@clerk/nextjs/server');
       const { prisma } = require('@/app/db');
 
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
+      mockAdmin();
       prisma.activity.findUnique.mockResolvedValue(null);
 
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/approve/route'
-      );
+      const { POST } =
+        await import('@/app/api/admin/activities/[id]/approve/route');
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -108,10 +121,9 @@ describe('Activity Approval Workflow', () => {
     });
 
     it('should publish activity when approved', async () => {
-      const { auth } = require('@clerk/nextjs/server');
       const { prisma } = require('@/app/db');
 
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
+      mockAdmin();
       prisma.activity.findUnique.mockResolvedValue({
         id: 'act-1',
         status: 'PENDING_REVIEW',
@@ -122,16 +134,15 @@ describe('Activity Approval Workflow', () => {
         isPublic: true,
       });
 
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/approve/route'
-      );
+      const { POST } =
+        await import('@/app/api/admin/activities/[id]/approve/route');
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/approve',
         {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -140,32 +151,44 @@ describe('Activity Approval Workflow', () => {
       expect(data.success).toBe(true);
       expect(prisma.activity.update).toHaveBeenCalledWith({
         where: { id: 'act-1' },
-        data: { status: 'PUBLISHED', isPublic: true, approvalToken: null },
+        data: {
+          status: 'PUBLISHED',
+          isPublic: true,
+          approvalToken: null,
+          reviewedById: ADMIN_DB_ID,
+          reviewedAt: expect.any(Date),
+        },
       });
+      // The landing shows published /s/ activities as free samples: it must
+      // be refreshed, not kept in its hourly cache.
+      const { refreshPublicCatalogPages } = require('@/lib/cache/publicPages');
+      expect(refreshPublicCatalogPages).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('POST /api/admin/activities/[id]/discard', () => {
     it('should reject activity when discarded', async () => {
-      const { auth } = require('@clerk/nextjs/server');
       const { prisma } = require('@/app/db');
 
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
+      mockAdmin();
+      prisma.activity.findUnique.mockResolvedValue({
+        id: 'act-1',
+        status: 'PENDING_REVIEW',
+      });
       prisma.activity.update.mockResolvedValue({
         id: 'act-1',
         status: 'REJECTED',
       });
 
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/discard/route'
-      );
+      const { POST } =
+        await import('@/app/api/admin/activities/[id]/discard/route');
       const request = new Request(
         'http://localhost:3000/api/admin/activities/act-1/discard',
         {
           method: 'POST',
         }
       );
-      const response = await POST(request, {
+      const response = await POST(request as NextRequest, {
         params: Promise.resolve({ id: 'act-1' }),
       });
       const data = await response.json();
@@ -174,60 +197,14 @@ describe('Activity Approval Workflow', () => {
       expect(data.success).toBe(true);
       expect(prisma.activity.update).toHaveBeenCalledWith({
         where: { id: 'act-1' },
-        data: { status: 'REJECTED', isPublic: false, approvalToken: null },
+        data: {
+          status: 'REJECTED',
+          isPublic: false,
+          approvalToken: null,
+          reviewedById: ADMIN_DB_ID,
+          reviewedAt: expect.any(Date),
+        },
       });
-    });
-  });
-
-  describe('POST /api/admin/activities/[id]/reject-with-feedback', () => {
-    it('should return 400 when feedback is too short', async () => {
-      const { auth } = require('@clerk/nextjs/server');
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
-
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/reject-with-feedback/route'
-      );
-      const request = new Request(
-        'http://localhost:3000/api/admin/activities/act-1/reject-with-feedback',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedback: 'ab' }),
-        }
-      );
-      const response = await POST(request, {
-        params: Promise.resolve({ id: 'act-1' }),
-      });
-      const data = await response.json();
-
-      expect(response.status).toBe(400);
-      expect(data.error).toContain('5 characters');
-    });
-
-    it('should return 404 when activity does not exist', async () => {
-      const { auth } = require('@clerk/nextjs/server');
-      const { prisma } = require('@/app/db');
-
-      auth.mockResolvedValue({ userId: 'clerk-user-1' });
-      prisma.activity.findUnique.mockResolvedValue(null);
-
-      const { POST } = await import(
-        '@/app/api/admin/activities/[id]/reject-with-feedback/route'
-      );
-      const request = new Request(
-        'http://localhost:3000/api/admin/activities/act-1/reject-with-feedback',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedback: 'Erro ortografico no titulo' }),
-        }
-      );
-      const response = await POST(request, {
-        params: Promise.resolve({ id: 'act-1' }),
-      });
-      const data = await response.json();
-
-      expect(response.status).toBe(404);
     });
   });
 });

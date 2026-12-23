@@ -7,13 +7,16 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCallback } from 'react';
+import { logger } from '@/lib/logger';
 
 interface MutationContext {
   previousData: unknown;
 }
 
-interface UseGenericQueryOptions<T>
-  extends Omit<UseQueryOptions<T[], Error>, 'queryKey' | 'queryFn'> {
+interface UseGenericQueryOptions<T> extends Omit<
+  UseQueryOptions<T[], Error>,
+  'queryKey' | 'queryFn'
+> {
   onClose?: () => void;
   successMessage?: string;
   errorMessage?: string;
@@ -114,7 +117,7 @@ export function createGenericQuery<T extends { id?: string }, TCreateInput>(
         if (context?.previousData) {
           queryClient.setQueryData(queryKey, context.previousData);
         }
-        console.error(`Create error:`, err);
+        logger.error('usequeryfactory', 'Create error', err);
         toast.error(options?.errorMessage || `Failed to create ${queryKey[0]}`);
       },
       onSuccess: (data) => {
@@ -156,7 +159,7 @@ export function createGenericQuery<T extends { id?: string }, TCreateInput>(
         if (context?.previousData) {
           queryClient.setQueryData(queryKey, context.previousData);
         }
-        console.error(`Delete error:`, err);
+        logger.error('usequeryfactory', 'Delete error', err);
         toast.error(
           options?.deleteErrorMessage || `Failed to delete ${queryKey[0]}`
         );
@@ -199,7 +202,7 @@ export function createGenericQuery<T extends { id?: string }, TCreateInput>(
         if (context?.previousData) {
           queryClient.setQueryData(queryKey, context.previousData);
         }
-        console.error(`Update error:`, err);
+        logger.error('usequeryfactory', 'Update error', err);
         toast.error(
           options?.updateErrorMessage || `Failed to update ${queryKey[0]}`
         );

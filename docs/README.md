@@ -16,6 +16,21 @@
 
 ---
 
+## 🗺 **Planos de Produto**
+
+- **[Jogos](./games-plan.md)** - Banco de palavras e jogos para usar na sessão (planejamento)
+- **[Área privada](./private-area-plan.md)** - Fases restantes da área logada
+
+---
+
+## 📐 **Especificações (spec-driven)**
+
+- **[Índice e workflow](./specs/README.md)** - Como escrever, revisar e fechar uma spec
+- **[Curadoria do banco de palavras](./specs/word-bank-curation/requirements.md)** - Requisitos da v1
+- **[Modelos](./specs/_template/requirements.md)** - Requirements, design e tasks
+
+---
+
 ## ⚖️ **Documentação Legal (LGPD)**
 
 ### **📄 Documentos Legais**
@@ -66,11 +81,11 @@
 3. Consulte a [Referência Rápida](./knowledge-base/cursor-quick-reference.md) para trabalho diário
 4. Revise os [Guias de Desenvolvimento](./knowledge-base/development-guidelines.md)
 
-### **Para IA (Cursor):**
-1. Leia `.cursorrules` na raiz do projeto
-2. Consulte `docs/knowledge-base/cursor-quick-reference.md`
-3. Revise `docs/knowledge-base/mistakes-and-solutions.md`
-4. Siga os padrões estabelecidos
+### **Para agentes (OpenCode/Kiro):**
+1. Leia `.agents/AGENTS.md` e `.agents/rules.md`
+2. Para features, siga `docs/specs/README.md` (requirements → design → tasks)
+3. Consulte `docs/knowledge-base/cursor-quick-reference.md`
+4. Revise `docs/knowledge-base/mistakes-and-solutions.md`
 
 ### **Para Compliance Legal:**
 1. Consulte a documentação LGPD em `docs/legal/`

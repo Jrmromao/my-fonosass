@@ -55,6 +55,7 @@ const NextRequest = MockNextRequest;
 // Mock Clerk
 jest.mock('@clerk/nextjs/server', () => ({
   auth: jest.fn(),
+  clerkClient: jest.fn(),
 }));
 
 // Mock Prisma
@@ -144,7 +145,9 @@ describe('/api/user/profile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Setup default mocks
-    QueryCache.get.mockImplementation((key, fn) => fn());
+    QueryCache.get.mockImplementation((_key: unknown, fn: () => unknown) =>
+      fn()
+    );
     CacheManager.get.mockReturnValue(null);
     CacheManager.set.mockImplementation(() => {});
     mockPrisma.downloadHistory.count.mockResolvedValue(5);
@@ -179,7 +182,9 @@ describe('/api/user/profile', () => {
       });
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -198,11 +203,6 @@ describe('/api/user/profile', () => {
             status: 'ACTIVE',
             currentPeriodEnd: undefined,
           },
-          downloadLimits: {
-            canDownload: true,
-            remaining: 5,
-            isPro: false,
-          },
           stats: expect.any(Object),
           recentDownloads: expect.any(Array),
         },
@@ -213,7 +213,9 @@ describe('/api/user/profile', () => {
       mockAuth.mockResolvedValue({ userId: null });
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(401);
@@ -228,7 +230,9 @@ describe('/api/user/profile', () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(404);
@@ -243,7 +247,9 @@ describe('/api/user/profile', () => {
       mockPrisma.user.findUnique.mockRejectedValue(new Error('Database error'));
 
       const request = new NextRequest('http://localhost:3000/api/user/profile');
-      const response = await GET(request);
+      const response = await GET(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(500);
@@ -255,12 +261,23 @@ describe('/api/user/profile', () => {
   });
 
   describe('PUT /api/user/profile', () => {
+    const mockUpdateClerkUser = jest.fn();
+
+    beforeEach(() => {
+      mockUpdateClerkUser.mockReset().mockResolvedValue({});
+      require('@clerk/nextjs/server').clerkClient.mockResolvedValue({
+        users: { updateUser: mockUpdateClerkUser },
+      });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+      });
+    });
+
     it('should update user profile successfully', async () => {
       mockAuth.mockResolvedValue({ userId: 'user_123' });
       mockPrisma.user.update.mockResolvedValue({
         ...mockUser,
         fullName: 'Updated Name',
-        email: 'updated@example.com',
       });
 
       const request = new NextRequest(
@@ -269,7 +286,7 @@ describe('/api/user/profile', () => {
           method: 'PUT',
           body: JSON.stringify({
             fullName: 'Updated Name',
-            email: 'updated@example.com',
+            email: 'test@example.com',
           }),
           headers: {
             'Content-Type': 'application/json',
@@ -277,7 +294,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -287,7 +306,7 @@ describe('/api/user/profile', () => {
         data: {
           user: {
             id: 'user_123',
-            email: 'updated@example.com',
+            email: 'test@example.com',
             fullName: 'Updated Name',
             role: 'USER',
             updatedAt: '2024-01-01T00:00:00.000Z',
@@ -296,10 +315,7 @@ describe('/api/user/profile', () => {
       });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { clerkUserId: 'user_123' },
-        data: {
-          fullName: 'Updated Name',
-          email: 'updated@example.com',
-        },
+        data: { fullName: 'Updated Name' },
         select: {
           id: true,
           email: true,
@@ -326,7 +342,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(401);
@@ -336,7 +354,7 @@ describe('/api/user/profile', () => {
       });
     });
 
-    it('should return 500 when request body is invalid', async () => {
+    it('should return 400 when request body is invalid', async () => {
       mockAuth.mockResolvedValue({ userId: 'user_123' });
 
       const request = new NextRequest(
@@ -350,14 +368,14 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
-      expect(response.status).toBe(500);
-      expect(data).toEqual({
-        error: 'Failed to update profile',
-        timestamp: expect.any(String),
-      });
+      expect(response.status).toBe(400);
+      expect(data.error).toBe('Invalid fullName');
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
 
     it('should handle database errors during update', async () => {
@@ -370,7 +388,7 @@ describe('/api/user/profile', () => {
           method: 'PUT',
           body: JSON.stringify({
             fullName: 'Updated Name',
-            email: 'valid@example.com',
+            email: 'test@example.com',
           }),
           headers: {
             'Content-Type': 'application/json',
@@ -378,7 +396,9 @@ describe('/api/user/profile', () => {
         }
       );
 
-      const response = await PUT(request);
+      const response = await PUT(
+        request as unknown as import('next/server').NextRequest
+      );
       const data = await response.json();
 
       expect(response.status).toBe(500);

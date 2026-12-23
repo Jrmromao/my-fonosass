@@ -1,6 +1,13 @@
 // Jest setup file for global test configuration
 import '@testing-library/jest-dom';
 import 'whatwg-fetch';
+import { TextDecoder, TextEncoder } from 'util';
+
+// jsdom lacks these; newer @aws-sdk/@smithy builds use them at import time.
+if (typeof global.TextEncoder === 'undefined') {
+  global.TextEncoder = TextEncoder;
+  global.TextDecoder = TextDecoder;
+}
 
 // Mock console methods to reduce noise in tests
 global.console = {
@@ -17,10 +24,10 @@ global.console = {
 process.env.NODE_ENV = 'test';
 process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = 'pk_test_mock_key';
 process.env.CLERK_SECRET_KEY = 'sk_test_mock_key';
-process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL = '/sign-in';
-process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL = '/sign-up';
-process.env.NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL = '/dashboard';
-process.env.NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL = '/dashboard';
+process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL = '/entrar';
+process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL = '/cadastro';
+process.env.NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL = '/painel';
+process.env.NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL = '/painel';
 
 // Mock Next.js router
 jest.mock('next/navigation', () => ({
@@ -120,17 +127,26 @@ jest.mock('@/lib/stripe', () => ({
         create: jest.fn(),
       },
     },
+    subscriptions: {
+      retrieve: jest.fn(),
+    },
+    prices: {
+      retrieve: jest.fn(),
+    },
   },
 }));
 
-// Mock window.location for tests
-Object.defineProperty(window, 'location', {
-  value: {
-    href: 'http://localhost:3000',
-    origin: 'http://localhost:3000',
-    pathname: '/',
-    search: '',
-    hash: '',
-  },
-  writable: true,
-});
+// Mock window.location for tests (not in `@jest-environment node` files,
+// which server-side integration tests use)
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'location', {
+    value: {
+      href: 'http://localhost:3000',
+      origin: 'http://localhost:3000',
+      pathname: '/',
+      search: '',
+      hash: '',
+    },
+    writable: true,
+  });
+}

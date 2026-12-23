@@ -3,15 +3,63 @@
 import {
   Check,
   Copy,
-  Facebook,
-  Linkedin,
   Mail,
   MessageCircle,
   Share2,
   Smartphone,
-  Twitter,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode, type SVGProps } from 'react';
+import { logger } from '@/lib/logger';
+
+// Brand icons were removed from lucide-react 1.x, so keep the same stroke
+// paths locally for the share menu.
+function BrandIcon({
+  children,
+  ...props
+}: SVGProps<SVGSVGElement> & { children: ReactNode }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+function FacebookIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <BrandIcon {...props}>
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </BrandIcon>
+  );
+}
+
+function TwitterIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <BrandIcon {...props}>
+      <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
+    </BrandIcon>
+  );
+}
+
+function LinkedinIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <BrandIcon {...props}>
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect width="4" height="12" x="2" y="9" />
+      <circle cx="4" cy="4" r="2" />
+    </BrandIcon>
+  );
+}
 
 interface ShareButtonProps {
   url: string;
@@ -35,44 +83,38 @@ export default function ShareButton({
   const encodedUrl = encodeURIComponent(fullUrl);
 
   useEffect(() => {
-    // Check if native Web Share API is available
     setCanUseNativeShare(
       typeof navigator !== 'undefined' &&
         'share' in navigator &&
-        navigator.canShare?.({ title, text: description, url: fullUrl })
+        !!navigator.canShare?.({ title, text: description, url: fullUrl })
     );
   }, [title, description, fullUrl]);
 
   const shareOptions = [
     {
       name: 'Facebook',
-      icon: Facebook,
+      icon: FacebookIcon,
       url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-      color: 'hover:bg-blue-50 hover:text-blue-600',
     },
     {
       name: 'Twitter',
-      icon: Twitter,
+      icon: TwitterIcon,
       url: `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
-      color: 'hover:bg-sky-50 hover:text-sky-600',
     },
     {
       name: 'LinkedIn',
-      icon: Linkedin,
+      icon: LinkedinIcon,
       url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-      color: 'hover:bg-blue-50 hover:text-blue-700',
     },
     {
       name: 'Email',
       icon: Mail,
       url: `mailto:?subject=${encodedTitle}&body=${encodedDescription}%0A%0A${encodedUrl}`,
-      color: 'hover:bg-gray-50 hover:text-gray-700',
     },
     {
       name: 'WhatsApp',
       icon: MessageCircle,
       url: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
-      color: 'hover:bg-green-50 hover:text-green-600',
     },
   ];
 
@@ -82,20 +124,16 @@ export default function ShareButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      logger.error('sharebutton', 'Failed to copy', err);
     }
   };
 
   const handleNativeShare = async () => {
     try {
-      await navigator.share({
-        title,
-        text: description,
-        url: fullUrl,
-      });
+      await navigator.share({ title, text: description, url: fullUrl });
       setIsOpen(false);
     } catch (err) {
-      console.error('Error sharing: ', err);
+      logger.error('sharebutton', 'Error sharing', err);
     }
   };
 
@@ -107,75 +145,76 @@ export default function ShareButton({
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={
           canUseNativeShare ? handleNativeShare : () => setIsOpen(!isOpen)
         }
-        className="flex items-center gap-1.5 px-2 py-1.5 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-all duration-200"
+        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-colors hover:bg-violet-50 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
         aria-label="Compartilhar artigo"
+        aria-expanded={isOpen}
       >
-        <Share2 className="w-4 h-4" />
-        <span className="text-xs font-medium hidden sm:inline">
-          Compartilhar
-        </span>
+        <Share2 className="h-4 w-4" aria-hidden />
+        <span className="hidden text-xs sm:inline">Compartilhar</span>
       </button>
 
       {isOpen && (
         <>
-          {/* Backdrop */}
           <div
             className="fixed inset-0 z-10"
             onClick={() => setIsOpen(false)}
+            aria-hidden
           />
-
-          {/* Dropdown */}
-          <div className="absolute right-0 top-10 z-20 w-52 bg-white rounded-lg shadow-xl border border-gray-200 py-2">
-            <div className="px-4 py-2 border-b border-gray-100">
-              <p className="text-sm font-semibold text-gray-900">
-                Compartilhar artigo
-              </p>
-            </div>
-
+          <div
+            role="menu"
+            className="absolute right-0 top-10 z-20 w-52 rounded-xl border border-neutral-200 bg-white py-2 shadow-sm"
+          >
+            <p className="border-b border-neutral-100 px-4 py-2 text-sm font-semibold text-violet-950">
+              Compartilhar
+            </p>
             <div className="py-1">
               {canUseNativeShare && (
                 <>
                   <button
+                    type="button"
+                    role="menuitem"
                     onClick={handleNativeShare}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-violet-50"
                   >
-                    <Smartphone className="w-4 h-4" />
-                    Compartilhar nativo
+                    <Smartphone className="h-4 w-4" aria-hidden />
+                    Compartilhar
                   </button>
-                  <div className="border-t border-gray-100 my-1"></div>
+                  <div className="my-1 border-t border-neutral-100" />
                 </>
               )}
-
               {shareOptions.map((option) => (
                 <button
                   key={option.name}
+                  type="button"
+                  role="menuitem"
                   onClick={() => handleShare(option.url)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 ${option.color} transition-colors`}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-violet-50"
                 >
-                  <option.icon className="w-4 h-4" />
+                  <option.icon className="h-4 w-4" aria-hidden />
                   {option.name}
                 </button>
               ))}
-
-              <div className="border-t border-gray-100 my-1"></div>
-
+              <div className="my-1 border-t border-neutral-100" />
               <button
+                type="button"
+                role="menuitem"
                 onClick={copyToClipboard}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-violet-50"
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-green-600" />
-                    <span className="text-green-600 font-medium">
-                      Link copiado!
+                    <Check className="h-4 w-4 text-green-700" aria-hidden />
+                    <span className="font-medium text-green-800">
+                      Link copiado
                     </span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4" />
+                    <Copy className="h-4 w-4" aria-hidden />
                     Copiar link
                   </>
                 )}

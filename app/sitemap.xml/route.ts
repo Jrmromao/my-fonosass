@@ -1,121 +1,118 @@
 import { prisma } from '@/app/db';
-import { getAllPosts } from '@/lib/blog';
+import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
+import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
+import { getPublicTopicCounts } from '@/lib/publicCatalog';
+import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
-// Sitemap route handler for production deployment
+const BASE_URL = 'https://www.almanaquedafala.com.br';
+
+interface SitemapEntry {
+  url: string;
+  /** Only real modification dates. Google ignores lastmod when it is always "now". */
+  lastModified?: string;
+}
+
+// Indexable public pages. /comunidade and /recursos-gratuitos are left out
+// while they are noindex (no published resources yet).
+const STATIC_PATHS = [
+  '/',
+  '/faq',
+  '/contato',
+  '/privacidade',
+  '/termos',
+  '/cookies',
+  '/lgpd',
+];
+
+function toDate(value: string): string {
+  return new Date(`${value}T00:00:00.000Z`).toISOString();
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+async function getResourceEntries(): Promise<SitemapEntry[]> {
+  try {
+    const resources = await prisma.resource.findMany({
+      where: { isPublished: true },
+      select: { id: true, slug: true, updatedAt: true },
+    });
+    return resources.map((resource) => ({
+      url: `${BASE_URL}/recursos-gratuitos/${resource.slug || resource.id}`,
+      lastModified: resource.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    // A database hiccup must not take the whole sitemap down.
+    logger.error('sitemap-xml', 'Sitemap: could not load resources', error);
+    return [];
+  }
+}
+
+// Topic pages appear once they have activities; refresh hourly so new ones
+// show up without a deploy.
+export const revalidate = 3600;
+
+async function getTopicEntries(): Promise<SitemapEntry[]> {
+  const counts = await getPublicTopicCounts();
+  return [
+    { url: `${BASE_URL}${PUBLIC_ACTIVITIES_PATH}` },
+    ...listPublicTopics()
+      .filter((topic) => (counts.get(topic.publicSlug) ?? 0) > 0)
+      .map((topic) => ({
+        url: `${BASE_URL}${PUBLIC_ACTIVITIES_PATH}/${topic.publicSlug}`,
+      })),
+  ];
+}
+
 export async function GET() {
-  const baseUrl = 'https://www.almanaquedafala.com.br';
+  const posts = getAllPosts();
+  const blogLastModified = latestPostModified(posts);
+  const authorEntries: SitemapEntry[] = Object.values(BLOG_AUTHORS).map(
+    (author) => {
+      const last = latestPostModified(
+        posts.filter((post) => post.author === author.name)
+      );
+      return {
+        url: `${BASE_URL}${blogAuthorPath(author.slug)}`,
+        ...(last ? { lastModified: toDate(last) } : {}),
+      };
+    }
+  );
 
-  // Get all blog posts
-  const blogPosts = getAllPosts();
-
-  const staticPages = [
+  const entries: SitemapEntry[] = [
+    ...STATIC_PATHS.map((path) => ({
+      url: path === '/' ? BASE_URL : `${BASE_URL}${path}`,
+    })),
     {
-      url: baseUrl,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'daily',
-      priority: 1.0,
+      url: `${BASE_URL}/blog`,
+      ...(blogLastModified ? { lastModified: toDate(blogLastModified) } : {}),
     },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/faq`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/contato`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/comunidade`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'daily',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/recursos-gratuitos`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/especialistas`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/privacidade`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/termos`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/cookies`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/lgpd`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
+    ...posts.map((post) => ({
+      url: `${BASE_URL}/blog/${post.slug}`,
+      lastModified: toDate(postLastModified(post)),
+    })),
+    ...authorEntries,
+    ...(await getTopicEntries()),
+    ...(await getResourceEntries()),
   ];
 
-  // Add blog posts to sitemap
-  const blogPages = blogPosts.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.date).toISOString(),
-    changeFrequency: 'monthly',
-    priority: 0.8,
-  }));
-
-  // Add resources to sitemap
-  const resources = await prisma.resource.findMany({
-    where: {
-      isPublished: true,
-    },
-    select: {
-      id: true,
-      slug: true,
-      updatedAt: true,
-    },
-  });
-
-  const resourcePages = resources.map((resource) => ({
-    url: `${baseUrl}/recursos/${resource.slug || resource.id}`,
-    lastModified: resource.updatedAt.toISOString(),
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const allPages = [...staticPages, ...blogPages, ...resourcePages];
-
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-${allPages
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
   .map(
-    (page) => `  <url>
-    <loc>${page.url}</loc>
-    <lastmod>${page.lastModified}</lastmod>
-    <changefreq>${page.changeFrequency}</changefreq>
-    <priority>${page.priority}</priority>
+    (entry) =>
+      `  <url>
+    <loc>${escapeXml(entry.url)}</loc>${
+      entry.lastModified ? `\n    <lastmod>${entry.lastModified}</lastmod>` : ''
+    }
   </url>`
   )
   .join('\n')}
@@ -125,7 +122,6 @@ ${allPages
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': 'public, max-age=3600, s-maxage=3600',
-      'X-Robots-Tag': 'index, follow',
     },
   });
 }

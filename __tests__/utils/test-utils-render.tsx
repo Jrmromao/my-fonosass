@@ -8,8 +8,8 @@ import React, { ReactElement } from 'react';
 const MockClerkProvider = ({ children }: { children: React.ReactNode }) => (
   <ClerkProvider
     publishableKey="pk_test_mock_key"
-    afterSignInUrl="/dashboard"
-    afterSignUpUrl="/dashboard"
+    afterSignInUrl="/painel"
+    afterSignUpUrl="/painel"
   >
     {children}
   </ClerkProvider>
@@ -27,10 +27,12 @@ const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-        <MockClerkProvider>
-          {children}
-        </MockClerkProvider>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem={false}
+      >
+        <MockClerkProvider>{children}</MockClerkProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

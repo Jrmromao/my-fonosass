@@ -1,3 +1,7 @@
+import { getDbUserId } from '@/lib/auth/dbUser';
+import { apiError } from '@/lib/api/response';
+import { withdrawConsentSchema } from '@/lib/consent/requestSchemas';
+import { logger } from '@/lib/logger';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
@@ -10,7 +14,6 @@ export async function POST(request: NextRequest) {
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -18,12 +21,27 @@ export async function POST(request: NextRequest) {
     }
 
     const { userId } = await auth();
+    const dbUserId = userId ? await getDbUserId(userId) : null;
+    if (!dbUserId) {
+      return NextResponse.json(
+        { success: false, message: 'User not found' },
+        { status: 404 }
+      );
+    }
 
-    const body = await request.json();
-    const { consentType, reason } = body;
+    const parsed = withdrawConsentSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return apiError('Tipo de consentimento inválido.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
+    }
+    const { consentType, reason } = parsed.data;
 
     await ConsentService.withdrawConsent(
-      userId!,
+      dbUserId,
       consentType,
       reason || 'Usuário retirou consentimento via painel'
     );
@@ -33,7 +51,7 @@ export async function POST(request: NextRequest) {
       message: 'Consent withdrawn successfully',
     });
   } catch (error) {
-    console.error('Error withdrawing consent:', error);
+    logger.error('consent-withdraw', 'Error withdrawing consent', error);
     return NextResponse.json(
       { success: false, message: 'Internal server error' },
       { status: 500 }

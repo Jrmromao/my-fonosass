@@ -1,14 +1,17 @@
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 import { prisma } from '@/app/db';
-import { auth } from '@clerk/nextjs/server';
+import { errorResponse, requireAdmin } from '@/lib/activities/approval';
+import { createS3Client } from '@/lib/files/s3Client';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { NextResponse } from 'next/server';
+
+const s3 = createS3Client();
+const BUCKET = process.env.AWS_S3_BUCKET_NAME || 'fonosapp';
 
 export async function GET() {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireAdmin();
 
     const activities = await prisma.activity.findMany({
       where: { status: 'PENDING_REVIEW' },
@@ -18,21 +21,44 @@ export async function GET() {
         name: true,
         description: true,
         phoneme: true,
-        difficulty: true,
-        ageRange: true,
         type: true,
         status: true,
         createdAt: true,
-        files: { select: { id: true, s3Key: true, fileType: true }, take: 1 },
+        // Page 1 (same order as the library), for the list thumbnail.
+        files: {
+          orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+          select: { id: true, s3Key: true, fileType: true },
+          take: 1,
+        },
+        // Shown in Revisão: who sent it and how many pages it has.
+        createdBy: { select: { fullName: true } },
+        _count: { select: { files: true } },
       },
     });
 
-    return NextResponse.json({ success: true, activities });
+    return NextResponse.json({
+      success: true,
+      activities: await Promise.all(
+        activities.map(async ({ _count, createdBy, ...activity }) => {
+          const first = activity.files?.[0];
+          return {
+            ...activity,
+            author: createdBy?.fullName ?? null,
+            pageCount: _count?.files ?? 0,
+            // Signed locally (no S3 request); images only.
+            thumbnailUrl: first?.fileType?.startsWith('image/')
+              ? await getSignedUrl(
+                  s3,
+                  new GetObjectCommand({ Bucket: BUCKET, Key: first.s3Key }),
+                  { expiresIn: 300 }
+                )
+              : null,
+          };
+        })
+      ),
+    });
   } catch (error) {
-    console.error('Fetch pending activities error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch activities' },
-      { status: 500 }
-    );
+    const { body, status } = errorResponse(error);
+    return NextResponse.json(body, { status });
   }
 }

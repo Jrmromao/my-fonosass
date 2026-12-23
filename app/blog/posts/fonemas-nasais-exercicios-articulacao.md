@@ -1,6 +1,6 @@
 ---
 title: "Fonemas Nasais: Exercícios Práticos para Melhorar a Articulação"
-description: "Descubra técnicas eficazes para trabalhar fonemas nasais com seus pacientes. Exercícios práticos e estratégias comprovadas para melhorar a articulação dos sons /m/, /n/ e /ɲ/."
+excerpt: "Descubra técnicas eficazes para trabalhar fonemas nasais com seus pacientes. Exercícios práticos e estratégias comprovadas para melhorar a articulação dos sons /m/, /n/ e /ɲ/."
 date: "2025-01-22"
 author: "Eliane Mota"
 tags: ["fonemas nasais", "exercícios articulação", "terapia fala", "fonoaudiologia", "sons nasais"]
@@ -8,7 +8,7 @@ category: "Exercícios Terapêuticos"
 featured: true
 seo:
   title: "Fonemas Nasais: Exercícios Práticos para Melhorar a Articulação | Almanaque da Fala"
-  description: ""
+  description: "Exercícios práticos para trabalhar os fonemas nasais /m/, /n/ e /ɲ/ e melhorar a articulação de crianças em terapia da fala."
   keywords: [fonemas nasais, exercícios articulação, terapia fala, fonoaudiologia, sons nasais]
 ---
 
@@ -195,6 +195,8 @@ Mantenha um registro detalhado incluindo:
 O trabalho com fonemas nasais requer paciência e consistência. Cada paciente apresenta características únicas que devem ser consideradas no planejamento terapêutico. Lembre-se de que a generalização é um processo gradual que depende da prática regular e do envolvimento da família.
 
 A combinação de exercícios estruturados com atividades lúdicas e funcionais aumenta significativamente as chances de sucesso terapêutico. Mantenha sempre o foco na comunicação efetiva e na qualidade de vida do paciente.
+
+Para apoiar os exercícios acima, as [atividades do fonema /m/](/atividades/fonema-m) e do [fonema /n/](/atividades/fonema-n) do Almanaque da Fala estão prontas para imprimir.
 
 ---
 

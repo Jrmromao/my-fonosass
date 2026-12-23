@@ -5,9 +5,34 @@ const nextConfig = {
     root: __dirname,
   },
 
+  // Files read with fs at runtime are not traced into the serverless bundle
+  // automatically. Activity uploads (server action on /painel pages) need
+  // the watermark logo and the footer font.
+  outputFileTracingIncludes: {
+    '/painel/**': [
+      './public/images/logo-trimmed.png',
+      './assets/fonts/Inter-Medium.ttf',
+    ],
+    // Release notes shown in Administração > Novidades are read with fs.
+    '/api/admin/releases': ['./docs/releases/**'],
+    // Library previews (lib/files/preview.ts) read pdf.js standard fonts.
+    '/api/activities/*/preview': [
+      './node_modules/pdfjs-dist/standard_fonts/**',
+    ],
+    // Per-post social cards generated with next/og (Satori).
+    '/blog/*/og': ['./assets/fonts/Inter-Medium.ttf'],
+  },
+
+  // Native / large server-only packages used by the library previews
+  // (lib/files/preview.ts): loaded from node_modules, not bundled.
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],
+
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    // Activity uploads go through a server action (default limit 1 MB).
+    // Vercel caps request bodies at 4.5 MB, so this is the real ceiling.
+    serverActions: { bodySizeLimit: '4mb' },
   },
 
   // Image optimization
@@ -27,6 +52,16 @@ const nextConfig = {
       config.optimization.splitChunks = {
         chunks: 'all',
         cacheGroups: {
+          // The admin text editor (Tiptap/ProseMirror) is imported lazily.
+          // Without this group the `vendor` rule below would pull it into the
+          // chunk every page loads, public pages included.
+          editor: {
+            test: /[\\/]node_modules[\\/](@tiptap|prosemirror-[^\\/]+|orderedmap|rope-sequence|w3c-keyname|linkifyjs)[\\/]/,
+            name: 'editor',
+            chunks: 'async',
+            priority: 20,
+            enforce: true,
+          },
           vendor: {
             test: /[\\/]node_modules[\\/]/,
             name: 'vendors',
@@ -51,24 +86,115 @@ const nextConfig = {
   // Compression
   compress: true,
 
+  // Old URLs. The signed-in area moved from /dashboard (English) to
+  // /painel; query strings are kept (Stripe returns, emails already sent).
+  // Specific renames first, then the catch-all.
+  async redirects() {
+    return [
+      {
+        source: '/dashboard/games',
+        destination: '/painel/biblioteca',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/onboarding',
+        destination: '/painel/boas-vindas',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/subscribe',
+        destination: '/painel/assinar',
+        permanent: true,
+      },
+      { source: '/dashboard', destination: '/painel', permanent: true },
+      // Auth pages in Portuguese. :path* keeps sub-pages, and the query
+      // (Clerk's email-link token on /sign-up/verificar) is kept too.
+      { source: '/sign-in', destination: '/entrar', permanent: true },
+      {
+        source: '/sign-in/:path*',
+        destination: '/entrar/:path*',
+        permanent: true,
+      },
+      { source: '/sign-up', destination: '/cadastro', permanent: true },
+      {
+        source: '/sign-up/:path*',
+        destination: '/cadastro/:path*',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/:path*',
+        destination: '/painel/:path*',
+        permanent: true,
+      },
+      // Blog post merged into exercicios-fonemas-criancas (same search topic).
+      {
+        source: '/blog/exercicios-fonemas-criancas-desenvolvimento-fala',
+        destination: '/blog/exercicios-fonemas-criancas',
+        permanent: true,
+      },
+      // Misspelled URLs that got Google impressions and clicks (Search
+      // Console, Dec 2026). Send them to the real posts.
+      ...[
+        'exercicios-de-fonema-r-para-fazem-em-casa',
+        'exercicios-de-fonema-r-para-fazendo-em-casa',
+        'exercicios-de-fonema-r-para-faz-em-casa',
+        'exercicios-de-fonema-r-para-fazert-em-casa',
+        'exercicios-de-fonema-r-para-fazer-in-casa',
+        'exercicios-de-fonema-r-para-fazer-en-casa',
+        'exercicios-de-fono-r-para-fazer-em-casa',
+      ].map((slug) => ({
+        source: `/blog/${slug}`,
+        destination: '/blog/exercicios-de-fonema-r-para-fazer-em-casa',
+        permanent: true,
+      })),
+      {
+        source: '/blog/quando-procurar-fonoaudiologo',
+        destination: '/blog/quando-procurar-um-fonoaudiologo-para-meu-filho',
+        permanent: true,
+      },
+      // One sitemap lists every page; the old extra ones point to it.
+      {
+        source: '/sitemap-index.xml',
+        destination: '/sitemap.xml',
+        permanent: true,
+      },
+      {
+        source: '/sitemap-resources.xml',
+        destination: '/sitemap.xml',
+        permanent: true,
+      },
+    ];
+  },
+
   // Headers for performance
   async headers() {
+    // UAT and preview deployments (e.g. uat.almanaquedafala.com.br) must not
+    // be indexed: they duplicate the real site. Vercel only adds this header
+    // to *.vercel.app URLs, not to custom domains, so set it here.
+    const noindexNonProduction =
+      process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production'
+        ? [
+            {
+              source: '/(.*)',
+              headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+            },
+          ]
+        : [];
+
     return [
+      ...noindexNonProduction,
       {
         source: '/(.*)',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value:
-              "default-src 'self'; media-src 'self' blob: data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.clerk.accounts.dev https://www.googletagmanager.com https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://api.openai.com https://texttospeech.googleapis.com https://*.clerk.accounts.dev; frame-src 'self' https://*.clerk.accounts.dev;",
-          },
+          // Content-Security-Policy is set per request (with a nonce) in
+          // middleware.ts; see lib/security/csp.ts.
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on',
           },
           {
             key: 'X-Frame-Options',
-            value: 'SAMEORIGIN',
+            value: 'DENY',
           },
           {
             key: 'X-Content-Type-Options',
@@ -76,17 +202,30 @@ const nextConfig = {
           },
           {
             key: 'Referrer-Policy',
-            value: 'origin-when-cross-origin',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains',
+          },
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(), geolocation=(), interest-cohort=()',
           },
         ],
       },
       {
-        source: '/api/(.*)',
+        // Every API except the two public image routes, which serve the same
+        // watermarked thumbnail to everyone and set their own public cache
+        // (app/api/free-preview, app/api/public-preview).
+        source: '/api/:path((?!free-preview/|public-preview/).*)',
         headers: [
           {
             key: 'Cache-Control',
-            value:
-              'public, max-age=300, s-maxage=300, stale-while-revalidate=60',
+            // API responses depend on the signed-in user (plan, signed S3
+            // URLs, CSRF token): never let a browser or CDN share them.
+            value: 'private, no-store',
           },
         ],
       },
@@ -103,4 +242,16 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+const { withSentryConfig } = require('@sentry/nextjs/config');
+
+// Sentry: server, edge and (consent-gated) browser error reporting.
+// No tunnel route, no replay. The browser posts to the EU ingest host (see CSP).
+// Source maps upload only when SENTRY_AUTH_TOKEN is set (Vercel build).
+module.exports = withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

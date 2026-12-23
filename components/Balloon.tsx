@@ -16,6 +16,7 @@ import React, {
   useState,
   useTransition,
 } from 'react';
+import { logger } from '@/lib/logger';
 
 const BalloonField: React.FC<BalloonFieldProps> = ({
   balloonCount = 23, // Fixed at 23 balloons
@@ -395,7 +396,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
       try {
         // Assume there's an API call to fetch activities based on the activePhoneme
       } catch (error) {
-        console.error('Failed to fetch activities:', error);
+        logger.error('balloon', 'Failed to fetch activities', error);
       } finally {
         setIsLoading(false);
       }
@@ -578,7 +579,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
           }, 3000);
         }
       } catch (error) {
-        console.error('Download failed:', error);
+        logger.error('balloon', 'Download failed', error);
         setDownloadError(fileId);
         setTimeout(() => {
           setDownloadError(null);
@@ -1033,7 +1034,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
 
         setActivities(result.items as unknown as ActivityWithFiles[]);
       } catch (error) {
-        console.error('Error fetching activities:', error);
+        logger.error('balloon', 'Error fetching activities', error);
       } finally {
         setIsLoading(false);
       }

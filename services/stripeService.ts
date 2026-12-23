@@ -26,8 +26,8 @@ export class StripeService {
         },
       ],
       mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?canceled=true`,
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel?success=true`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel?canceled=true`,
       metadata: {
         userId,
       },
@@ -39,7 +39,7 @@ export class StripeService {
   static async createPortalSession(customerId: string) {
     const session = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`,
+      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel`,
     });
 
     return session;

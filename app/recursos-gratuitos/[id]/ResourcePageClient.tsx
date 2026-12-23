@@ -1,5 +1,6 @@
 'use client';
 
+import { sanitizeHtml } from '@/lib/security/sanitizeHtml';
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
@@ -14,8 +15,10 @@ import {
   Star,
   Tag,
 } from 'lucide-react';
+import { safeJsonLd } from '@/lib/security/jsonLd';
 import Link from 'next/link';
 import { useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface ResourcePageClientProps {
   resource: Resource;
@@ -35,7 +38,7 @@ export default function ResourcePageClient({
         alert('Erro ao baixar o arquivo. Tente novamente.');
       }
     } catch (error) {
-      console.error('Error downloading resource:', error);
+      logger.error('resourcepageclient', 'Error downloading resource', error);
       alert('Erro ao baixar o arquivo. Tente novamente.');
     } finally {
       setDownloading(false);
@@ -71,11 +74,8 @@ export default function ResourcePageClient({
     },
     isAccessibleForFree: resource.isFree,
     downloadUrl: `https://www.almanaquedafala.com.br/api/resources/${resource.id}/file`,
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: resource.rating,
-      ratingCount: Math.floor(resource.downloadCount / 10), // Estimate based on downloads
-    },
+    // No aggregateRating: there are no real user reviews, and an estimated
+    // count breaks Google's review snippet rules (risk of a manual action).
     interactionStatistic: [
       {
         '@type': 'InteractionCounter',
@@ -96,14 +96,14 @@ export default function ResourcePageClient({
         {/* Structured Data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
         />
 
         {/* Navigation */}
         <SharedNavbar />
 
         {/* Breadcrumbs */}
-        <div className="bg-white border-b border-gray-100 pt-16">
+        <div className="bg-white border-b border-gray-100 pt-20">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
             <Breadcrumbs
               items={[
@@ -139,9 +139,6 @@ export default function ResourcePageClient({
               <div className="flex items-center gap-2 mb-4">
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-pink-100 text-pink-600">
                   {resource.category}
-                </span>
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
-                  {resource.ageGroup}
                 </span>
                 {resource.isFeatured && (
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-700">
@@ -226,47 +223,49 @@ export default function ResourcePageClient({
                     prose-code:bg-gray-100 prose-code:px-2 prose-code:py-1 prose-code:rounded prose-code:text-sm
                     prose-pre:bg-gray-100 prose-pre:p-4 prose-pre:rounded-lg prose-pre:overflow-x-auto"
                   dangerouslySetInnerHTML={{
-                    __html: resource.content
-                      .replace(
-                        /^# (.*$)/gim,
-                        '<h1 class="text-3xl font-bold text-gray-900 mb-6 mt-8 border-b border-pink-200 pb-3">$1</h1>'
-                      )
-                      .replace(
-                        /^## (.*$)/gim,
-                        '<h2 class="text-2xl font-semibold text-gray-800 mb-4 mt-8 border-b border-gray-200 pb-2">$1</h2>'
-                      )
-                      .replace(
-                        /^### (.*$)/gim,
-                        '<h3 class="text-xl font-medium text-gray-800 mb-3 mt-6">$1</h3>'
-                      )
-                      .replace(
-                        /^- (.*$)/gim,
-                        '<li class="text-gray-700 leading-relaxed mb-1">$1</li>'
-                      )
-                      .replace(
-                        /^\d+\. (.*$)/gim,
-                        '<li class="text-gray-700 leading-relaxed mb-1">$1</li>'
-                      )
-                      .replace(
-                        /\*\*(.*?)\*\*/g,
-                        '<strong class="font-semibold text-gray-900">$1</strong>'
-                      )
-                      .replace(
-                        /\*(.*?)\*/g,
-                        '<em class="italic text-gray-800">$1</em>'
-                      )
-                      .replace(
-                        /\n\n/g,
-                        '</p><p class="text-gray-700 leading-relaxed mb-4">'
-                      )
-                      .replace(
-                        /^(?!<[h|l]|<div|<table)/gm,
-                        '<p class="text-gray-700 leading-relaxed mb-4">'
-                      )
-                      .replace(
-                        /<p class="text-gray-700 leading-relaxed mb-4"><\/p>/g,
-                        ''
-                      ),
+                    __html: sanitizeHtml(
+                      resource.content
+                        .replace(
+                          /^# (.*$)/gim,
+                          '<h1 class="text-3xl font-bold text-gray-900 mb-6 mt-8 border-b border-pink-200 pb-3">$1</h1>'
+                        )
+                        .replace(
+                          /^## (.*$)/gim,
+                          '<h2 class="text-2xl font-semibold text-gray-800 mb-4 mt-8 border-b border-gray-200 pb-2">$1</h2>'
+                        )
+                        .replace(
+                          /^### (.*$)/gim,
+                          '<h3 class="text-xl font-medium text-gray-800 mb-3 mt-6">$1</h3>'
+                        )
+                        .replace(
+                          /^- (.*$)/gim,
+                          '<li class="text-gray-700 leading-relaxed mb-1">$1</li>'
+                        )
+                        .replace(
+                          /^\d+\. (.*$)/gim,
+                          '<li class="text-gray-700 leading-relaxed mb-1">$1</li>'
+                        )
+                        .replace(
+                          /\*\*(.*?)\*\*/g,
+                          '<strong class="font-semibold text-gray-900">$1</strong>'
+                        )
+                        .replace(
+                          /\*(.*?)\*/g,
+                          '<em class="italic text-gray-800">$1</em>'
+                        )
+                        .replace(
+                          /\n\n/g,
+                          '</p><p class="text-gray-700 leading-relaxed mb-4">'
+                        )
+                        .replace(
+                          /^(?!<[h|l]|<div|<table)/gm,
+                          '<p class="text-gray-700 leading-relaxed mb-4">'
+                        )
+                        .replace(
+                          /<p class="text-gray-700 leading-relaxed mb-4"><\/p>/g,
+                          ''
+                        )
+                    ),
                   }}
                 />
               </div>
@@ -313,10 +312,6 @@ export default function ResourcePageClient({
                 <div>
                   <dt className="font-medium text-gray-900">Categoria</dt>
                   <dd className="text-gray-600">{resource.category}</dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-gray-900">Faixa Etária</dt>
-                  <dd className="text-gray-600">{resource.ageGroup}</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-gray-900">Tipo</dt>

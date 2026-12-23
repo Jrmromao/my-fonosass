@@ -9,66 +9,75 @@ datasource db {
 }
 
 model User {
-  id                String             @id @default(cuid())
-  email             String             @unique
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  clerkUserId       String             @unique
-  fullName          String
-  role              UserRole           @default(USER)
-  createdActivities Activity[]
-  subscriptions     Subscription?
-  consentRecords    ConsentRecord[]
-  downloadHistory   DownloadHistory[]
-  downloads         Download[]
-  resourceDownloads ResourceDownload[]
-  resourceRatings   ResourceRating[]
-  resourceViews     ResourceView[]
-  createdResources  Resource[]
+  id                     String                  @id @default(cuid())
+  email                  String                  @unique
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  clerkUserId            String                  @unique
+  fullName               String
+  role                   UserRole                @default(USER)
+  createdActivities      Activity[]              @relation("ActivityCreator")
+  reviewedActivities     Activity[]              @relation("ActivityReviewer")
+  subscriptions          Subscription?
+  consentRecords         ConsentRecord[]
+  downloadHistory        DownloadHistory[]
+  downloads              Download[]
+  resourceDownloads      ResourceDownload[]
+  resourceRatings        ResourceRating[]
+  resourceViews          ResourceView[]
+  createdResources       Resource[]
+  dataExportRequests     DataExportRequest[]
+  dataCorrectionRequests DataCorrectionRequest[]
 
   @@index([createdAt])
   @@index([role])
 }
 
 model Activity {
-  id              String             @id @default(cuid())
-  name            String
-  description     String
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  ageRange        AgeRange
-  createdById     String
-  difficulty      ActivityDifficulty
-  isPublic        Boolean            @default(true)
-  type            ActivityType
-  phoneme         String             @default("")
-  status          ActivityStatus     @default(PUBLISHED)
-  approvalToken   String?
-  createdBy       User               @relation(fields: [createdById], references: [id])
-  files           ActivityFile[]
-  downloadHistory DownloadHistory[]
-  categories      ActivityCategory[] @relation("ActivityToActivityCategory")
+  id                   String                 @id @default(cuid())
+  name                 String
+  description          String
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  createdById          String
+  isPublic             Boolean                @default(false)
+  type                 ActivityType
+  phoneme              String                 @default("")
+  status               ActivityStatus         @default(DRAFT)
+  approvalToken        String?
+  reviewedById         String?
+  reviewedAt           DateTime?
+  reviewFeedback       String?
+  createdBy            User                   @relation("ActivityCreator", fields: [createdById], references: [id])
+  reviewedBy           User?                  @relation("ActivityReviewer", fields: [reviewedById], references: [id])
+  files                ActivityFile[]
+  downloadHistory      DownloadHistory[]
+  categories           ActivityCategory[]     @relation("ActivityToActivityCategory")
+  downloadStats        ActivityDownloadStat[]
+  freeSampleSelections FreeSampleSelection[]
 
   @@index([isPublic, createdAt])
-  @@index([type, difficulty])
-  @@index([ageRange])
+  @@index([type])
   @@index([createdById])
   @@index([name])
   @@index([status])
+  @@index([reviewedById])
 }
 
 model ActivityFile {
-  id           String   @id @default(cuid())
-  activityId   String
-  name         String
-  s3Key        String
-  s3Url        String
-  fileType     String
-  sizeInBytes  Int
-  uploadedById String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  activity     Activity @relation(fields: [activityId], references: [id])
+  id              String   @id @default(cuid())
+  activityId      String
+  name            String
+  s3Key           String
+  // Original s3Key while the activity is archived (files live under archive/)
+  archivedFromKey String?
+  s3Url           String
+  fileType        String
+  sizeInBytes     Int
+  uploadedById    String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  activity        Activity @relation(fields: [activityId], references: [id])
 
   @@index([activityId])
   @@index([fileType])
@@ -396,6 +405,7 @@ enum ActivityStatus {
   PENDING_REVIEW
   PUBLISHED
   REJECTED
+  ARCHIVED
 }
 
 enum ActivityType {
@@ -407,6 +417,7 @@ enum ActivityType {
   PROFESSIONS
   GEOMETRIC_SHAPES
   NUMBERS_AND_LETTERS
+  ALPHABET
   MOTOR_SKILLS
   HUMAN_BODY
   OTHER
@@ -414,21 +425,6 @@ enum ActivityType {
   COGNITIVE
   MOTOR
   SOCIAL
-}
-
-enum ActivityDifficulty {
-  BEGINNER
-  INTERMEDIATE
-  ADVANCED
-  EXPERT
-}
-
-enum AgeRange {
-  TODDLER
-  PRESCHOOL
-  CHILD
-  TEENAGER
-  ADULT
 }
 
 enum TierType {
@@ -502,4 +498,179 @@ enum ResourceType {
   WORKSHEET
   IMAGE
   INTERACTIVE
+}
+
+/// Anonymous download counts per activity and month (no user link, LGPD
+/// Art. 12). Incremented on every download, so reports survive account
+/// deletion, which erases the per-user DownloadHistory.
+model ActivityDownloadStat {
+  id         String   @id @default(cuid())
+  activityId String
+  /// First day of the month, 00:00 UTC.
+  month      DateTime
+  count      Int      @default(0)
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, month])
+  @@index([month])
+  @@map("activity_download_stats")
+}
+
+/// One row per deleted account, with no identifying data: proof that the
+/// deletion was carried out, and a count for reporting.
+model AccountDeletion {
+  id              String   @id @default(cuid())
+  deletedAt       DateTime @default(now())
+  hadSubscription Boolean  @default(false)
+
+  @@index([deletedAt])
+  @@map("account_deletions")
+}
+
+/// LGPD art. 18 (II, V) / art. 19: record of each data-access/portability
+/// request and when it was answered. The export itself is generated on demand
+/// by GET /api/user-data/export (never stored). Rows go away with the user.
+model DataExportRequest {
+  id            String                  @id @default(cuid())
+  userId        String
+  format        DataExportFormat        @default(JSON)
+  reason        String?
+  status        DataExportRequestStatus @default(PENDING)
+  requestedAt   DateTime                @default(now())
+  completedAt   DateTime?
+  expiresAt     DateTime
+  downloadCount Int                     @default(0)
+  error         String?
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, requestedAt])
+  @@map("data_export_requests")
+}
+
+/// LGPD art. 18 III: a correction the user cannot make themselves (name and
+/// email are self-service). Answered by the DPO/admin; the row is the proof
+/// of the request and of the answer. Rows go away with the user.
+model DataCorrectionRequest {
+  id             String                      @id @default(cuid())
+  userId         String
+  description    String
+  status         DataCorrectionRequestStatus @default(PENDING)
+  requestedAt    DateTime                    @default(now())
+  resolvedAt     DateTime?
+  /// Answer shown to the user.
+  resolutionNote String?
+  /// Internal id of the admin who answered (no FK: kept if that admin leaves).
+  resolvedById   String?
+  user           User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, requestedAt])
+  @@index([status, requestedAt])
+  @@map("data_correction_requests")
+}
+
+enum DataCorrectionRequestStatus {
+  PENDING
+  RESOLVED
+  REJECTED
+}
+
+enum DataExportFormat {
+  JSON
+}
+
+enum DataExportRequestStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+/// Webhook events already handled (Stripe delivers at least once). The id is
+/// the provider's event id; a second delivery hits the primary key and is
+/// skipped. Rows older than 30 days are purged by lib/webhooks/idempotency.ts.
+model ProcessedWebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
+  @@map("processed_webhook_events")
+}
+
+/// Admin-edited paragraph of a library topic page (/dashboard/biblioteca/[slug]).
+/// No row = the default text in lib/libraryTopics.ts. Deleting a row restores
+/// the default. updatedById is the admin's User.id (no relation, so erasing a
+/// user never touches this content).
+model LibraryTopicContent {
+  /// Topic slug as in the URL: "g", "r-forte", "arquifonema-s", "cores".
+  slug        String   @id
+  about       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("library_topic_contents")
+}
+
+/// Longer public text of a topic page (/atividades/[slug]), written by the
+/// clinical team in markdown: how the sound is produced, common substitutions,
+/// words to practise, how to use the activities. Separate from the short
+/// library paragraph (LibraryTopicContent). No row = the page shows no text.
+model LibraryTopicPublicContent {
+  /// Topic slug as in the library URL: "s", "r-forte", "arquifonema-s", "cores".
+  slug        String   @id
+  body        String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("library_topic_public_contents")
+}
+
+/// Append-only trail of admin actions on personal data and of security
+/// events. Deliberately NO foreign keys and NO personal data (no names, emails
+/// or free text): ids and action codes only, so the trail survives account
+/// deletion without keeping anything that identifies the person. Names are
+/// looked up when read (lib/audit/describe.ts). Kept 6 months
+/// (AUDIT_RETENTION_MONTHS, purged by lib/audit/audit.ts).
+model AuditEvent {
+  id         String         @id @default(cuid())
+  createdAt  DateTime       @default(now())
+  actorType  AuditActorType
+  /// Internal User.id of the actor; null for MACHINE / ANONYMOUS.
+  actorId    String?
+  /// Dotted action code, e.g. "admin.waiting_list.read".
+  action     String
+  targetType String?
+  targetId   String?
+  ip         String?
+  /// Small, non-personal context (counts, formats, outcomes).
+  metadata   Json?
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_events")
+}
+
+enum AuditActorType {
+  ADMIN
+  USER
+  MACHINE
+  ANONYMOUS
+}
+
+/// Admin choice of the free activities for a month (overrides the automatic
+/// monthly rotation). No rows for a month = automatic rotation.
+model FreeSampleSelection {
+  id          String   @id @default(cuid())
+  /// First day of the month, 00:00 UTC.
+  month       DateTime
+  position    Int
+  activityId  String
+  createdById String?
+  createdAt   DateTime @default(now())
+  activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([month, position])
+  @@unique([month, activityId])
+  @@map("free_sample_selections")
 }

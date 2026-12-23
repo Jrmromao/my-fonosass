@@ -1,8 +1,9 @@
 'use client';
 
+import { Logo } from '@/components/brand/Logo';
+import { SantaHat } from '@/components/landing/SeasonalDecor';
 import { useAuth } from '@clerk/nextjs';
 import { Menu, X } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -10,12 +11,36 @@ interface SharedNavbarProps {
   scrolled?: boolean;
   showWaitingList?: boolean;
   className?: string;
+  /** Background tone; 'lavender' matches the landing page background. */
+  tone?: 'white' | 'lavender';
+  /** Christmas hat on the logo. Decided by the server page (isChristmasSeason). */
+  festive?: boolean;
 }
+
+const TONE_CLASSES = {
+  white: {
+    scrolled: 'bg-white/95 backdrop-blur-md shadow-sm',
+    top: 'bg-white/50 backdrop-blur-sm',
+  },
+  lavender: {
+    scrolled: 'bg-violet-100/95 backdrop-blur-md shadow-sm',
+    top: 'bg-violet-100',
+  },
+} as const;
+
+const NAV_ITEMS = [
+  { href: '/#biblioteca', label: 'Biblioteca' },
+  { href: '/#planos', label: 'Planos' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/contato', label: 'Contato' },
+];
 
 export default function SharedNavbar({
   scrolled = false,
   showWaitingList = false,
   className = '',
+  tone = 'white',
+  festive = false,
 }: SharedNavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(scrolled);
@@ -31,38 +56,41 @@ export default function SharedNavbar({
     <header
       className={`fixed left-0 right-0 z-50 transition-all duration-200 ${
         showWaitingList ? 'top-16' : 'top-0'
-      } ${hasScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm' : 'bg-white/50 backdrop-blur-sm'} ${className}`}
+      } ${hasScrolled ? TONE_CLASSES[tone].scrolled : TONE_CLASSES[tone].top} ${className}`}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-18">
+        <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative w-14 h-14 transition-transform group-hover:scale-105">
-              <Image
-                src="/images/logo.png"
-                alt="Almanaque da Fala"
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
-            <span className="text-base font-bold text-gray-900 font-display">
+          {/* Logo + name on every screen size. */}
+          <Link
+            href="/"
+            className="flex items-center gap-2"
+            aria-label="Almanaque da Fala, página inicial"
+          >
+            <span className="relative block">
+              <Logo size="nav" href={null} priority />
+              {festive && (
+                <SantaHat
+                  size={30}
+                  className="-top-[7px] left-[49%] rotate-[28deg]"
+                />
+              )}
+            </span>
+            <span
+              aria-hidden
+              className="text-base font-bold text-violet-950 font-display md:text-lg"
+            >
               Almanaque da Fala
             </span>
           </Link>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1">
-            {[
-              { href: '/blog', label: 'Blog' },
-              { href: '/recursos-gratuitos', label: 'Recursos' },
-              { href: '/faq', label: 'FAQ' },
-              { href: '/contato', label: 'Contato' },
-            ].map((item) => (
+            {NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
               >
                 {item.label}
               </Link>
@@ -71,24 +99,24 @@ export default function SharedNavbar({
             <div className="ml-4 flex items-center gap-2">
               {isSignedIn ? (
                 <Link
-                  href="/dashboard"
-                  className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
+                  href="/painel"
+                  className="px-4 py-2 text-sm font-medium text-neutral-700 border border-neutral-200 rounded-md hover:bg-neutral-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
                 >
                   Meu Painel
                 </Link>
               ) : (
                 <>
                   <Link
-                    href="/sign-in"
-                    className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors"
+                    href="/entrar"
+                    className="px-4 py-2 text-sm font-medium text-neutral-700 hover:text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2 rounded-md"
                   >
                     Entrar
                   </Link>
                   <Link
-                    href="/sign-up"
-                    className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-full hover:bg-indigo-700 transition-colors shadow-sm"
+                    href="/cadastro"
+                    className="px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
                   >
-                    Começar grátis
+                    Criar conta
                   </Link>
                 </>
               )}
@@ -97,7 +125,7 @@ export default function SharedNavbar({
 
           {/* Mobile menu button */}
           <button
-            className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            className="md:hidden p-2 text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
           >
@@ -108,28 +136,27 @@ export default function SharedNavbar({
 
       {/* Mobile nav */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 shadow-lg">
+        <div
+          className={`md:hidden border-t border-neutral-200 shadow-sm ${
+            tone === 'lavender' ? 'bg-violet-100' : 'bg-white'
+          }`}
+        >
           <div className="px-4 py-3 space-y-1">
-            {[
-              { href: '/blog', label: 'Blog' },
-              { href: '/recursos-gratuitos', label: 'Recursos' },
-              { href: '/faq', label: 'FAQ' },
-              { href: '/contato', label: 'Contato' },
-            ].map((item) => (
+            {NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="block px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg font-medium"
+                className="block px-3 py-2.5 text-sm text-neutral-700 hover:bg-neutral-100 rounded-md font-medium"
                 onClick={() => setIsMenuOpen(false)}
               >
                 {item.label}
               </Link>
             ))}
-            <div className="pt-3 mt-2 border-t border-gray-100 space-y-2">
+            <div className="pt-3 mt-2 border-t border-neutral-200 space-y-2">
               {isSignedIn ? (
                 <Link
-                  href="/dashboard"
-                  className="block px-3 py-2.5 text-sm font-medium text-gray-900"
+                  href="/painel"
+                  className="block px-3 py-2.5 text-sm font-medium text-neutral-900"
                   onClick={() => setIsMenuOpen(false)}
                 >
                   Meu Painel
@@ -137,18 +164,18 @@ export default function SharedNavbar({
               ) : (
                 <>
                   <Link
-                    href="/sign-in"
-                    className="block px-3 py-2.5 text-sm font-medium text-gray-700"
+                    href="/entrar"
+                    className="block px-3 py-2.5 text-sm font-medium text-neutral-700"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Entrar
                   </Link>
                   <Link
-                    href="/sign-up"
-                    className="block mx-3 px-4 py-2.5 text-center bg-indigo-600 text-white text-sm font-medium rounded-full hover:bg-indigo-700"
+                    href="/cadastro"
+                    className="block mx-3 px-4 py-2.5 text-center bg-neutral-900 text-white text-sm font-medium rounded-md hover:bg-neutral-800"
                     onClick={() => setIsMenuOpen(false)}
                   >
-                    Começar grátis
+                    Criar conta
                   </Link>
                 </>
               )}

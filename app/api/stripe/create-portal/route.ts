@@ -2,6 +2,7 @@ import { prisma } from '@/app/db';
 import { stripe } from '@/lib/stripe';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST() {
   try {
@@ -31,15 +32,24 @@ export async function POST() {
       );
     }
 
-    // Create portal session
+    // paymentId stores the Stripe *subscription* id (set by the webhook); the
+    // portal needs the customer id, so resolve it from the subscription.
+    const stripeSubscription = await stripe.subscriptions.retrieve(
+      user.subscriptions.paymentId
+    );
+    const customerId =
+      typeof stripeSubscription.customer === 'string'
+        ? stripeSubscription.customer
+        : stripeSubscription.customer.id;
+
     const session = await stripe.billingPortal.sessions.create({
-      customer: user.subscriptions.paymentId,
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`,
+      customer: customerId,
+      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura`,
     });
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Error creating portal session:', error);
+    logger.error('create-portal', 'Error creating portal session', error);
     return NextResponse.json(
       { error: 'Error creating portal session' },
       { status: 500 }

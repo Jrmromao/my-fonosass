@@ -1,3 +1,5 @@
+> **Legado:** use `.agents/AGENTS.md`, `.agents/rules.md` e `docs/specs/README.md`. Este arquivo é histórico e pode estar desatualizado.
+
 # Almanaque da Fala Context for Cursor
 
 ## Project Overview

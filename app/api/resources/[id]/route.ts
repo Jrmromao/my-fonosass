@@ -1,5 +1,9 @@
 import { prisma } from '@/app/db';
 import { QueryCache, withCaching } from '@/lib/performance/cacheManager';
+import { getResourceViewer, hasSessionCookie } from '@/lib/resources/access';
+import { apiError } from '@/lib/api/response';
+import { logger } from '@/lib/logger';
+import { updateResourceSchema } from '@/lib/resources/requestSchemas';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest } from 'next/server';
@@ -97,13 +101,39 @@ export const GET = withCaching(
         );
       }
 
+      // This response is public and shared via the cache, so it must never
+      // carry premium payloads. Premium files go through the gated
+      // /download and /file routes.
+      const { isAdmin } = await getResourceViewer();
+      const publicResource =
+        resource.isFree || isAdmin
+          ? resource
+          : {
+              ...resource,
+              content: null,
+              downloadUrl: null,
+              viewUrl: null,
+              files: resource.files.map(({ s3Url: _s3Url, ...file }) => file),
+            };
+
+      // Reviewer names are shown as first name only.
+      const safeResource = {
+        ...publicResource,
+        ratings: publicResource.ratings.map((r) => ({
+          ...r,
+          user: {
+            fullName: r.user?.fullName?.trim().split(/\s+/)[0] ?? null,
+          },
+        })),
+      };
+
       return SecurityMiddleware.createSecureResponse({
         success: true,
-        data: resource,
+        data: safeResource,
         cached: true,
       });
     } catch (error) {
-      console.error('Error fetching resource:', error);
+      logger.error('resources', 'Failed to fetch resource', error);
       return SecurityMiddleware.createErrorResponse(
         'Failed to fetch resource',
         500
@@ -113,6 +143,8 @@ export const GET = withCaching(
   {
     ttl: RESOURCE_CACHE_TTL,
     keyGenerator: (req) => `resource:${req.url.split('/').pop()}`,
+    // Only anonymous (identical, stripped) responses are shared via cache.
+    skipCache: hasSessionCookie,
   }
 );
 
@@ -126,7 +158,6 @@ export const PUT = async (
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -177,7 +208,16 @@ export const PUT = async (
       );
     }
 
-    const body = await request.json();
+    // Validation replaces the old character stripping (validateInput).
+    const parsed = updateResourceSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return apiError('Dados do recurso inválidos.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
+    }
     const {
       title,
       description,
@@ -193,7 +233,7 @@ export const PUT = async (
       isFree,
       isPublished,
       isFeatured,
-    } = body;
+    } = parsed.data;
 
     // Update resource
     const resource = await prisma.resource.update({
@@ -252,7 +292,7 @@ export const PUT = async (
       message: 'Resource updated successfully',
     });
   } catch (error) {
-    console.error('Error updating resource:', error);
+    logger.error('resources', 'Failed to update resource', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to update resource',
       500
@@ -270,7 +310,6 @@ export const DELETE = async (
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -335,7 +374,7 @@ export const DELETE = async (
       message: 'Resource deleted successfully',
     });
   } catch (error) {
-    console.error('Error deleting resource:', error);
+    logger.error('resources', 'Failed to delete resource', error);
     return SecurityMiddleware.createErrorResponse(
       'Failed to delete resource',
       500

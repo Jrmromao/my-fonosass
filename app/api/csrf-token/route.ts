@@ -1,6 +1,7 @@
 import { CSRFProtection } from '@/lib/security/csrf';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,11 +25,10 @@ export async function GET(request: NextRequest) {
       message: 'CSRF token generated successfully',
     });
   } catch (error) {
+    // Never return error.message: it can name missing configuration.
+    logger.error('csrf-token', '[csrf-token] failed to generate token', error);
     return NextResponse.json(
-      {
-        error: 'Internal server error',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
+      { success: false, error: 'Internal server error' },
       { status: 500 }
     );
   }

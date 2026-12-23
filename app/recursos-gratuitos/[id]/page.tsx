@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { SHARE_IMAGES } from '@/lib/shareImage';
 import { Resource } from '@/services/resourcesService';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
@@ -55,20 +56,13 @@ export async function generateMetadata({
       description: resource.description,
       type: 'article',
       url: `https://www.almanaquedafala.com.br/recursos-gratuitos/${resource.slug || id}`,
-      images: [
-        {
-          url: '/images/resources/og-default.jpg',
-          width: 1200,
-          height: 630,
-          alt: resource.title,
-        },
-      ],
+      images: SHARE_IMAGES,
     },
     twitter: {
       card: 'summary_large_image',
       title: resource.title,
       description: resource.description,
-      images: ['/images/resources/og-default.jpg'],
+      images: [SHARE_IMAGES[0].url],
     },
     alternates: {
       canonical: `https://www.almanaquedafala.com.br/recursos-gratuitos/${resource.slug || id}`,

@@ -2,14 +2,22 @@
 import { Button } from '@/components/ui/button';
 import { useUserRole } from '@/hooks/useUserRole';
 import { cn } from '@/lib/utils';
-import { APP_NAME } from '@/utils/constants';
-import { useClerk, useUser } from '@clerk/nextjs';
-import { BarChart2, BookOpen, Menu, X } from 'lucide-react';
-import Image from 'next/image';
+import { useUser } from '@clerk/nextjs';
+import {
+  BarChart2,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  FolderCog,
+  ShieldCheck,
+} from 'lucide-react';
+import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Footer from './footer';
+import { MobileTabBar } from './MobileTabBar';
 
 interface SidebarProps {
   className?: string;
@@ -17,53 +25,35 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(true); // Start collapsed to match server
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const pathname = usePathname();
-  const { signOut } = useClerk();
   const { user } = useUser();
-  const router = useRouter();
 
   const userRole = useUserRole();
 
   const sidebarItems = [
-    {
-      title: 'Painel',
-      icon: BarChart2,
-      href: '/dashboard',
-    },
-    {
-      title: 'Atividades',
-      icon: BookOpen,
-      href: '/dashboard/games',
-    },
-    // Admin only items
+    { title: 'Painel', icon: BarChart2, href: '/painel' },
+    { title: 'Biblioteca', icon: BookOpen, href: '/painel/biblioteca' },
+    // Admin only
     ...(userRole.role === 'ADMIN'
       ? [
           {
-            title: 'Recursos',
-            icon: BookOpen,
-            href: '/dashboard/resources',
+            title: 'Administração',
+            icon: FolderCog,
+            href: '/painel/administracao',
+          },
+          {
+            title: 'Correções LGPD',
+            icon: ShieldCheck,
+            href: '/painel/correcoes',
+          },
+          {
+            title: 'Auditoria',
+            icon: ClipboardList,
+            href: '/painel/auditoria',
           },
         ]
       : []),
-    // {
-    //     title: "Meus Dados",
-    //     icon: Shield,
-    //     href: "/data-rights",
-    // },
-    // {
-    //     title: "Pacientes",
-    //     icon: Users,
-    //     href: "/dashboard/patient",
-    //     iconPlaceholder: "👥", // Placeholder for custom icon
-    // },
-    // {
-    //     title: "Configurações",
-    //     icon: Settings,
-    //     href: "/dashboard/settings",
-    //     iconPlaceholder: "⚙️", // Placeholder for custom icon
-    // }
   ];
 
   // Handle hydration and resize
@@ -86,203 +76,142 @@ export function Sidebar({ className }: SidebarProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Reset mobile menu state on route change
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [pathname]);
-
-  // Mobile menu button with improved positioning
-  const MobileMenuButton = () => (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="md:hidden fixed top-4 left-4 z-50 rounded-full bg-white shadow-md hover:bg-gray-100"
-      onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-    >
-      {isMobileMenuOpen ? (
-        <X className="h-5 w-5 text-gray-700" />
-      ) : (
-        <Menu className="h-5 w-5 text-gray-700" />
-      )}
-    </Button>
-  );
-
   return (
     <div suppressHydrationWarning={true}>
-      <MobileMenuButton />
-
-      {/* Mobile overlay */}
-      {isMobileMenuOpen && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-300"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+      {/* Phones get the bottom tab bar; the sidebar is md and up. */}
+      <MobileTabBar />
 
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed top-0 left-0 z-40 h-screen flex flex-col bg-white border-r border-border transition-all duration-200 overflow-hidden',
-          isCollapsed ? 'w-16' : 'w-56',
-          isMobileMenuOpen
-            ? 'translate-x-0 shadow-xl'
-            : '-translate-x-full md:translate-x-0',
+          // "Lúdico refinado": a white rounded card floating on the lavender.
+          'fixed top-0 left-0 z-40 h-screen p-3 bg-violet-50 dark:bg-background transition-all duration-200',
+          isCollapsed ? 'w-20' : 'w-64',
+          'hidden md:block',
           className
         )}
         suppressHydrationWarning={true}
       >
-        {/* Logo area */}
-        <div className="h-20 flex items-center border-b border-border">
-          <div className="flex items-center justify-center w-full">
-            <div
-              className={`relative transition-all duration-300 ${
-                !isHydrated || isCollapsed ? 'h-14 w-14' : 'h-20 w-20'
-              }`}
-            >
-              <Image
-                src="/images/logo.png"
-                alt="Almanaque da Fala Logo"
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
-            {isHydrated && !isCollapsed && (
-              <span className="sr-only">{APP_NAME}</span>
+        <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-white dark:bg-neutral-900 shadow-sm">
+          {/* Logo area. The collapse/expand toggle lives here in both states:
+              beside the logo when open, right under it when collapsed. */}
+          <div
+            className={cn(
+              'flex items-center',
+              !isHydrated || isCollapsed
+                ? 'flex-col justify-center gap-1 pt-4'
+                : 'h-28'
+            )}
+          >
+            {!isHydrated || isCollapsed ? (
+              <Logo size="icon" href="/painel" priority />
+            ) : (
+              <div className="flex flex-1 justify-center pl-9">
+                <Logo size="lg" href="/painel" priority />
+              </div>
+            )}
+
+            {isHydrated && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
+                title={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
+                aria-expanded={!isCollapsed}
+                className={cn(
+                  'hidden h-7 w-7 rounded-md p-0 text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100 md:flex',
+                  !isCollapsed && 'ml-auto mr-2'
+                )}
+                onClick={() => setIsCollapsed(!isCollapsed)}
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="h-4 w-4" aria-hidden />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" aria-hidden />
+                )}
+              </Button>
             )}
           </div>
 
-          {/* Collapse toggle for desktop */}
-          {isHydrated && !isCollapsed && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto mr-2 hidden md:flex text-gray-500 hover:text-foreground hover:bg-white/10 rounded-md h-7 w-7 p-0"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M15 6L9 12L15 18"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Button>
-          )}
+          {/* Nav items with professional styling */}
+          <nav
+            className={`flex-1 overflow-y-auto overflow-x-hidden transition-all duration-300 ${!isHydrated || isCollapsed ? 'px-2 py-4' : 'px-4 py-4'}`}
+          >
+            <ul className="space-y-2">
+              {sidebarItems.map((item) => {
+                const isActive =
+                  pathname === item.href ||
+                  (pathname.startsWith(item.href + '/') &&
+                    item.href !== '/painel') ||
+                  (item.href === '/painel' && pathname === '/painel');
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        'flex items-center rounded-2xl font-semibold transition-all duration-200 group relative',
+                        !isHydrated || isCollapsed
+                          ? 'justify-center p-2.5'
+                          : 'px-4 py-3',
+                        isActive
+                          ? 'bg-sun-300 text-violet-950'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 hover:text-violet-950 dark:hover:text-violet-100'
+                      )}
+                      title={
+                        !isHydrated || isCollapsed ? item.title : undefined
+                      }
+                      aria-label={
+                        !isHydrated || isCollapsed ? item.title : undefined
+                      }
+                    >
+                      <div className="flex items-center gap-2">
+                        <item.icon
+                          className={cn(
+                            'flex-shrink-0 transition-colors',
+                            isActive
+                              ? 'text-violet-950' // on the sun-300 pill in both themes
+                              : 'text-neutral-600 dark:text-neutral-400 group-hover:text-violet-950 dark:group-hover:text-violet-100',
+                            'h-5 w-5'
+                          )}
+                        />
+                      </div>
 
-          {/* Expand toggle for collapsed state */}
-          {isHydrated && isCollapsed && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="absolute top-4 -right-3 hidden md:flex text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full w-6 h-6 p-0 shadow-lg border border-gray-200 dark:border-gray-700"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-            >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
+                      {isHydrated && !isCollapsed && (
+                        <span
+                          className="ml-3 text-sm"
+                          suppressHydrationWarning={true}
+                        >
+                          {item.title}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {/* User profile section */}
+          {user && (
+            <div className="mt-auto border-t border-violet-100 dark:border-neutral-800 p-3 overflow-hidden">
+              <div
+                className={cn(
+                  'flex items-center',
+                  isCollapsed && 'justify-center'
+                )}
               >
-                <path
-                  d="M9 6L15 12L9 18"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Button>
+                <Footer isCollapsed={isCollapsed} />
+              </div>
+            </div>
           )}
         </div>
-
-        {/* Nav items with professional styling */}
-        <nav
-          className={`flex-1 overflow-y-auto transition-all duration-300 ${!isHydrated || isCollapsed ? 'px-2 py-4' : 'px-3 py-4'}`}
-        >
-          <ul
-            className={`space-y-1 ${!isHydrated || isCollapsed ? 'space-y-2' : ''}`}
-          >
-            {sidebarItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (pathname.startsWith(item.href + '/') &&
-                  item.href !== '/dashboard') ||
-                (item.href === '/dashboard' && pathname === '/dashboard');
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      'flex items-center rounded-lg transition-all duration-200 group relative',
-                      !isHydrated || isCollapsed
-                        ? 'justify-center p-3 mx-1'
-                        : 'px-3 py-2.5',
-                      isActive
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )}
-                    title={!isHydrated || isCollapsed ? item.title : undefined}
-                  >
-                    <div className="flex items-center gap-2">
-                      <item.icon
-                        className={cn(
-                          'flex-shrink-0 transition-colors',
-                          isActive
-                            ? 'text-foreground'
-                            : 'text-muted-foreground group-hover:text-foreground',
-                          !isHydrated || isCollapsed
-                            ? 'h-5 w-5'
-                            : 'h-[18px] w-[18px]'
-                        )}
-                      />
-                    </div>
-
-                    {isHydrated && !isCollapsed && (
-                      <span
-                        className="ml-3 text-sm font-medium"
-                        suppressHydrationWarning={true}
-                      >
-                        {item.title}
-                      </span>
-                    )}
-
-                    {/* Tooltip for collapsed state */}
-                    {isHydrated && isCollapsed && (
-                      <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 dark:bg-gray-700 text-foreground text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
-                        {item.title}
-                      </div>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        {/* User profile section */}
-        {user && (
-          <div className="mt-auto border-t border-gray-800/50 p-3 overflow-hidden">
-            <div
-              className={cn(
-                'flex items-center',
-                isCollapsed && 'justify-center'
-              )}
-            >
-              <Footer isCollapsed={isCollapsed} />
-            </div>
-          </div>
-        )}
       </aside>
 
       {/* Content wrapper */}
       <div
         className={cn(
           'min-h-screen transition-all duration-300',
-          isCollapsed ? 'md:ml-16' : 'md:ml-56'
+          isCollapsed ? 'md:ml-20' : 'md:ml-64'
         )}
       ></div>
     </div>

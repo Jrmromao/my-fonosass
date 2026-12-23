@@ -1,8 +1,9 @@
+import { getDbUserId } from '@/lib/auth/dbUser';
+import { apiError } from '@/lib/api/response';
+import { recordConsentSchema } from '@/lib/consent/requestSchemas';
+import { logger } from '@/lib/logger';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
-import {
-  ConsentPreferences,
-  ConsentService,
-} from '@/lib/services/consentService';
+import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -13,7 +14,6 @@ export async function POST(request: NextRequest) {
       requireAuth: true,
       requireCSRF: true,
       rateLimitType: 'general',
-      validateInput: true,
     });
 
     if (!securityResult.success) {
@@ -22,15 +22,16 @@ export async function POST(request: NextRequest) {
 
     const { userId } = await auth();
 
-    const body = await request.json();
-    const { preferences } = body as { preferences: ConsentPreferences };
-
-    if (!preferences) {
-      return NextResponse.json(
-        { error: 'Preferences are required' },
-        { status: 400 }
-      );
+    const parsed = recordConsentSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return apiError('Preferências de consentimento inválidas.', 400, {
+        noStore: true,
+        fields: parsed.error.flatten().fieldErrors,
+      });
     }
+    const { preferences } = parsed.data;
 
     // Get client IP and user agent
     const ipAddress =
@@ -39,9 +40,14 @@ export async function POST(request: NextRequest) {
       'unknown';
     const userAgent = request.headers.get('user-agent') || 'unknown';
 
+    const dbUserId = userId ? await getDbUserId(userId) : null;
+    if (!dbUserId) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
     // Record consent
     const consentRecords = await ConsentService.recordConsent({
-      userId: userId!,
+      userId: dbUserId,
       preferences,
       ipAddress,
       userAgent,
@@ -53,7 +59,7 @@ export async function POST(request: NextRequest) {
       consentRecords,
     });
   } catch (error) {
-    console.error('Error saving consent:', error);
+    logger.error('consent', 'Error saving consent', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -69,14 +75,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const consentRecords = await ConsentService.getUserConsentStatus(userId);
+    const dbUserId = await getDbUserId(userId);
+    if (!dbUserId) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    const consentRecords = await ConsentService.getUserConsentStatus(dbUserId);
 
     return NextResponse.json({
       success: true,
       consentRecords,
     });
   } catch (error) {
-    console.error('Error fetching consent status:', error);
+    logger.error('consent', 'Error fetching consent status', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

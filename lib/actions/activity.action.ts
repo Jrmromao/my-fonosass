@@ -1,10 +1,14 @@
 'use server';
 
 import { prisma } from '@/app/db';
+import { requireAdmin } from '@/lib/activities/approval';
 import PDFService from '@/services/PDFService';
 import S3Service from '@/services/S3Service';
 import { auth } from '@clerk/nextjs/server';
-import { $Enums, ActivityDifficulty, AgeRange } from '@prisma/client';
+import { findCategory } from '@/lib/activityCategories';
+import { isWatermarkableImage, watermarkImage } from '@/lib/images/watermark';
+import { PHONEMES } from '@/lib/phonemes';
+import { $Enums, ActivityType as ActivityTypeEnum } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import ActivityType = $Enums.ActivityType;
@@ -17,8 +21,6 @@ const activitySchema = z.object({
   name: z.string().min(2, 'Name is required'),
   description: z.string().min(10, 'Description is required'),
   type: z.enum(['SPEECH', 'LANGUAGE', 'COGNITIVE', 'MOTOR', 'SOCIAL', 'OTHER']),
-  difficulty: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT']),
-  ageRange: z.enum(['TODDLER', 'PRESCHOOL', 'CHILD', 'TEENAGER', 'ADULT']),
   isPublic: z.boolean().default(true),
   files: z.array(z.instanceof(File)).optional(),
   categoryIds: z.array(z.string()).optional(),
@@ -30,8 +32,6 @@ type ActivityInput = {
   name: string;
   description: string;
   type: 'SPEECH' | 'LANGUAGE' | 'COGNITIVE' | 'MOTOR' | 'SOCIAL' | 'OTHER';
-  difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
-  ageRange: 'TODDLER' | 'PRESCHOOL' | 'CHILD' | 'TEENAGER' | 'ADULT';
   isPublic: boolean;
   files: File[];
 };
@@ -46,27 +46,62 @@ import {
   validateFileContentAsync,
 } from '@/lib/security/fileValidation';
 import { sanitizeHtml, sanitizeInput } from '@/lib/security/inputValidation';
+import { uploadActivityPage } from '@/lib/activities/pages';
+import { MAX_ACTIVITY_PAGES } from '@/lib/activities/uploadLimits';
 import { Buffer } from 'buffer';
 import fs from 'fs/promises';
 import path from 'path';
+import { logger } from '@/lib/logger';
 
 // Define ActivityType for type safety
 
+/**
+ * Create a new activity (metadata only) as a DRAFT owned by the caller.
+ *
+ * Pages are uploaded afterwards, one request each, with addActivityPage, and
+ * the draft then enters review with submitActivityForReview. One request per
+ * page keeps every body under Vercel's ~4.5 MB cap, so an activity can have
+ * up to MAX_ACTIVITY_PAGES pages. Drafts are not public and cannot be
+ * published without review.
+ */
 export async function createActivity(formData: FormData) {
   try {
-    // Get user authentication
-    const { userId } = await auth();
-    if (!userId) {
-      return { success: false, error: 'Unauthorized' };
+    // Only admins publish content; everyone else would upload to S3 and fill
+    // the review queue.
+    let userId: string;
+    let dbUserId: string;
+    try {
+      ({ userId, dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
     }
 
     // Extract and sanitize data from FormData
     const name = sanitizeInput(formData.get('name') as string, 100);
     const description = sanitizeHtml(formData.get('description') as string);
-    const type = (formData.get('type') as string) || 'OTHER';
-    const difficulty = (formData.get('difficulty') as string) || 'BEGINNER';
-    const ageRange = (formData.get('ageRange') as string) || 'ADULT';
-    const phoneme = sanitizeInput(formData.get('phoneme') as string, 50);
+    const category = findCategory(formData.get('category') as string);
+    const rawPhoneme = sanitizeInput(
+      (formData.get('phoneme') as string) || '',
+      50
+    );
+
+    if (!category) {
+      return { success: false, error: 'Escolha a categoria da atividade.' };
+    }
+    // Only "Fonema" activities carry a phoneme; the others are found by type.
+    const phoneme = category.requiresPhoneme ? rawPhoneme : '';
+    if (category.requiresPhoneme && !PHONEMES.includes(phoneme)) {
+      return { success: false, error: 'Escolha o fonema da atividade.' };
+    }
+    const type = category.type;
+
+    // The type comes from a <select> but must still be checked server-side.
+    const enums = z
+      .object({ type: z.nativeEnum(ActivityTypeEnum) })
+      .safeParse({ type });
+    if (!enums.success) {
+      return { success: false, error: 'Dados da atividade inválidos.' };
+    }
 
     // Validate required fields
     if (!name || name.length < 3) {
@@ -80,169 +115,137 @@ export async function createActivity(formData: FormData) {
       };
     }
 
-    // Create activity in database
+    // One count per activity (its pages follow in separate requests).
+    const rateLimitCheck = fileUploadRateLimiter.canUpload(userId);
+    if (!rateLimitCheck.allowed) {
+      return { success: false, error: rateLimitCheck.error };
+    }
+
     const activity = await prisma.activity.create({
       data: {
         name,
         description,
         phoneme,
         type: type as ActivityType,
-        difficulty: difficulty as
-          | 'BEGINNER'
-          | 'INTERMEDIATE'
-          | 'ADVANCED'
-          | 'EXPERT',
-        ageRange: ageRange as
-          | 'TODDLER'
-          | 'PRESCHOOL'
-          | 'CHILD'
-          | 'TEENAGER'
-          | 'ADULT',
-        createdBy: { connect: { clerkUserId: userId } },
-        categories: {
-          connect: {
-            id: '216bd108-39d2-4f7e-a6fd-49b2a1b1f2e9',
-          },
-        },
+        createdBy: { connect: { id: dbUserId } },
+        // A draft until its pages are in; never auto-published.
+        status: 'DRAFT',
+        isPublic: false,
       },
     });
 
-    // Extract files from FormData
-    const fileEntries = Array.from(formData.entries())
-      .filter(([key]) => key.startsWith('file-'))
-      .map(([_, file]) => file);
-
-    // Process files with security validation
-    if (fileEntries.length > 0) {
-      const user = await prisma.user.findUnique({
-        where: { clerkUserId: userId },
-        select: { id: true },
-      });
-
-      if (user) {
-        // Check rate limiting
-        const rateLimitCheck = fileUploadRateLimiter.canUpload(userId);
-        if (!rateLimitCheck.allowed) {
-          return { success: false, error: rateLimitCheck.error };
-        }
-
-        // Load the app logo
-        let logoBuffer: Buffer;
-        try {
-          const logoPath = path.join(process.cwd(), 'public', 'logo.png'); // Adjust path as needed
-          logoBuffer = await fs.readFile(logoPath);
-        } catch (error) {
-          console.error('Error loading logo:', error);
-          throw new Error('Failed to load watermark logo');
-        }
-
-        for (const file of fileEntries) {
-          if (!(file instanceof File)) continue;
-
-          // Validate file security
-          const fileValidation = validateFile(file as any);
-          if (!fileValidation.valid) {
-            console.error('File validation failed:', fileValidation.error);
-            return { success: false, error: fileValidation.error };
-          }
-
-          // Validate file content
-          const contentValidation = await validateFileContentAsync(file as any);
-          if (!contentValidation.valid) {
-            console.error(
-              'File content validation failed:',
-              contentValidation.error
-            );
-            return { success: false, error: contentValidation.error };
-          }
-
-          let s3Result: any;
-
-          try {
-            const buffer = Buffer.from(await file.arrayBuffer());
-            const safeFilename = fileValidation.sanitizedFilename || file.name;
-
-            if (file.type === 'application/pdf') {
-              s3Result = await pdfService.watermarkAndUploadPDF(
-                buffer,
-                logoBuffer,
-                'almanaquedafala.com.br',
-                `${activity.id}/${safeFilename}`,
-                {
-                  logoScale: 0.5,
-                  tileSpacing: 150,
-                  logoOpacity: 0.2,
-                  logoRotation: 30,
-                }
-              );
-            } else if (file.type.startsWith('image/')) {
-              const imgType = file.type === 'image/jpeg' ? 'jpg' : 'png';
-              const pdfFilename = safeFilename.replace(/\.[^.]+$/, '.pdf');
-              s3Result = await pdfService.createBrandedPDF(
-                buffer,
-                imgType,
-                {
-                  title: name,
-                  phoneme,
-                  difficulty,
-                  ageRange,
-                },
-                `${activity.id}/${pdfFilename}`
-              );
-              // Override file metadata for the DB record
-              await prisma.activityFile.create({
-                data: {
-                  activityId: activity.id,
-                  name: pdfFilename,
-                  s3Key: `${activity.id}/${pdfFilename}`,
-                  s3Url: s3Result.Location || '',
-                  fileType: 'application/pdf',
-                  sizeInBytes: buffer.length,
-                  uploadedById: user.id,
-                },
-              });
-              continue; // Skip the generic activityFile.create below
-            } else {
-              s3Result = await s3Service.uploadFile(
-                `${activity.id}/${safeFilename}`,
-                buffer,
-                file.type
-              );
-            }
-
-            await prisma.activityFile.create({
-              data: {
-                activityId: activity.id,
-                name: safeFilename,
-                s3Key: `${activity.id}/${safeFilename}`,
-                s3Url: s3Result.Location || '',
-                fileType: file.type,
-                sizeInBytes: buffer.length,
-                uploadedById: user.id,
-              },
-            });
-          } catch (fileError) {
-            console.error('Error processing file:', fileError);
-            return {
-              success: false,
-              error: 'Erro ao processar arquivo. Tente novamente.',
-            };
-          }
-        }
-      }
-    }
-
-    revalidatePath('/activities');
-    revalidatePath('/dashboard/games');
-
     return { success: true, activity };
   } catch (error) {
-    console.error('Error creating activity:', error);
+    logger.error('activity-action', 'Error creating activity', error);
     return {
       success: false,
       error:
         error instanceof Error ? error.message : 'Failed to create activity',
     };
+  }
+}
+
+const activityIdSchema = z.string().min(1).max(64);
+
+/**
+ * The caller's own new draft (not reviewed yet): the only activity pages can
+ * be added to or that can be submitted from the create dialog.
+ */
+async function findOwnNewDraft(activityId: unknown, dbUserId: string) {
+  const id = activityIdSchema.safeParse(activityId);
+  if (!id.success) return null;
+  return prisma.activity.findFirst({
+    where: {
+      id: id.data,
+      createdById: dbUserId,
+      status: 'DRAFT',
+      reviewedAt: null,
+    },
+    select: { id: true, _count: { select: { files: true } } },
+  });
+}
+
+/**
+ * Add one page (PDF, PNG or JPG) to the caller's new draft. Called once per
+ * page, in page order, by the create dialog. FormData: activityId, file.
+ */
+export async function addActivityPage(formData: FormData) {
+  try {
+    let dbUserId: string;
+    try {
+      ({ dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
+    }
+
+    const activity = await findOwnNewDraft(
+      formData.get('activityId'),
+      dbUserId
+    );
+    if (!activity) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+    if (activity._count.files >= MAX_ACTIVITY_PAGES) {
+      return {
+        success: false,
+        error: `Cada atividade pode ter até ${MAX_ACTIVITY_PAGES} páginas.`,
+      };
+    }
+
+    const file = formData.get('file');
+    if (!(file instanceof File)) {
+      return { success: false, error: 'Arquivo ausente.' };
+    }
+
+    const result = await uploadActivityPage({
+      activityId: activity.id,
+      file,
+      uploadedById: dbUserId,
+    });
+    if (!result.ok) return { success: false, error: result.error };
+
+    return { success: true };
+  } catch (error) {
+    logger.error('activity-action', 'Error adding activity page', error);
+    return { success: false, error: 'Não foi possível enviar a página.' };
+  }
+}
+
+/** Move the caller's new draft into the review queue once its pages are in. */
+export async function submitActivityForReview(activityId: string) {
+  try {
+    let dbUserId: string;
+    try {
+      ({ dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
+    }
+
+    const activity = await findOwnNewDraft(activityId, dbUserId);
+    if (!activity) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+
+    // DRAFT -> PENDING_REVIEW (lib/activities/approval.ts); conditional on
+    // the status so a concurrent change is not overwritten.
+    const updated = await prisma.activity.updateMany({
+      where: { id: activity.id, status: 'DRAFT', reviewedAt: null },
+      data: { status: 'PENDING_REVIEW' },
+    });
+    if (updated.count !== 1) {
+      return { success: false, error: 'Atividade não encontrada.' };
+    }
+
+    revalidatePath('/activities');
+    revalidatePath('/painel/biblioteca');
+    return { success: true };
+  } catch (error) {
+    logger.error(
+      'activity-action',
+      'Error submitting activity for review',
+      error
+    );
+    return { success: false, error: 'Não foi possível enviar para revisão.' };
   }
 }
 // Separate function for file uploads to avoid serialization issues
@@ -292,16 +295,12 @@ export async function getActivities({
   page = 1,
   limit = 10,
   type,
-  difficulty,
-  ageRange,
   categoryId,
   searchTerm,
 }: {
   page?: number;
   limit?: number;
   type?: string;
-  difficulty?: string;
-  ageRange?: string;
   categoryId?: string;
   searchTerm?: string;
 }) {
@@ -310,8 +309,6 @@ export async function getActivities({
     const where: any = { isPublic: true };
 
     if (type) where.type = type;
-    if (difficulty) where.difficulty = difficulty;
-    if (ageRange) where.ageRange = ageRange;
     if (searchTerm) {
       where.OR = [
         { name: { contains: searchTerm, mode: 'insensitive' } },
@@ -349,7 +346,7 @@ export async function getActivities({
       },
     };
   } catch (error) {
-    console.error('Error fetching activities:', error);
+    logger.error('activity-action', 'Error fetching activities', error);
     return {
       success: false,
       error:
@@ -450,106 +447,6 @@ export async function getActivities({
 //     }
 // }
 
-/**
- * Delete an activity
- */
-export async function deleteActivity(id: string) {
-  try {
-    // Validate user authentication
-    const { userId } = await auth();
-    if (!userId) {
-      throw new Error('Unauthorized');
-    }
-
-    // Check if activity exists and user has permission
-    const activity = await prisma.activity.findUnique({
-      where: { id },
-      include: { createdBy: true, files: true },
-    });
-
-    if (!activity) {
-      throw new Error('Activity not found');
-    }
-
-    if (activity.createdBy.clerkUserId !== userId) {
-      throw new Error("You don't have permission to delete this activity");
-    }
-
-    // Delete associated files from S3
-    if (activity.files.length > 0) {
-      await Promise.all(
-        activity.files.map(async (file) => {
-          // Extract the file key from the S3Url or use the s3Key directly
-          await s3Service.deleteFile(
-            'activities',
-            `${activity.id}/${file.name}`
-          );
-        })
-      );
-    }
-
-    // Delete the activity and its associated files from the database
-    // Prisma will automatically delete associated files due to the relation
-    await prisma.activity.delete({
-      where: { id },
-    });
-
-    revalidatePath('/activities');
-    return { success: true };
-  } catch (error) {
-    console.error('Error deleting activity:', error);
-    return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : 'Failed to delete activity',
-    };
-  }
-}
-
-/**
- * Delete an activity file
- */
-export async function deleteActivityFile(activityId: string, fileId: string) {
-  try {
-    // Validate user authentication
-    const { userId } = await auth();
-    if (!userId) {
-      throw new Error('Unauthorized');
-    }
-
-    // Check if activity and file exist
-    const file = await prisma.activityFile.findUnique({
-      where: { id: fileId },
-      include: { activity: { include: { createdBy: true } } },
-    });
-
-    if (!file || file.activityId !== activityId) {
-      throw new Error('File not found');
-    }
-
-    if (file.activity.createdBy.clerkUserId !== userId) {
-      throw new Error("You don't have permission to delete this file");
-    }
-
-    // Delete file from S3
-    await s3Service.deleteFile('activities', `${activityId}/${file.name}`);
-
-    // Delete file record from database
-    await prisma.activityFile.delete({
-      where: { id: fileId },
-    });
-
-    revalidatePath(`/activities/${activityId}`);
-    return { success: true };
-  } catch (error) {
-    console.error('Error deleting activity file:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete file',
-    };
-  }
-}
-
 export interface GetActivitiesByPhonemeParams {
   phoneme?: string;
   type?: keyof typeof ActivityType;
@@ -558,8 +455,6 @@ export interface GetActivitiesByPhonemeParams {
   cursor?: string;
   categoryIds?: string[];
   types?: ActivityType[];
-  difficulties?: ActivityDifficulty[];
-  ageRanges?: AgeRange[];
 }
 
 export async function getActivitiesByPhoneme({
@@ -569,8 +464,6 @@ export async function getActivitiesByPhoneme({
   cursor,
   categoryIds = [],
   types = [],
-  difficulties = [],
-  ageRanges = [],
 }: GetActivitiesByPhonemeParams) {
   try {
     const { userId } = await auth();
@@ -612,18 +505,6 @@ export async function getActivitiesByPhoneme({
       };
     }
 
-    if (difficulties.length > 0) {
-      where.difficulty = {
-        in: difficulties,
-      };
-    }
-
-    if (ageRanges.length > 0) {
-      where.ageRange = {
-        in: ageRanges,
-      };
-    }
-
     // If cursor is provided, fetch items after that cursor
     if (cursor) {
       where.id = {
@@ -655,7 +536,11 @@ export async function getActivitiesByPhoneme({
       nextCursor,
     };
   } catch (error) {
-    console.error('Failed to fetch activities by phoneme:', error);
+    logger.error(
+      'activity-action',
+      'Failed to fetch activities by phoneme',
+      error
+    );
     throw new Error('Failed to fetch activities by phoneme');
   }
 }
@@ -667,8 +552,6 @@ export async function getActivitiesByType({
   cursor,
   categoryIds = [],
   types = [],
-  difficulties = [],
-  ageRanges = [],
 }: GetActivitiesByPhonemeParams) {
   try {
     const { userId } = await auth();
@@ -710,18 +593,6 @@ export async function getActivitiesByType({
       };
     }
 
-    if (difficulties.length > 0) {
-      where.difficulty = {
-        in: difficulties,
-      };
-    }
-
-    if (ageRanges.length > 0) {
-      where.ageRange = {
-        in: ageRanges,
-      };
-    }
-
     // If cursor is provided, fetch items after that cursor
     if (cursor) {
       where.id = {
@@ -753,7 +624,11 @@ export async function getActivitiesByType({
       nextCursor,
     };
   } catch (error) {
-    console.error('Failed to fetch activities by type:', error);
+    logger.error(
+      'activity-action',
+      'Failed to fetch activities by type',
+      error
+    );
     throw new Error('Failed to fetch activities by type');
   }
 }
@@ -788,7 +663,7 @@ export async function getActivityCategories() {
 
     return { success: true, categories };
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    logger.error('activity-action', 'Error fetching categories', error);
     return {
       success: false,
       error:

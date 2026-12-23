@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: CI only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        # Same major version as production (Supabase AdF_prod: Postgres 17).
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+      # Dummy values: the build only needs them to be present and well-formed.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5jb20k
+      CLERK_SECRET_KEY: sk_test_ci_dummy
+      STRIPE_SECRET_KEY: sk_test_ci_dummy
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Install (lockfile must be up to date)
+        run: yarn install --frozen-lockfile
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      # Same path as the production build: the committed migrations, from an
+      # empty database (0_init is the baseline). Never `db push`.
+      - name: Apply migrations to the CI database
+        run: npx prisma migrate deploy
+
+      # A schema.prisma change without its migration fails here, not in the
+      # production build.
+      - name: Check schema.prisma matches the migrations
+        run: |
+          npx prisma migrate diff \
+            --from-schema-datasource prisma/schema.prisma \
+            --to-schema-datamodel prisma/schema.prisma \
+            --script --exit-code
+
+      # Full project, tests included (tsconfig.ci.json skips them).
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx jest --ci --coverage=false
+
+      # Real-database tests on the migrated CI database (the seed wipes it,
+      # so this runs after everything else that uses it).
+      - name: Database tests
+        run: yarn test:db --ci
+        env:
+          TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+
+      - name: Production build
+        run: npx next build
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - name: Fail on critical advisories in production dependencies
+        run: |
+          yarn audit --groups dependencies --level critical || {
+            code=$?
+            # yarn audit exit code is a bitmask: 16 = critical found
+            if [ $((code & 16)) -ne 0 ]; then
+              echo "::error::Critical vulnerabilities in production dependencies"
+              exit 1
+            fi
+          }
+      - name: Report remaining advisories (does not fail)
+        run: yarn audit --groups dependencies --level high || true
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo --config /repo/.gitleaks.toml --no-banner --redact --verbose

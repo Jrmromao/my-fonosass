@@ -1,27 +1,19 @@
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 import { prisma } from '@/app/db';
-import { auth } from '@clerk/nextjs/server';
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { errorResponse, requireAdmin } from '@/lib/activities/approval';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { NextRequest, NextResponse } from 'next/server';
+import { createS3Client } from '@/lib/files/s3Client';
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'eu-west-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-});
+const s3 = createS3Client();
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireAdmin();
 
     const { id } = await params;
 
@@ -42,10 +34,7 @@ export async function GET(
 
     return NextResponse.json({ success: true, url, fileType: file.fileType });
   } catch (error) {
-    console.error('Preview error:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate preview' },
-      { status: 500 }
-    );
+    const { body, status } = errorResponse(error);
+    return NextResponse.json(body, { status });
   }
 }
