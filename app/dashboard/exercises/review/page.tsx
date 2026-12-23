@@ -1,6 +1,8 @@
 import { prisma } from '@/app/db';
 import Link from 'next/link';
 
+export const dynamic = 'force-dynamic';
+
 export default async function ExerciseReviewListPage() {
   const exercises = await prisma.activity.findMany({
     orderBy: { createdAt: 'desc' },

@@ -1,6 +1,8 @@
 import { prisma } from '@/app/db';
 import { notFound } from 'next/navigation';
 
+export const dynamic = 'force-dynamic';
+
 interface Props {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
