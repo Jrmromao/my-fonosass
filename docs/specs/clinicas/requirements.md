@@ -12,26 +12,28 @@
 ## Contexto
 
 O perfil público (`/@usuario`) mostra uma fonoaudióloga autônoma. Muitas
-profissionais atendem em clínicas com outras fonoaudiólogas (por exemplo, a
-Talk Fonoaudiologia, em Concórdia/SC, com 3 profissionais). Para os pais, a
-clínica com endereço passa confiança; para o Almanaque, uma clínica reúne
-várias assinantes e é o caminho para um plano de clínica no futuro.
+profissionais atendem em clínicas com outras fonoaudiólogas. Para os pais, a
+clínica com endereço passa confiança; para o Almanaque, uma clínica traz
+várias profissionais de uma vez.
 
-Esta feature cria a página pública da clínica (`/@clinica`), com endereço,
-link para o Google Maps e a equipe, e liga cada profissional à clínica onde
-atende, com o aceite dela.
+Esta feature cria a conta de clínica: a clínica se cadastra, ganha uma página
+pública (`/@clinica`) com endereço, link para o Google Maps e a equipe, e
+cria acessos (**vagas**) para as profissionais que atendem nela. Cada vaga dá
+à profissional uma conta completa (biblioteca e perfil público), por conta da
+clínica.
 
-**Protótipo:** a primeira clínica é a Talk Fonoaudiologia, no UAT, com suas
-3 profissionais. A v1 é desenhada para esse teste; cobrança de clínica fica
-para depois.
+**Protótipo:** uma clínica real no UAT (por exemplo, a do próprio dono), com
+assinaturas de teste, sem cobrança. A cobrança por vaga é uma spec separada,
+depois do protótipo.
 
 ## Usuário-alvo
 
 - **Responsável pela clínica** (assinante com `Subscription.status = ACTIVE`):
   cria e edita a clínica, envia para aprovação, convida e remove
-  profissionais.
-- **Profissional da equipe** (assinante com perfil público): aceita ou
-  recusa convites e pode sair da clínica a qualquer momento.
+  profissionais, dentro do limite de vagas.
+- **Profissional da equipe**: recebe o convite por e-mail. Se ainda não tem
+  conta, cria uma pelo convite; se já tem, aceita no painel. Usa a vaga da
+  clínica enquanto estiver na equipe e pode sair a qualquer momento.
 - **Visitante** (pais e responsáveis, sem login): vê a clínica, a equipe e
   como chegar.
 - **Admin** (`role = ADMIN`): aprova, recusa ou suspende clínicas.
@@ -77,20 +79,24 @@ ir ao ar, para ninguém publicar a clínica de outra pessoa.
 - O admin DEVE poder suspender uma clínica; suspensa, ela sai do ar e não
   pode ser reenviada até o admin liberar.
 
-### R3 — Convidar profissionais
+### R3 — Convidar profissionais por e-mail
 
-**História:** Como responsável, quero adicionar as fonoaudiólogas da minha
-equipe pelo `@usuario` delas.
+**História:** Como responsável, quero dar acesso às fonoaudiólogas da minha
+equipe, tenham elas conta no Almanaque ou não.
 
 **Critérios (EARS):**
 
-- QUANDO a responsável convidar um `@usuario` existente, o sistema DEVE criar
-  um convite pendente e avisar a profissional no painel e por e-mail.
-- O sistema NÃO DEVE revelar se um `@usuario` existe para quem não é
-  assinante (a busca de convite só funciona logada, com limite de tentativas).
-- A responsável PODE se incluir como profissional da própria clínica.
-- Uma clínica DEVE ter no máximo 30 profissionais na v1.
-- Convites pendentes DEVEM expirar em 14 dias.
+- QUANDO a responsável convidar um e-mail, o sistema DEVE criar um convite
+  pendente que ocupa uma vaga e enviar um e-mail com o link do convite.
+- QUANDO o e-mail ainda não tiver conta, o link DEVE levar ao cadastro; o
+  vínculo DEVE ser criado só depois que a pessoa confirmar **esse mesmo
+  e-mail** no cadastro.
+- QUANDO o e-mail já tiver conta, o convite DEVE aparecer no painel dela para
+  aceitar ou recusar.
+- O sistema NÃO DEVE revelar à responsável se o e-mail já tem conta.
+- A responsável PODE ocupar uma vaga ela mesma, para aparecer na equipe.
+- Convites pendentes DEVEM expirar em 14 dias e liberar a vaga.
+- O sistema DEVE limitar convites a 20 por hora por clínica.
 
 ### R4 — Aceitar, recusar e sair
 
@@ -104,7 +110,36 @@ uma clínica.
 - QUANDO recusar, o convite DEVE ser descartado, sem avisar o motivo.
 - QUANDO sair, ou a responsável remover, o vínculo DEVE ser encerrado na hora
   e sair das duas páginas públicas.
-- Uma profissional DEVE poder estar em no máximo 5 clínicas.
+- Uma profissional DEVE poder estar em no máximo 5 clínicas, mas usar a vaga
+  (acesso pago pela clínica) de no máximo 1.
+- QUANDO sair da clínica, a profissional DEVE manter a conta e o perfil
+  (despublicado se não tiver outro acesso), e ser avisada de que pode assinar
+  por conta própria.
+
+### R4a — Vagas da clínica
+
+**História:** Como responsável, quero saber quantas vagas tenho e quem está
+em cada uma.
+
+**Critérios (EARS):**
+
+- Cada clínica DEVE ter um limite de vagas definido pelo admin (padrão do
+  protótipo: 5). Vagas ocupadas = profissionais ativas + convites pendentes.
+- QUANDO as vagas acabarem, o sistema DEVE recusar novos convites (422) e
+  mostrar "Vagas esgotadas".
+- QUANDO a responsável remover uma profissional ou cancelar um convite, a
+  vaga DEVE ser liberada na hora.
+- O painel DEVE mostrar "X de Y vagas em uso".
+
+### R4b — Acesso dado pela vaga
+
+- Uma profissional ativa numa clínica visível DEVE ter o mesmo acesso de uma
+  assinante: biblioteca completa e perfil público.
+- Esse acesso DEVE depender da clínica: QUANDO a assinatura da responsável
+  deixar de estar ativa, ou a clínica for suspensa, o acesso pela vaga DEVE
+  acabar; quem tem assinatura própria continua com ela.
+- O acesso pela vaga NÃO DEVE criar assinatura no Stripe para a
+  profissional.
 
 ### R5 — Página pública da clínica
 
@@ -117,7 +152,9 @@ como falar com ela.
   mostrar: logo, nome, endereço completo, horário, botão "Falar no WhatsApp",
   telefone (se houver), Instagram e site, apresentação e a equipe.
 - A equipe DEVE listar só profissionais com vínculo ativo **e** perfil
-  público visível, com foto, nome, `@usuario`, áreas e link para o perfil.
+  público publicado, com foto, nome, `@usuario`, áreas e link para o perfil.
+  O perfil conta como visível com assinatura própria **ou** com a vaga da
+  clínica (R4b).
 - QUANDO a clínica não estiver visível, o sistema DEVE responder "não
   encontrado".
 - Visível = aprovada, não suspensa e a responsável com assinatura ativa.
@@ -188,9 +225,11 @@ como falar com ela.
 
 ## Fora de âmbito (v1)
 
-- **Cobrança de clínica** (plano com várias vagas no Stripe). Na fase de
-  fundadoras a clínica é gratuita e cada profissional mantém a própria
-  assinatura.
+- **Cobrança por vaga** (plano de clínica no Stripe). No protótipo as vagas
+  são gratuitas e o limite é definido pelo admin; preço e cobrança ficam para
+  uma spec própria.
+- Profissional pagar a própria assinatura e ao mesmo tempo ocupar vaga com
+  desconto (regras de troca entre os dois acessos).
 - Mapa incorporado do Google, avaliações e fotos do espaço.
 - Agendamento online pela clínica.
 - Mais de uma responsável por clínica (papel de administradora).
@@ -202,9 +241,16 @@ como falar com ela.
 
 - **Clínica falsa ou de outra pessoa:** aprovação manual (R2) com CNPJ.
 - **Profissional ligada sem querer:** só com aceite (R4).
-- **Equipe vazia na página:** só aparecem profissionais com perfil visível;
-  para o protótipo, as 3 profissionais da Talk precisam de assinatura ativa
-  no UAT (pode ser assinatura de teste).
+- **Acesso gratuito sem cobrança:** cada vaga dá biblioteca completa sem
+  pagamento enquanto não existir o plano de clínica. Mitigação: vagas só em
+  clínicas aprovadas, limite definido pelo admin e a flag ligada só no UAT
+  até a cobrança existir.
+- **Convite para o e-mail errado:** o vínculo só nasce com o e-mail
+  confirmado no cadastro; a vaga volta em 14 dias.
+- **E-mail de terceiros:** a clínica informa o e-mail da profissional; o uso
+  é limitado ao convite (base legal e texto na política de privacidade).
+- **Protótipo:** a responsável da clínica de teste precisa de assinatura
+  ativa no UAT; criamos assinatura de teste (sem Stripe) por script.
 - **CFFa:** clínicas de fonoaudiologia têm responsável técnico; a regra de
   publicidade pode exigir mostrar nome e CRFa do responsável técnico (questão
   aberta).
@@ -217,10 +263,13 @@ como falar com ela.
   CRFa)? Há termos que a clínica não pode usar?
 - O CNPJ deve aparecer por padrão na página ou só se a responsável quiser?
   (proposta: só se quiser)
-- Profissionais sem assinatura podem aparecer na equipe se a clínica pagar,
-  no futuro plano de clínica? (fora da v1, mas afeta a regra de R5)
-- Dados da Talk Fonoaudiologia para o protótipo: CNPJ, endereço completo,
-  horário e os `@usuario` das 3 profissionais.
+- Quantas vagas por clínica e a que preço? (protótipo: limite definido pelo
+  admin, padrão 5, sem cobrança)
+- Quando a profissional já paga a própria assinatura e entra numa clínica, a
+  vaga deve substituir a assinatura dela (e o Stripe cancelar a dela)? (fica
+  para a spec de cobrança; v1 mantém as duas)
+- Dados da clínica de teste: CNPJ, endereço, horário e e-mails das
+  profissionais.
 
 ## Verificação
 
@@ -228,7 +277,9 @@ como falar com ela.
 | --- | --- |
 | R1 | `__tests__/unit/clinics/schema.test.ts` (CNPJ, CEP, limites, `.strict()`) + `__tests__/integration/api/clinic.test.ts` (sucesso, 401, 403, 400, 409 nome em uso) + `clinics.docker.test.ts` (nome único entre clínica e perfil) |
 | R2 | `clinics.docker.test.ts` (rascunho → aguardando → aprovada/recusada; edição sensível marca revisão; suspensa não reenvia) + `__tests__/integration/api/admin-clinics.test.ts` |
-| R3 | `__tests__/integration/api/clinic-invites.test.ts` (convite, limite, expiração, sem revelar usuários) + e-mail mockado |
+| R3 | `__tests__/integration/api/clinic-invites.test.ts` (convite por e-mail, limite por hora, expiração, não revela contas) + `clinics.docker.test.ts` (vínculo só com o mesmo e-mail confirmado) + e-mail mockado |
+| R4a | `clinics.docker.test.ts` (vagas ocupadas, esgotadas = 422, liberar ao remover/cancelar/expirar) |
+| R4b | `clinics.docker.test.ts` + `__tests__/unit/access/*.test.ts` (acesso pela vaga, perde ao vencer a assinatura da responsável ou suspender; assinatura própria continua) |
 | R4 | `clinics.docker.test.ts` (aceitar, recusar, sair, remover, limite de 5) |
 | R5 | `clinics.docker.test.ts` (regra de visibilidade; equipe só com perfil visível) + teste manual no UAT |
 | R6 | `__tests__/unit/clinics/maps.test.ts` (URL e codificação do endereço) |

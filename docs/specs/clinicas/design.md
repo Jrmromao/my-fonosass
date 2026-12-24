@@ -54,21 +54,46 @@
   com o nome de uma clínica real); consulta automática na Receita (fora da
   v1).
 
-### D4 — Vínculo só com aceite da profissional
+### D4 — Convite por e-mail; vínculo só com o mesmo e-mail confirmado
 
-- **Decisão:** `ClinicMember.status`: `INVITED` → `ACTIVE`, ou removido
-  (linha apagada). Convite pelo `@usuario` da profissional, expira em 14
-  dias. O aceite fica registrado em `acceptedAt` e na auditoria.
-- **Motivo:** LGPD (associar o nome dela a uma empresa é tratamento de dado
-  pessoal que ela controla) e evitar equipes falsas.
-- **Consequências:** convite gera e-mail pelo Resend (já usado no projeto).
+- **Decisão:** `ClinicMember` guarda `invitedEmail` (minúsculas) e `userId`
+  vazio até o vínculo. Um token aleatório (guardado só como hash SHA-256) vai
+  no link do e-mail. Ao abrir o link logada, ou ao concluir o cadastro, o
+  sistema liga o convite à conta **somente se** o e-mail primário confirmado
+  no Clerk for igual a `invitedEmail`. Conta já existente: o convite aparece
+  também no painel (busca por e-mail confirmado), sem precisar do link.
+- **Motivo:** a clínica precisa dar acesso a quem ainda não tem conta; ligar
+  por e-mail sem confirmação permitiria sequestrar vagas.
+- **Alternativas:** convite só por `@usuario` (versão anterior; não cobre
+  quem não tem conta); convites do próprio Clerk (Invitations API) — dá para
+  usar no envio, mas o vínculo continua decidido no nosso servidor.
+- **Consequências:** `getOrCreateDbUser` ganha um passo que liga convites
+  pendentes ao e-mail confirmado; o e-mail do convite é apagado quando o
+  vínculo nasce ou o convite expira.
+
+### D4a — Vagas e acesso pela clínica
+
+- **Decisão:** `Clinic.seatLimit` (inteiro, definido pelo admin, padrão 5 no
+  protótipo). Vagas ocupadas = membros `ACTIVE` + convites `INVITED` não
+  expirados, contados em transação ao convidar. `ClinicMember.usesSeat`
+  marca a vaga que dá acesso (no máximo 1 por profissional, garantido por
+  índice parcial único).
+- **Acesso:** `hasActiveSubscription(userId)` em `lib/access.ts` passa a
+  retornar verdadeiro também quando existe vínculo `ACTIVE` com `usesSeat`
+  numa clínica visível (aprovada, não suspensa, responsável com assinatura
+  ativa). A regra de visibilidade do perfil (`visibleProfileWhere`) ganha o
+  mesmo `OR`.
+- **Motivo:** um único ponto decide o acesso; downloads, biblioteca e perfil
+  já passam por ele.
+- **Consequências:** o acesso pela vaga não cria nada no Stripe. Quando o
+  plano de clínica existir, `seatLimit` passa a vir da quantidade comprada.
 
 ### D5 — Visibilidade calculada na consulta
 
 - **Decisão:** clínica visível = `APPROVED`, não `suspended`, `published`,
   responsável com assinatura ativa no período (mesma regra do perfil). Membro
-  visível na clínica = vínculo `ACTIVE` e perfil visível
-  (`visibleProfileWhere`).
+  visível na clínica = vínculo `ACTIVE` e perfil publicado com acesso
+  (assinatura própria ou vaga, D4a).
 - **Motivo:** sem job agendado; a mesma fonte de verdade do perfil.
 
 ### D6 — Google Maps por link, sem incorporação
@@ -126,6 +151,7 @@ model Clinic {
   published       Boolean        @default(false) // false = responsável tirou do ar
   submittedAt     DateTime?
   approvedAt      DateTime?
+  seatLimit       Int            @default(5) // definido pelo admin
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -137,20 +163,27 @@ model Clinic {
 }
 
 model ClinicMember {
-  id          String             @id @default(cuid())
-  clinicId    String
-  userId      String
-  status      ClinicMemberStatus @default(INVITED)
-  invitedAt   DateTime           @default(now())
-  expiresAt   DateTime
-  acceptedAt  DateTime?
-  clinic      Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String             @id @default(cuid())
+  clinicId     String
+  userId       String?            // vazio até o vínculo (D4)
+  invitedEmail String?            // minúsculas; apagado ao vincular/expirar
+  tokenHash    String?            @unique // SHA-256 do token do link
+  status       ClinicMemberStatus @default(INVITED)
+  usesSeat     Boolean            @default(true) // vaga que dá acesso (D4a)
+  invitedAt    DateTime           @default(now())
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user         User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, userId])
+  @@unique([clinicId, invitedEmail])
   @@index([userId, status])
+  @@index([invitedEmail])
   @@map("clinic_members")
 }
+// Na migração: índice parcial único em (userId) WHERE status = 'ACTIVE' AND
+// "usesSeat" = true (uma vaga com acesso por profissional).
 
 model PublicHandle {
   handle    String     @id
@@ -181,10 +214,13 @@ enum HandleKind { PROFILE CLINIC }
 | --- | --- | --- | --- | --- |
 | GET | `/api/painel/clinica` | assinante | — | clínica da responsável, equipe e convites |
 | PUT | `/api/painel/clinica` | assinante | campos (Zod `.strict()`) | clínica; 400; 409 nome em uso |
+| POST | `/api/admin/clinicas/[id]/vagas` | `role = ADMIN` | `{ seatLimit }` (1 a 100) | limite novo; 422 se menor que as ocupadas |
 | POST | `/api/painel/clinica/enviar` | responsável | `{ consent: true }` | status `PENDING_REVIEW`; 400 sem consentimento; 403 suspensa |
 | POST | `/api/painel/clinica/despublicar` | responsável | — | `published = false` |
 | POST/DELETE | `/api/painel/clinica/logo` | responsável | multipart / — | como a foto do perfil |
-| POST | `/api/painel/clinica/convites` | responsável | `{ usuario }` | convite; 404 genérico; 409 já convidada; 422 limite |
+| POST | `/api/painel/clinica/convites` | responsável | `{ email }` | convite (resposta igual exista ou não a conta); 409 já convidada; 422 vagas esgotadas; 429 |
+| POST | `/api/painel/clinica/convites/[id]/reenviar` | responsável | — | novo token e e-mail; limite por hora |
+| GET | `/convite-clinica/[token]` | público | — | página: entra/cadastra e aceita; 410 expirado |
 | DELETE | `/api/painel/clinica/equipe/[userId]` | responsável | — | remove vínculo ou convite |
 | GET | `/api/painel/convites-clinica` | assinante | — | convites recebidos e clínicas atuais |
 | POST | `/api/painel/convites-clinica/[id]/aceitar` | convidada | — | vínculo ativo; 410 expirado; 422 limite de 5 |
@@ -205,6 +241,12 @@ logs só com ids.
   faixa de status (rascunho, aguardando aprovação, aprovada, recusada com
   motivo, suspensa); área "Equipe" com convite por `@usuario`, lista de
   pendentes e ativas, remover.
+  Contador "X de Y vagas em uso"; convite por e-mail; reenviar e cancelar
+  convites; aviso "Vagas esgotadas".
+- **`/convite-clinica/[token]`:** "Você foi convidada para a equipe da
+  <Clínica>". Sem login: botões Criar conta e Entrar (com o e-mail do
+  convite pré-preenchido). Com login no e-mail certo: Aceitar/Recusar. Com
+  login em outro e-mail: explica que o convite é para outro e-mail.
 - **Painel da profissional:** aviso de convite pendente em
   `/painel/perfil-publico` com Aceitar/Recusar, e a lista "Clínicas onde
   atendo" com Sair.
@@ -221,9 +263,13 @@ logs só com ids.
 
 - Dono verificado no servidor em toda escrita (`ownerId = usuário logado`);
   convidada verificada no aceite (`userId = usuário logado`).
-- Convite não revela se um `@usuario` existe: resposta genérica "Convite
-  enviado, se o usuário existir" quando não encontrado, com limite de 20 por
-  hora.
+- Convite não revela se o e-mail já tem conta: a resposta e o e-mail enviado
+  são iguais nos dois casos; limite de 20 convites por hora por clínica.
+- Token do link: 32 bytes aleatórios, guardado só como hash; expira em 14
+  dias; um uso.
+- Vínculo só com o e-mail primário confirmado igual ao do convite (D4).
+- E-mail da profissional informado pela clínica: usado só para o convite e
+  apagado quando o convite vira vínculo ou expira.
 - CNPJ guardado para aprovação; mostrado na página só com `showCnpj`.
 - Aceite de publicação da clínica em `ConsentRecord` (`CLINIC_PAGE`); aceite
   do vínculo em `ClinicMember.acceptedAt` e na auditoria.
@@ -242,10 +288,13 @@ logs só com ids.
 2. Perfil passa a gravar `PublicHandle` (código compatível com e sem
    clínicas).
 3. Deploy no UAT com `NEXT_PUBLIC_CLINICS_ENABLED=true`.
-4. **Protótipo:** cadastrar a Talk Fonoaudiologia, convidar as 3
-   profissionais, aprovar como admin, conferir no celular.
-5. Ajustes com o retorno da equipe da Talk e da Eliane.
-6. Produção só com aprovação do dono.
+4. **Protótipo:** dar assinatura de teste à responsável
+   (`scripts/uat-test-subscription.mjs`), cadastrar uma clínica real,
+   aprovar como admin, convidar as profissionais por e-mail (com e sem conta),
+   conferir acesso à biblioteca pela vaga e a página no celular.
+5. Ajustes com o retorno da clínica e da Eliane.
+6. Spec de cobrança por vaga antes de qualquer uso em produção.
+7. Produção só com aprovação do dono e com a cobrança definida.
 
 Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 
@@ -255,8 +304,8 @@ Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 | --- | --- |
 | Unitário | CNPJ (dígitos verificadores), CEP, schema Zod, URL do Google Maps, `rel` dos links e JSON-LD |
 | Integração (rotas) | todas as rotas: sucesso, 401, 403 (não dono, não admin), 400, 409, 410, 422 |
-| Banco real (`test:db`) | `PublicHandle` único entre perfil e clínica (inclusive em paralelo), máquina de status, visibilidade, equipe visível, limites, expiração, exclusão em cascata, sitemap |
-| E2E | protótipo Talk: cadastrar, enviar, aprovar, convidar, aceitar, ver `/@talkfono` |
+| Banco real (`test:db`) | `PublicHandle` único entre perfil e clínica (inclusive em paralelo), máquina de status, visibilidade, equipe visível, vagas (contagem em paralelo, esgotadas, liberar), vínculo só com e-mail confirmado, uma vaga por profissional, acesso pela vaga e perda ao vencer a responsável, expiração, exclusão em cascata, sitemap |
+| E2E | protótipo: cadastrar, enviar, aprovar, convidar por e-mail (conta nova e existente), aceitar, baixar atividade pela vaga, ver `/@clinica` |
 
 ## Alternativas consideradas
 
@@ -264,9 +313,11 @@ Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 - **Clínica sem aprovação:** risco de marca falsa.
 - **Mapa incorporado:** custo, cookies e consentimento para pouco ganho.
 - **Cobrança já na v1:** adia o teste com clínicas reais; entra depois do
-  protótipo.
+  protótipo, numa spec própria.
+- **Convite só por `@usuario`:** não cobre profissionais sem conta.
 
 ## Questões abertas
 
 - Ver `requirements.md`: responsável técnico (CFFa), exibição do CNPJ,
-  equipe sem assinatura no futuro plano, dados da Talk.
+  número de vagas e preço, convivência de assinatura própria com vaga, dados
+  da clínica de teste.

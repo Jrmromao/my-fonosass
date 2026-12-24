@@ -97,7 +97,7 @@ revisão da Eliane. O agente nunca marca uma spec como `approved` sozinho.
 | --- | --- | --- |
 | [`word-bank-curation`](./word-bank-curation/requirements.md) | `review` | CRUD admin de palavras e fonemas, curadoria clínica e cobertura (v1) |
 | [`perfil-publico`](./perfil-publico/requirements.md) | `in progress` | Perfil público da assinante com WhatsApp, páginas por cidade e folha "Para a família" (fase de fundadoras, atrás de flag) |
-| [`clinicas`](./clinicas/requirements.md) | `review` | Página pública da clínica (`/@clinica`) com equipe, endereço e "Como chegar"; vínculo com aceite da profissional; aprovação manual; protótipo com a Talk Fonoaudiologia |
+| [`clinicas`](./clinicas/requirements.md) | `review` | Conta de clínica: página `/@clinica` com equipe, endereço e "Como chegar"; vagas para profissionais (convite por e-mail, acesso pela clínica); aprovação manual; protótipo no UAT sem cobrança |
 
 ## Legado
 
