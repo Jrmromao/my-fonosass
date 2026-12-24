@@ -75,25 +75,74 @@
 
 - **Decisão:** `Clinic.seatLimit` (inteiro, definido pelo admin, padrão 5 no
   protótipo). Vagas ocupadas = membros `ACTIVE` + convites `INVITED` não
-  expirados, contados em transação ao convidar. `ClinicMember.usesSeat`
-  marca a vaga que dá acesso (no máximo 1 por profissional, garantido por
-  índice parcial único).
+  expirados, ambos com `billing = CLINIC`, contados em transação ao convidar
+  ou ao trocar para "A clínica paga". `SELF` e `ENDED` não ocupam vaga.
+  Uma profissional usa no máximo 1 vaga paga (índice parcial único).
 - **Acesso:** `hasActiveSubscription(userId)` em `lib/access.ts` passa a
-  retornar verdadeiro também quando existe vínculo `ACTIVE` com `usesSeat`
-  numa clínica visível (aprovada, não suspensa, responsável com assinatura
-  ativa). A regra de visibilidade do perfil (`visibleProfileWhere`) ganha o
-  mesmo `OR`.
+  retornar verdadeiro também quando a profissional tem acesso pela clínica
+  (D4b): vínculo `ACTIVE` com `billing = CLINIC` numa clínica que está
+  pagando, ou um vínculo dentro da carência (`graceUntil > agora`). A regra
+  de visibilidade do perfil (`visibleProfileWhere`) ganha o mesmo `OR`.
 - **Motivo:** um único ponto decide o acesso; downloads, biblioteca e perfil
   já passam por ele.
 - **Consequências:** o acesso pela vaga não cria nada no Stripe. Quando o
   plano de clínica existir, `seatLimit` passa a vir da quantidade comprada.
+
+### D4b — Quem paga: `billing` por profissional, carência de 14 dias
+
+- **Decisão:** `ClinicMember.billing` com `CLINIC` ("A clínica paga", padrão)
+  ou `SELF` ("Só vincular"), escolhido no convite e alterável depois pela
+  responsável.
+- **Assinatura própria ao aceitar `CLINIC`:** a tela de aceite consulta a
+  assinatura da profissional. Se houver uma gerida pelo Stripe (`paymentId`
+  preenchido) e ativa, mostra a data do fim do período e o aviso de que não
+  haverá novas cobranças. Só depois do aceite explícito o servidor chama
+  `stripe.subscriptions.update(id, { cancel_at_period_end: true })`, grava
+  `ownCancelScheduled = true` e registra `clinic.member.accept` com
+  `billing` e a data na auditoria. Assinaturas de teste (sem `paymentId`)
+  não passam pelo Stripe. Sem reembolso; o acesso não é cortado porque o
+  plano próprio vale até a data e a vaga cobre o resto.
+- **Ordem no aceite:** primeiro o Stripe, depois a transação no banco. Se o
+  Stripe falhar, o aceite volta com erro e nada muda; se o banco falhar
+  depois do Stripe, o servidor desfaz o agendamento (`cancel_at_period_end:
+  false`) e registra o erro.
+- **Carência, quando a perda é do vínculo** (remoção ou troca para `SELF`):
+  o vínculo removido vira `ENDED` (em vez de apagado) com
+  `graceUntil = agora + 14 dias`; na troca para `SELF` o vínculo continua
+  `ACTIVE` e ganha o mesmo `graceUntil`. E-mail na hora com a data e o botão
+  "Assinar por conta própria".
+- **Carência, quando a perda é da clínica** (suspensa ou responsável sem
+  assinatura ativa): calculada na consulta, sem job. A clínica "está
+  pagando" enquanto não suspensa e a assinatura da responsável estiver
+  ativa; depois disso, o acesso vale até `min(Clinic.suspendedAt, fim do
+  período da responsável) + 14 dias`. O e-mail sai no evento que causa a
+  perda: ação de suspender no admin e o webhook do Stripe que encerra a
+  assinatura da responsável.
+- **Manter minha assinatura:** se `ownCancelScheduled = true`, o vínculo
+  pago acabou e o período próprio ainda não venceu, o painel e o e-mail
+  mostram "Manter minha assinatura", que chama
+  `cancel_at_period_end: false` e zera `ownCancelScheduled`.
+- **Troca de `SELF` para `CLINIC`:** passa pelo mesmo aceite da
+  profissional (convite de troca no painel); até ela aceitar, nada muda na
+  cobrança dela.
+- **Motivo:** a profissional não perde acesso de surpresa nem paga em dobro,
+  e a cobrança dela só muda com o aceite dela.
+- **Alternativas:** cancelar a assinatura própria na hora com reembolso
+  proporcional (mais suporte e risco no Stripe); deixar as duas cobranças
+  correndo (paga em dobro); cortar o acesso no mesmo dia em que a clínica
+  deixa de pagar (atrito e reclamação).
+- **Consequências:** o webhook de assinatura passa a avisar as profissionais
+  da clínica quando a responsável perde a assinatura. Reconvidar uma
+  profissional `ENDED` reaproveita a mesma linha (por causa do único
+  `clinicId + userId`) e zera `graceUntil`.
 
 ### D5 — Visibilidade calculada na consulta
 
 - **Decisão:** clínica visível = `APPROVED`, não `suspended`, `published`,
   responsável com assinatura ativa no período (mesma regra do perfil). Membro
   visível na clínica = vínculo `ACTIVE` e perfil publicado com acesso
-  (assinatura própria ou vaga, D4a).
+  (assinatura própria, vaga ou carência, D4a/D4b). Vínculo `ENDED` não
+  aparece na clínica, mesmo dentro da carência.
 - **Motivo:** sem job agendado; a mesma fonte de verdade do perfil.
 
 ### D6 — Google Maps por link, sem incorporação
@@ -148,6 +197,7 @@ model Clinic {
   rejectionReason String?        // até 300, visível para a responsável
   needsReview     Boolean        @default(false)
   suspended       Boolean        @default(false)
+  suspendedAt     DateTime?      // início da carência por suspensão (D4b)
   published       Boolean        @default(false) // false = responsável tirou do ar
   submittedAt     DateTime?
   approvedAt      DateTime?
@@ -169,10 +219,13 @@ model ClinicMember {
   invitedEmail String?            // minúsculas; apagado ao vincular/expirar
   tokenHash    String?            @unique // SHA-256 do token do link
   status       ClinicMemberStatus @default(INVITED)
-  usesSeat     Boolean            @default(true) // vaga que dá acesso (D4a)
+  billing      ClinicBilling      @default(CLINIC) // quem paga (D4b)
+  ownCancelScheduled Boolean      @default(false) // agendamos cancel_at_period_end
+  graceUntil   DateTime?          // fim da carência de 14 dias (D4b)
   invitedAt    DateTime           @default(now())
   expiresAt    DateTime
   acceptedAt   DateTime?
+  endedAt      DateTime?
   clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   user         User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -183,7 +236,8 @@ model ClinicMember {
   @@map("clinic_members")
 }
 // Na migração: índice parcial único em (userId) WHERE status = 'ACTIVE' AND
-// "usesSeat" = true (uma vaga com acesso por profissional).
+// billing = 'CLINIC' (uma vaga paga por profissional).
+// Índice parcial em ("graceUntil") WHERE "graceUntil" IS NOT NULL.
 
 model PublicHandle {
   handle    String     @id
@@ -196,14 +250,16 @@ model PublicHandle {
 }
 
 enum ClinicStatus { DRAFT PENDING_REVIEW APPROVED REJECTED }
-enum ClinicMemberStatus { INVITED ACTIVE }
+enum ClinicMemberStatus { INVITED ACTIVE ENDED }
+enum ClinicBilling { CLINIC SELF }
 enum HandleKind { PROFILE CLINIC }
 ```
 
 - `User` ganha `clinic Clinic?` e `clinicMemberships ClinicMember[]`.
 - `ConsentType` ganha `CLINIC_PAGE` (aceite de publicar os dados da clínica).
 - `AuditAction` ganha `admin.clinic.approve`, `.reject`, `.suspend`,
-  `.unsuspend` e `clinic.member.accept`.
+  `.unsuspend`, `clinic.member.accept`, `clinic.member.billing_change`,
+  `clinic.member.end` e `clinic.member.keep_own_subscription`.
 - `PublicHandle` é preenchida na migração a partir de
   `public_profiles.slug` (perfis existentes), na mesma migração aditiva.
 - `CHECK` (na migração): exatamente um de `profileId`/`clinicId` preenchido.
@@ -218,14 +274,16 @@ enum HandleKind { PROFILE CLINIC }
 | POST | `/api/painel/clinica/enviar` | responsável | `{ consent: true }` | status `PENDING_REVIEW`; 400 sem consentimento; 403 suspensa |
 | POST | `/api/painel/clinica/despublicar` | responsável | — | `published = false` |
 | POST/DELETE | `/api/painel/clinica/logo` | responsável | multipart / — | como a foto do perfil |
-| POST | `/api/painel/clinica/convites` | responsável | `{ email }` | convite (resposta igual exista ou não a conta); 409 já convidada; 422 vagas esgotadas; 429 |
+| POST | `/api/painel/clinica/convites` | responsável | `{ email, billing }` | convite (resposta igual exista ou não a conta); 409 já convidada; 422 vagas esgotadas (só `CLINIC`); 429 |
 | POST | `/api/painel/clinica/convites/[id]/reenviar` | responsável | — | novo token e e-mail; limite por hora |
 | GET | `/convite-clinica/[token]` | público | — | página: entra/cadastra e aceita; 410 expirado |
-| DELETE | `/api/painel/clinica/equipe/[userId]` | responsável | — | remove vínculo ou convite |
-| GET | `/api/painel/convites-clinica` | assinante | — | convites recebidos e clínicas atuais |
-| POST | `/api/painel/convites-clinica/[id]/aceitar` | convidada | — | vínculo ativo; 410 expirado; 422 limite de 5 |
+| PATCH | `/api/painel/clinica/equipe/[memberId]` | responsável | `{ billing }` | `CLINIC`→`SELF`: carência de 14 dias e e-mail; `SELF`→`CLINIC`: pedido de aceite à profissional; 422 vagas esgotadas |
+| DELETE | `/api/painel/clinica/equipe/[memberId]` | responsável | — | convite apagado; vínculo vira `ENDED` (carência se era `CLINIC`) |
+| GET | `/api/painel/convites-clinica` | logada | — | convites recebidos (com `billing` e, se houver, data do fim da assinatura própria) e clínicas atuais |
+| POST | `/api/painel/convites-clinica/[id]/aceitar` | convidada | `{ confirmOwnCancel?: true }` | vínculo ativo; 400 se `CLINIC` com assinatura própria e sem `confirmOwnCancel`; 410 expirado; 422 limite de 5 ou vaga paga já em uso; 502 Stripe |
+| POST | `/api/painel/clinicas/[id]/manter-assinatura` | ex-membro | — | desfaz `cancel_at_period_end`; 409 se não há agendamento ou o período já venceu |
 | POST | `/api/painel/convites-clinica/[id]/recusar` | convidada | — | convite apagado |
-| POST | `/api/painel/clinicas/[id]/sair` | membro | — | vínculo apagado |
+| POST | `/api/painel/clinicas/[id]/sair` | membro | — | vínculo `ENDED` (carência se era `CLINIC`) |
 | GET | `/api/admin/clinicas` | `role = ADMIN` | `?status=` | fila com paginação |
 | POST | `/api/admin/clinicas/[id]/moderar` | `role = ADMIN` | `{ action, reason? }` | aprova, recusa, suspende, libera ou marca revisada |
 | GET | `/api/clinicas/logo/[handle]` | público | — | WebP, cache curto, só clínica visível |
@@ -239,17 +297,26 @@ logs só com ids.
 - **`/painel/clinica`** (assinante): estado vazio "Cadastrar minha clínica";
   formulário em seções (Dados da clínica, Endereço, Contato, Sobre); logo;
   faixa de status (rascunho, aguardando aprovação, aprovada, recusada com
-  motivo, suspensa); área "Equipe" com convite por `@usuario`, lista de
-  pendentes e ativas, remover.
-  Contador "X de Y vagas em uso"; convite por e-mail; reenviar e cancelar
-  convites; aviso "Vagas esgotadas".
+  motivo, suspensa); área "Equipe" com convite por e-mail e a escolha "A
+  clínica paga" / "Só vincular" (com uma linha explicando cada uma), lista
+  de pendentes e ativas com o tipo de cada uma, trocar tipo, remover,
+  reenviar e cancelar convites. Contador "X de Y vagas em uso" (só "A
+  clínica paga"); aviso "Vagas esgotadas" desabilita apenas "A clínica
+  paga".
 - **`/convite-clinica/[token]`:** "Você foi convidada para a equipe da
   <Clínica>". Sem login: botões Criar conta e Entrar (com o e-mail do
   convite pré-preenchido). Com login no e-mail certo: Aceitar/Recusar. Com
   login em outro e-mail: explica que o convite é para outro e-mail.
+  Mostra quem paga. Com "A clínica paga" e assinatura própria ativa: caixa
+  de aviso "Sua assinatura será cancelada em <data>, no fim do período já
+  pago. Não haverá novas cobranças nem reembolso. Depois disso, seu acesso
+  continua pela clínica." e uma caixa de confirmação obrigatória antes de
+  Aceitar.
 - **Painel da profissional:** aviso de convite pendente em
   `/painel/perfil-publico` com Aceitar/Recusar, e a lista "Clínicas onde
-  atendo" com Sair.
+  atendo" com quem paga e Sair. Na carência: faixa "Seu acesso pela
+  <Clínica> termina em <data>" com "Assinar por conta própria" e, se
+  houver cancelamento agendado, "Manter minha assinatura".
 - **`/@clinica`:** faixa da marca com logo, nome e endereço; botões "Falar no
   WhatsApp" (principal) e "Como chegar"; horário, telefone, Instagram, site;
   "Sobre"; grade "Equipe" com cartões das profissionais; chamada "É
@@ -268,6 +335,10 @@ logs só com ids.
 - Token do link: 32 bytes aleatórios, guardado só como hash; expira em 14
   dias; um uso.
 - Vínculo só com o e-mail primário confirmado igual ao do convite (D4).
+- Cobrança da profissional só muda no aceite dela, verificado no servidor
+  (`confirmOwnCancel` e `userId = usuário logado`); a responsável nunca
+  chama o Stripe da profissional. A carência conta como acesso ativo em
+  `hasActiveSubscription` até `graceUntil`.
 - E-mail da profissional informado pela clínica: usado só para o convite e
   apagado quando o convite vira vínculo ou expira.
 - CNPJ guardado para aprovação; mostrado na página só com `showCnpj`.
@@ -304,7 +375,8 @@ Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 | --- | --- |
 | Unitário | CNPJ (dígitos verificadores), CEP, schema Zod, URL do Google Maps, `rel` dos links e JSON-LD |
 | Integração (rotas) | todas as rotas: sucesso, 401, 403 (não dono, não admin), 400, 409, 410, 422 |
-| Banco real (`test:db`) | `PublicHandle` único entre perfil e clínica (inclusive em paralelo), máquina de status, visibilidade, equipe visível, vagas (contagem em paralelo, esgotadas, liberar), vínculo só com e-mail confirmado, uma vaga por profissional, acesso pela vaga e perda ao vencer a responsável, expiração, exclusão em cascata, sitemap |
+| Banco real (`test:db`) | `PublicHandle` único entre perfil e clínica (inclusive em paralelo), máquina de status, visibilidade, equipe visível, vagas (contagem em paralelo, esgotadas, liberar), vínculo só com e-mail confirmado, uma vaga por profissional, `SELF` sem vaga, acesso pela vaga, carência de 14 dias (remoção, troca, suspensão, responsável vencida) e fim dela, expiração, exclusão em cascata, sitemap |
+| Integração (Stripe mockado) | aceite com assinatura própria agenda `cancel_at_period_end` só com `confirmOwnCancel`; falha do Stripe não cria vínculo; falha do banco desfaz o agendamento; "Manter minha assinatura"; assinatura de teste sem `paymentId` não chama o Stripe |
 | E2E | protótipo: cadastrar, enviar, aprovar, convidar por e-mail (conta nova e existente), aceitar, baixar atividade pela vaga, ver `/@clinica` |
 
 ## Alternativas consideradas
@@ -319,5 +391,5 @@ Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 ## Questões abertas
 
 - Ver `requirements.md`: responsável técnico (CFFa), exibição do CNPJ,
-  número de vagas e preço, convivência de assinatura própria com vaga, dados
-  da clínica de teste.
+  número de vagas e preço, sem reembolso no aceite (conferir com o jurídico
+  à luz do CDC), dados da clínica de teste.
