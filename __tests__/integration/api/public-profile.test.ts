@@ -28,13 +28,14 @@ jest.mock('@clerk/nextjs/server', () => ({ auth: () => mockAuth() }));
 
 const mockCsrf = jest.fn(() => true);
 jest.mock('@/lib/security/csrf', () => ({ validateCSRF: () => mockCsrf() }));
+const mockRateOk = jest.fn(() => true);
 jest.mock('@/lib/security/rateLimiter', () => ({
   rateLimiters: {
     general: {
       checkAsync: async () => ({
-        success: true,
+        success: mockRateOk(),
         remaining: 1,
-        resetTime: 0,
+        resetTime: Date.now() + 60_000,
         totalHits: 1,
       }),
       config: { maxRequests: 100 },
@@ -442,6 +443,22 @@ describe('/api/painel/perfil-publico', () => {
         viewAs: null,
       });
       expect((await call('/folha-familia', 'GET')).status).toBe(403);
+    });
+  });
+
+  describe('rate limit (regression: "Too many requests" on save)', () => {
+    afterEach(() => mockRateOk.mockReturnValue(true));
+
+    it('should not count panel reads, so typing the @ never blocks the save budget', async () => {
+      mockRateOk.mockReturnValue(false); // budget exhausted
+      expect((await call('', 'GET')).status).toBe(200);
+      expect((await call('/usuario?nome=ana.souza', 'GET')).status).toBe(200);
+    });
+
+    it('should still limit writes and PDF downloads', async () => {
+      mockRateOk.mockReturnValue(false);
+      expect((await call('', 'PUT', validInput)).status).toBe(429);
+      expect((await call('/folha-familia', 'GET')).status).toBe(429);
     });
   });
 

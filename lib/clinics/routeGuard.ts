@@ -35,7 +35,9 @@ export async function guardClinicRoute(
   const security = await SecurityMiddleware.apply(request, {
     requireAuth: true,
     requireCSRF: mutation,
-    rateLimitType,
+    // Writes only: panel reads (live @ check, team, invitations) would use up
+    // the shared per-IP budget and block the save itself ("Too many requests").
+    rateLimitType: mutation ? rateLimitType : undefined,
   });
   if (!security.success) return { response: security.response! };
 

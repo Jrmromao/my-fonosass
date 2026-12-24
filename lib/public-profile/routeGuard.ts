@@ -18,7 +18,7 @@ export async function guardProfileOwner(
   request: NextRequest,
   {
     mutation,
-    rateLimitType = 'general',
+    rateLimitType,
   }: { mutation: boolean; rateLimitType?: 'general' | 'fileUpload' }
 ): Promise<Guarded> {
   if (!isPublicProfileEnabled()) {
@@ -28,7 +28,10 @@ export async function guardProfileOwner(
   const security = await SecurityMiddleware.apply(request, {
     requireAuth: true,
     requireCSRF: mutation,
-    rateLimitType,
+    // Writes always count; reads only when the route asks (PDFs). The live @
+    // check and the panel loads used up the shared per-IP budget and then
+    // blocked the save itself ("Too many requests").
+    rateLimitType: rateLimitType ?? (mutation ? 'general' : undefined),
   });
   if (!security.success) return { response: security.response! };
 

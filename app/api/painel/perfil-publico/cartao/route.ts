@@ -17,7 +17,10 @@ export const runtime = 'nodejs';
  * for a live profile: the QR code and the @ must lead to a working page.
  */
 export async function GET(request: NextRequest) {
-  const guard = await guardProfileOwner(request, { mutation: false });
+  const guard = await guardProfileOwner(request, {
+    mutation: false,
+    rateLimitType: 'general', // builds a PDF
+  });
   if ('response' in guard) return guard.response;
 
   try {

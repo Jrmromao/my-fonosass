@@ -19,6 +19,7 @@ export function ClinicAccessBanner() {
     queryKey: ['clinic-invites'],
     enabled,
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const body = await getJson<{
         invites: ReceivedInvite[];
