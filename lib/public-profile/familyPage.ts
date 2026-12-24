@@ -29,7 +29,7 @@ const CORAL = rgb(0.75, 0.28, 0.22);
  * Anything else (e.g. emoji, other scripts) would make pdf-lib throw, so it
  * is replaced instead of failing the download.
  */
-function encodable(font: PDFFont, text: string): string {
+export function encodable(font: PDFFont, text: string): string {
   const supported = new Set(font.getCharacterSet());
   const typographic: Record<string, string> = {
     '\u2018': "'",
@@ -48,7 +48,7 @@ function encodable(font: PDFFont, text: string): string {
     .join('');
 }
 
-function wrap(
+export function wrap(
   font: PDFFont,
   text: string,
   size: number,

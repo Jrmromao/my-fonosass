@@ -836,6 +836,31 @@ export function PublicProfileForm() {
           )}
         </div>
 
+        {view && (
+          <div className="rounded-3xl bg-white p-6 dark:bg-neutral-900">
+            <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-neutral-100">
+              Cartão de visita
+            </h2>
+            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
+              Uma folha A4 com 10 cartões de 9 x 5 cm, com marcas de corte. Na
+              frente vão seus dados; no verso, um QR code para o seu perfil.
+              Imprima frente e verso (virar pela borda longa).
+            </p>
+            {view.visible ? (
+              <a
+                href="/api/painel/perfil-publico/cartao"
+                className={`${SECONDARY} mt-4 w-full`}
+              >
+                Baixar cartões (PDF)
+              </a>
+            ) : (
+              <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-300">
+                Publique o perfil para gerar o cartão.
+              </p>
+            )}
+          </div>
+        )}
+
         {view?.includeFamilyPage && (
           <div className="rounded-3xl bg-white p-6 dark:bg-neutral-900">
             <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-neutral-100">

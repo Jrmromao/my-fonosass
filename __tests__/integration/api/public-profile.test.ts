@@ -148,6 +148,7 @@ const call = async (
     | '/publicar'
     | '/despublicar'
     | '/folha-familia'
+    | '/cartao'
     | `/usuario?nome=${string}`,
   method: 'GET' | 'PUT' | 'POST',
   body?: unknown
@@ -441,6 +442,45 @@ describe('/api/painel/perfil-publico', () => {
         viewAs: null,
       });
       expect((await call('/folha-familia', 'GET')).status).toBe(403);
+    });
+  });
+
+  describe('GET cartao (cartão de visita)', () => {
+    it('should return a printable PDF for a live profile', async () => {
+      mockService.isProfileVisible.mockResolvedValue(true);
+      const res = await call('/cartao', 'GET');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('application/pdf');
+      expect(res.headers.get('cache-control')).toContain('no-store');
+      expect(res.headers.get('content-disposition')).toContain(
+        'cartao-de-visita-ana.souza.pdf'
+      );
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      expect(String.fromCharCode(...bytes.slice(0, 5))).toBe('%PDF-');
+    });
+
+    it('should return 409 while the profile is not live (the QR code would lead nowhere)', async () => {
+      mockService.isProfileVisible.mockResolvedValue(false);
+      const res = await call('/cartao', 'GET');
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toMatch(/Publique o perfil/);
+    });
+
+    it('should return 404 when the profile was never saved', async () => {
+      mockService.getOwnProfile.mockResolvedValueOnce(null);
+      expect((await call('/cartao', 'GET')).status).toBe(404);
+    });
+
+    it('should return 401 when not signed in and 403 for non-subscribers', async () => {
+      mockAuth.mockResolvedValue({ userId: null });
+      expect((await call('/cartao', 'GET')).status).toBe(401);
+      mockAuth.mockResolvedValue({ userId: 'user_1' });
+      mockAccess.mockResolvedValue({
+        isAdmin: false,
+        subscribed: false,
+        viewAs: null,
+      });
+      expect((await call('/cartao', 'GET')).status).toBe(403);
     });
   });
 });
