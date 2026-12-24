@@ -25,7 +25,9 @@ export const recordConsentSchema = z
 
 export const withdrawConsentSchema = z
   .object({
-    consentType: z.enum(ConsentType),
+    // PUBLIC_PROFILE is withdrawn by unpublishing the profile in
+    // /painel/perfil-publico (which also takes the page down), not here.
+    consentType: z.enum(ConsentType).exclude(['PUBLIC_PROFILE']),
     reason: z.string().trim().max(500).optional(),
   })
   .strict();

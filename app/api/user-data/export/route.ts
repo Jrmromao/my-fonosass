@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { apiError } from '@/lib/api/response';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import {
   EXPORT_LINK_TTL_MS,
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     const { userId: clerkUserId } = await auth();
     if (!clerkUserId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return apiError('Unauthorized', 401, { noStore: true });
     }
 
     // Make sure the row exists (webhook may have missed it), then load it.
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
       include: {
         subscriptions: true,
         consentRecords: true,
+        publicProfile: true,
         downloadHistory: {
           include: { activity: { select: { id: true, name: true } } },
           orderBy: { downloadedAt: 'desc' },
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
       },
     });
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return apiError('User not found', 404, { noStore: true });
     }
 
     // LGPD audit trail: every export is tied to a persisted request.
@@ -44,10 +46,9 @@ export async function GET(request: NextRequest) {
     if (requestId) {
       const counted = await recordExportDownload(requestId, user.id);
       if (!counted) {
-        return NextResponse.json(
-          { error: 'Solicitação inválida ou expirada.' },
-          { status: 404, headers: { 'Cache-Control': 'private, no-store' } }
-        );
+        return apiError('Solicitação inválida ou expirada.', 404, {
+          noStore: true,
+        });
       }
     } else {
       const now = new Date();
@@ -88,6 +89,26 @@ export async function GET(request: NextRequest) {
         grantedAt: c.grantedAt,
         withdrawnAt: c.withdrawnAt,
       })),
+      publicProfile: user.publicProfile
+        ? {
+            displayName: user.publicProfile.displayName,
+            crfa: user.publicProfile.crfa,
+            uf: user.publicProfile.uf,
+            cityIbgeCode: user.publicProfile.cityIbgeCode,
+            neighborhood: user.publicProfile.neighborhood,
+            specialties: user.publicProfile.specialties,
+            ageGroups: user.publicProfile.ageGroups,
+            modalities: user.publicProfile.modalities,
+            bio: user.publicProfile.bio,
+            whatsapp: user.publicProfile.whatsapp,
+            slug: user.publicProfile.slug,
+            published: user.publicProfile.published,
+            publishedAt: user.publicProfile.publishedAt,
+            includeFamilyPage: user.publicProfile.includeFamilyPage,
+            createdAt: user.publicProfile.createdAt,
+            updatedAt: user.publicProfile.updatedAt,
+          }
+        : null,
       downloads: user.downloadHistory.map((d) => ({
         activityId: d.activity.id,
         activityName: d.activity.name,
@@ -106,9 +127,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     logger.error('export', 'Error exporting user data', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return apiError('Internal server error', 500, { noStore: true });
   }
 }

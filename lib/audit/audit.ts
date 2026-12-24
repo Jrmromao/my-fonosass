@@ -40,6 +40,7 @@ export const AuditAction = {
   USER_UPDATE: 'admin.user.update',
   USER_REMOVE: 'admin.user.remove',
   AUDIT_READ: 'admin.audit.read',
+  PUBLIC_PROFILE_MODERATE: 'admin.public_profile.moderate',
   // Security events
   ADMIN_DENIED: 'security.admin_denied',
   APPROVAL_TOKEN_INVALID: 'security.approval_token_invalid',

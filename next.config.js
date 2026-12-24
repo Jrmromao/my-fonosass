@@ -163,7 +163,20 @@ const nextConfig = {
         destination: '/sitemap.xml',
         permanent: true,
       },
+      // Public profiles live at /@usuario (like Instagram); the internal
+      // route is /fono/[slug]. Old or typed /fono/ links go to the @ URL.
+      {
+        source: '/fono/:handle',
+        destination: '/@:handle',
+        permanent: true,
+      },
     ];
+  },
+
+  // /@usuario is served by app/fono/[slug] (folders starting with @ are
+  // parallel-route slots in the App Router, so the page can't live there).
+  async rewrites() {
+    return [{ source: '/@:handle', destination: '/fono/:handle' }];
   },
 
   // Headers for performance

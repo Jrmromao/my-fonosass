@@ -52,6 +52,9 @@ const isProtectedAPIRoute = createRouteMatcher([
   '/api/user-data(.*)',
   '/api/cache(.*)',
   '/api/activities/generate',
+  // Subscriber panel API (perfil público). Each handler also checks the
+  // subscription; this is a second layer.
+  '/api/painel(.*)',
   // Admin API. Each handler also enforces role === ADMIN; this is a second
   // layer.
   '/api/admin(.*)',
