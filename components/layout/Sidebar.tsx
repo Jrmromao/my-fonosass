@@ -10,8 +10,10 @@ import {
   ChevronRight,
   ClipboardList,
   FolderCog,
+  Contact,
   ShieldCheck,
 } from 'lucide-react';
+import { isPublicProfileEnabled } from '@/lib/features';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -34,6 +36,15 @@ export function Sidebar({ className }: SidebarProps) {
   const sidebarItems = [
     { title: 'Painel', icon: BarChart2, href: '/painel' },
     { title: 'Biblioteca', icon: BookOpen, href: '/painel/biblioteca' },
+    ...(isPublicProfileEnabled()
+      ? [
+          {
+            title: 'Perfil público',
+            icon: Contact,
+            href: '/painel/perfil-publico',
+          },
+        ]
+      : []),
     // Admin only
     ...(userRole.role === 'ADMIN'
       ? [

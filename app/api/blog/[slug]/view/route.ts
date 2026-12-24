@@ -1,6 +1,8 @@
 import { prisma } from '@/app/db';
+import { logger } from '@/lib/logger';
 import { getTrackedBlogPost, truncate } from '@/lib/blog-tracking';
 import { getClientIp } from '@/lib/security/clientIp';
+import { hashIp } from '@/lib/security/hashIp';
 import { rateLimiters } from '@/lib/security/rateLimiter';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -26,7 +28,7 @@ export async function POST(
     await prisma.blogView.create({
       data: {
         postId: blogPost.id,
-        ipAddress: getClientIp(request),
+        ipAddress: hashIp(getClientIp(request)),
         userAgent: truncate(body?.userAgent, 255),
         referer: truncate(body?.referer, 500),
       },
@@ -42,7 +44,7 @@ export async function POST(
       viewCount: updatedPost.viewCount,
     });
   } catch (error) {
-    console.error('Error tracking blog view:', error);
+    logger.error('blog', 'Failed to track view', error);
     return NextResponse.json(
       { error: 'Failed to track view' },
       { status: 500 }
@@ -65,7 +67,7 @@ export async function GET(
       likeCount: blogPost?.likeCount ?? 0,
     });
   } catch (error) {
-    console.error('Error fetching blog analytics:', error);
+    logger.error('blog', 'Failed to fetch analytics', error);
     return NextResponse.json(
       { error: 'Failed to fetch analytics' },
       { status: 500 }

@@ -18,6 +18,7 @@ import React, {
   useState,
   useTransition,
 } from 'react';
+import { logger } from '@/lib/logger';
 
 const BalloonField: React.FC<BalloonFieldProps> = ({
   balloonCount = 23, // Fixed at 23 balloons
@@ -181,7 +182,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
   const initializeBalloons = useCallback((): void => {
     const canvas = canvasRef.current;
     if (!canvas) {
-      console.log('Canvas not found!');
+      logger.info('balloonoptimizedminimal', 'Canvas not found!');
       return;
     }
     const rect = canvas.getBoundingClientRect();
@@ -424,7 +425,11 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
             rotationOffset
           );
         } catch (error) {
-          console.error('Error drawing balloon:', error);
+          logger.error(
+            'balloonoptimizedminimal',
+            'Error drawing balloon',
+            error
+          );
         }
       });
 
@@ -827,7 +832,11 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
       try {
         // Assume there's an API call to fetch activities based on the activePhoneme
       } catch (error) {
-        console.error('Failed to fetch activities:', error);
+        logger.error(
+          'balloonoptimizedminimal',
+          'Failed to fetch activities',
+          error
+        );
       } finally {
         setIsLoading(false);
       }
@@ -876,7 +885,7 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
           }, 3000);
         }
       } catch (error) {
-        console.error('Download failed:', error);
+        logger.error('balloonoptimizedminimal', 'Download failed', error);
         setDownloadError(fileId);
         setTimeout(() => {
           setDownloadError(null);
@@ -916,7 +925,11 @@ const BalloonField: React.FC<BalloonFieldProps> = ({
 
         setActivities(result.items as unknown as ActivityWithFiles[]);
       } catch (error) {
-        console.error('Error fetching activities:', error);
+        logger.error(
+          'balloonoptimizedminimal',
+          'Error fetching activities',
+          error
+        );
       } finally {
         setIsLoading(false);
       }

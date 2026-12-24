@@ -14,6 +14,7 @@ import {
 } from '@/lib/publicTopics';
 import { ActivityStatus, type ActivityType } from '@prisma/client';
 import { cache } from 'react';
+import { logger } from '@/lib/logger';
 
 // Data for the public topic pages. Only names, types and counts: never file
 // keys or URLs. Thumbnails: free samples sharp from /api/free-preview, the
@@ -95,7 +96,7 @@ export async function getPublicTopicCounts(): Promise<Map<string, number>> {
       ])
     );
   } catch (error) {
-    console.error('[atividades] failed to load counts', error);
+    logger.error('publiccatalog', '[atividades] failed to load counts', error);
     return new Map();
   }
 }
@@ -140,7 +141,9 @@ const loadTopicData = cache(async function loadTopicData(
       // Optional text: a failure here (e.g. a preview database without the
       // latest migration) must not empty the whole page.
       getTopicPublicBody(topic.slug).catch((error) => {
-        console.error(`[atividades] no public text for ${topic.slug}`, error);
+        logger.error('atividades', 'No public text for topic', error, {
+          slug: topic.slug,
+        });
         return null;
       }),
     ]);
@@ -168,7 +171,9 @@ const loadTopicData = cache(async function loadTopicData(
       })),
     };
   } catch (error) {
-    console.error(`[atividades] failed to load ${topic.publicSlug}`, error);
+    logger.error('atividades', 'Failed to load topic', error, {
+      slug: topic.publicSlug,
+    });
     return {
       count: 0,
       about: fallbackAbout,

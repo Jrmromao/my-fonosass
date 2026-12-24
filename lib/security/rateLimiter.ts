@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 import { NextRequest, NextResponse } from 'next/server';
 import { getClientIp } from './clientIp';
+import { logger } from '@/lib/logger';
 
 // Shared store: when Upstash credentials exist, counters live in Redis so the
 // limit holds across serverless instances. Without them (local dev, tests) the
@@ -31,7 +32,8 @@ export interface RateLimitResult {
 if (!redis && process.env.NODE_ENV === 'production') {
   // Without Redis each serverless instance counts on its own, so limits are
   // weak. Visible in the logs so a missing env var is noticed.
-  console.warn(
+  logger.warn(
+    'ratelimiter',
     '[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN missing: using per-instance memory'
   );
 }
@@ -181,6 +183,17 @@ export const rateLimiters = {
     },
   }),
 
+  // Public e-mail capture (Roleta / landing): shared IPs (clinics, carrier NAT)
+  // can legitimately send several leads per hour, so keep it looser than auth.
+  leadCapture: RateLimiter.getInstance('leadCapture', {
+    windowMs: 60 * 60 * 1000, // 1 hour
+    maxRequests: 20,
+    keyGenerator: (req) => {
+      const ip = getClientIp(req);
+      return `leadCapture:${ip}`;
+    },
+  }),
+
   // File uploads
   fileUpload: RateLimiter.getInstance('fileUpload', {
     windowMs: 60 * 60 * 1000, // 1 hour
@@ -196,6 +209,14 @@ export const rateLimiters = {
     windowMs: 60 * 60 * 1000, // 1 hour
     maxRequests: 10,
     keyGenerator: (req) => `aiGeneration:${getClientIp(req)}`,
+  }),
+
+  // Public resource downloads: each call writes a row and /file renders a PDF.
+  // One user download = 2 calls (/download then /file), so 60 ≈ 30 downloads.
+  resourceDownload: RateLimiter.getInstance('resourceDownload', {
+    windowMs: 60 * 60 * 1000, // 1 hour
+    maxRequests: 60,
+    keyGenerator: (req) => `resourceDownload:${getClientIp(req)}`,
   }),
 
   // Payment processing (very strict)

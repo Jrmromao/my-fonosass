@@ -14,6 +14,7 @@ import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { MAX_PAGE_BYTES, MAX_PAGE_LABEL } from './uploadLimits';
+import { logger } from '@/lib/logger';
 
 // Activity pages (ActivityFile rows): one upload per request, shared by the
 // create dialog (lib/actions/activity.action.ts) and the page editor
@@ -31,8 +32,7 @@ async function loadWatermarkLogo(): Promise<Buffer> {
 }
 
 export type PageUploadResult =
-  | { ok: true; fileId: string }
-  | { ok: false; error: string };
+  { ok: true; fileId: string } | { ok: false; error: string };
 
 /**
  * Validate, watermark and store one page of an activity. The caller checks
@@ -52,12 +52,16 @@ export async function uploadActivityPage(input: {
   // validateFile/validateFileContentAsync take a browser-like File.
   const fileValidation = validateFile(file as any);
   if (!fileValidation.valid) {
-    console.error('File validation failed:', fileValidation.error);
+    logger.error('pages', 'File validation failed', fileValidation.error);
     return { ok: false, error: fileValidation.error ?? 'Arquivo inválido.' };
   }
   const contentValidation = await validateFileContentAsync(file as any);
   if (!contentValidation.valid) {
-    console.error('File content validation failed:', contentValidation.error);
+    logger.error(
+      'pages',
+      'File content validation failed',
+      contentValidation.error
+    );
     return { ok: false, error: contentValidation.error ?? 'Arquivo inválido.' };
   }
 
@@ -114,7 +118,7 @@ export async function uploadActivityPage(input: {
     });
     return { ok: true, fileId: row.id };
   } catch (error) {
-    console.error('Error processing file:', error);
+    logger.error('pages', 'Error processing file', error);
     return { ok: false, error: 'Erro ao processar arquivo. Tente novamente.' };
   }
 }

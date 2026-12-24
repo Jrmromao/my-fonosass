@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import React, { useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface FileListProps {
   files: NonNullable<ActivityWithFiles['files']>;
@@ -100,7 +101,7 @@ const FileList: React.FC<FileListProps> = ({
         }));
       }
     } catch (error) {
-      console.error('Download failed:', error);
+      logger.error('filelist', 'Download failed', error);
       setDownloadStates((prev) => ({
         ...prev,
         [file.id]: {

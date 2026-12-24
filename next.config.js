@@ -13,10 +13,14 @@ const nextConfig = {
       './public/images/logo-trimmed.png',
       './assets/fonts/Inter-Medium.ttf',
     ],
+    // Release notes shown in Administração > Novidades are read with fs.
+    '/api/admin/releases': ['./docs/releases/**'],
     // Library previews (lib/files/preview.ts) read pdf.js standard fonts.
     '/api/activities/*/preview': [
       './node_modules/pdfjs-dist/standard_fonts/**',
     ],
+    // Per-post social cards generated with next/og (Satori).
+    '/blog/*/og': ['./assets/fonts/Inter-Medium.ttf'],
   },
 
   // Native / large server-only packages used by the library previews
@@ -166,7 +170,20 @@ const nextConfig = {
         destination: '/sitemap.xml',
         permanent: true,
       },
+      // Public profiles live at /@usuario (like Instagram); the internal
+      // route is /fono/[slug]. Old or typed /fono/ links go to the @ URL.
+      {
+        source: '/fono/:handle',
+        destination: '/@:handle',
+        permanent: true,
+      },
     ];
+  },
+
+  // /@usuario is served by app/fono/[slug] (folders starting with @ are
+  // parallel-route slots in the App Router, so the page can't live there).
+  async rewrites() {
+    return [{ source: '/@:handle', destination: '/fono/:handle' }];
   },
 
   // Headers for performance

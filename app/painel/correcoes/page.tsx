@@ -82,7 +82,7 @@ export default function CorrectionRequestsPage() {
           Solicitações de correção de dados
         </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          LGPD art. 18 III. Prazo de resposta: 15 dias úteis. Nome e email são
+          LGPD art. 18 III. Prazo de resposta: 15 dias. Nome e email são
           corrigidos pelo próprio usuário; aqui chegam os demais pedidos.
         </p>
       </div>

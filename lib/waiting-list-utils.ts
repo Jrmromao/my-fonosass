@@ -1,6 +1,7 @@
 import S3Service from '@/services/S3Service';
 import { csvCell } from '@/lib/security/csv';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { logger } from '@/lib/logger';
 
 export interface WaitingListEntry {
   email: string;
@@ -38,7 +39,11 @@ export class WaitingListManager {
 
       return [];
     } catch (error) {
-      console.error('Error fetching waiting list entries from S3:', error);
+      logger.error(
+        'waiting-list-utils',
+        'Error fetching waiting list entries from S3',
+        error
+      );
       return [];
     }
   }
@@ -64,7 +69,9 @@ export class WaitingListManager {
 
       return [];
     } catch (error) {
-      console.error(`Error fetching waiting list entries for ${date}:`, error);
+      logger.error('waiting-list', 'Error fetching entries', error, {
+        date: String(date),
+      });
       return [];
     }
   }
@@ -88,7 +95,11 @@ export class WaitingListManager {
 
       return csvHeader + csvRows;
     } catch (error) {
-      console.error('Error exporting waiting list as CSV:', error);
+      logger.error(
+        'waiting-list-utils',
+        'Error exporting waiting list as CSV',
+        error
+      );
       throw error;
     }
   }
@@ -117,7 +128,11 @@ export class WaitingListManager {
         uniqueEmails: uniqueEmails.size,
       };
     } catch (error) {
-      console.error('Error getting waiting list statistics:', error);
+      logger.error(
+        'waiting-list-utils',
+        'Error getting waiting list statistics',
+        error
+      );
       throw error;
     }
   }

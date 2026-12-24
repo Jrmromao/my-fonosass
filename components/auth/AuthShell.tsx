@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { logger } from '@/lib/logger';
 
 interface AuthShellProps {
   title: string;
@@ -102,7 +103,7 @@ async function showcaseSample(): Promise<FreeSample | null> {
   try {
     return (await getFreeSamples())[0] ?? null;
   } catch (error) {
-    console.error('AuthShell: free samples unavailable', error);
+    logger.error('authshell', 'AuthShell: free samples unavailable', error);
     return null;
   }
 }
@@ -156,7 +157,7 @@ async function BrandPanel() {
           <div className="flex justify-center" aria-hidden>
             <div className="w-52 xl:w-60 rotate-[-3deg] rounded-sm border border-neutral-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_32px_-12px_rgba(15,23,42,0.25)]">
               <div className="flex items-center justify-between text-[11px] text-neutral-600">
-                <span className="font-mono text-sm font-semibold text-neutral-900">
+                <span className="font-phoneme text-sm font-semibold text-neutral-900">
                   /s/
                 </span>
               </div>

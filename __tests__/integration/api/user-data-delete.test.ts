@@ -34,6 +34,7 @@ jest.mock('@/app/db', () => {
       resourceRating: model(),
       dataRetentionLog: model(),
       subscription: model(),
+      publicProfile: model(),
       accountDeletion: { create: jest.fn() },
       $transaction: jest.fn(),
     },

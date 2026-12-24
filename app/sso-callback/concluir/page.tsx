@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 /**
  * Google sign-ups land here when Clerk still needs a field. The only one we
@@ -30,9 +31,13 @@ export default function CompleteSignUp() {
           router.replace('/painel');
           return;
         }
-        console.error('Sign-up incomplete, missing:', result.missingFields);
+        logger.error(
+          'concluir',
+          'Sign-up incomplete, missing',
+          result.missingFields
+        );
       } catch (err) {
-        console.error('Could not complete sign-up:', err);
+        logger.error('concluir', 'Could not complete sign-up', err);
       }
       setFailed(true);
     })();

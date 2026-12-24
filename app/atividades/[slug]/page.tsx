@@ -19,6 +19,7 @@ import {
   topicHeading,
   topicNoun,
 } from '@/lib/publicTopics';
+import { getTopicRelatedPosts } from '@/lib/blog/topicPosts';
 import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import type { Metadata } from 'next';
@@ -102,6 +103,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
   const siblings = listPublicTopics().filter(
     (t) => t.groupId === topic.groupId && t.publicSlug !== topic.publicSlug
   );
+  const relatedPosts = getTopicRelatedPosts(topic.publicSlug);
 
   // Free samples first (with the badge), then the rest, newest first.
   const freeIds = new Set(data.freeSamples.map((s) => s.id));
@@ -224,7 +226,7 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
               </div>
               {topic.example && (
                 <div className="shrink-0 rounded-2xl bg-white px-8 py-6 text-center">
-                  <span className="block font-mono text-sm text-neutral-600">
+                  <span className="block font-phoneme text-sm text-neutral-600">
                     {topic.shortName}
                   </span>
                   <ExampleWord
@@ -274,6 +276,37 @@ export default async function AtividadesTopicPage({ params }: PageProps) {
                     Atividades disponíveis
                   </h2>
                   <div className="mt-6">{activitiesContent}</div>
+                </section>
+              )}
+
+              {relatedPosts.length > 0 && (
+                <section
+                  aria-labelledby="leia-tambem-topico"
+                  className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8"
+                >
+                  <h2
+                    id="leia-tambem-topico"
+                    className="font-display text-xl font-bold text-violet-950"
+                  >
+                    Leia também
+                  </h2>
+                  <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                    {relatedPosts.map((post) => (
+                      <li key={post.slug}>
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className={`block h-full rounded-2xl border border-neutral-200 p-4 transition-colors hover:bg-violet-50 ${focusRing}`}
+                        >
+                          <span className="line-clamp-3 text-sm font-semibold leading-snug text-neutral-900">
+                            {post.title}
+                          </span>
+                          <span className="mt-2 line-clamp-3 block text-xs leading-relaxed text-neutral-600">
+                            {post.excerpt}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               )}
             </div>

@@ -7,6 +7,7 @@ import {
 } from '@/lib/support/issueReport';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: NO_STORE }
     );
   } catch (error) {
-    console.error('Error sending issue report:', error);
+    logger.error('report-issue', 'Error sending issue report', error);
     return NextResponse.json(
       { success: false, error: 'Não foi possível enviar. Tente novamente.' },
       { status: 500, headers: NO_STORE }

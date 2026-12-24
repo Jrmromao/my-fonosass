@@ -3,6 +3,7 @@ import { canPreview, getPreview } from '@/lib/files/preview';
 import sharp from 'sharp';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // Public teaser for the /atividades pages: page 1 of a published library
 // activity, small (320px) and blurred, so colors and layout show but the
@@ -83,7 +84,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('[public-preview] failed', error);
+    logger.error('public-preview', '[public-preview] failed', error);
     return NextResponse.json(
       { success: false, error: 'Failed to load preview' },
       { status: 500 }

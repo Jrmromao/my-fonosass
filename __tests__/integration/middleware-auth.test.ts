@@ -88,4 +88,25 @@ describe('middleware sign-in protection', () => {
 
     expect(mockProtect).not.toHaveBeenCalled();
   });
+
+  it.each([
+    '/api/painel/perfil-publico',
+    '/api/painel/perfil-publico/folha-familia',
+    '/api/admin/perfil-publico/pp1/moderar',
+    '/painel/perfil-publico',
+  ])('should require sign-in for %s (perfil público)', async (path) => {
+    await visit(path);
+
+    expect(mockProtect).toHaveBeenCalled();
+  });
+
+  it.each([
+    '/fono/ana-souza',
+    '/fonoaudiologia/sc/florianopolis',
+    '/api/geo/municipios',
+  ])('should leave the public profile page %s open', async (path) => {
+    await visit(path);
+
+    expect(mockProtect).not.toHaveBeenCalled();
+  });
 });

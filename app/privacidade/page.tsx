@@ -91,8 +91,10 @@ export default function PrivacyPolicyPage() {
       <Section id="controlador" title="1. Quem é o responsável">
         <p>
           O {COMPANY.brandName} é uma biblioteca de atividades de fonoaudiologia
-          para imprimir, voltada a fonoaudiólogos. O responsável pelo tratamento
-          dos seus dados (controlador) é:
+          para imprimir, voltada a profissionais que trabalham com fala,
+          linguagem e desenvolvimento infantil, como fonoaudiólogos, e também a
+          pais e responsáveis. O responsável pelo tratamento dos seus dados
+          (controlador) é:
         </p>
         <ControllerInfo />
       </Section>
@@ -127,6 +129,14 @@ export default function PrivacyPolicyPage() {
             <strong>Dados técnicos:</strong> endereço IP e dados do navegador
             usados para segurança (por exemplo, limitar tentativas abusivas) e
             nos registros técnicos da hospedagem.
+          </li>
+          <li>
+            <strong>Contagem de visitas e curtidas:</strong> para contar
+            visualizações e curtidas de artigos e de recursos gratuitos sem
+            repetição, guardamos apenas uma versão codificada do endereço IP (um
+            código irreversível, feito com uma chave secreta nossa). Não
+            guardamos o endereço IP em si nesses registros e não conseguimos
+            recuperá-lo a partir do código.
           </li>
           <li>
             <strong>Seus pedidos de privacidade:</strong> a data de cada cópia
@@ -319,9 +329,10 @@ export default function PrivacyPolicyPage() {
 
       <Section id="publico" title="10. Público do serviço">
         <p>
-          O serviço é destinado a profissionais e estudantes de fonoaudiologia
-          maiores de 18 anos. Não é feito para crianças, e não coletamos dados
-          de crianças.
+          O serviço é destinado a profissionais e estudantes que trabalham com
+          fala, linguagem e desenvolvimento infantil, e a pais e responsáveis. A
+          conta é só para maiores de 18 anos. O serviço não é feito para
+          crianças, e não coletamos dados de crianças.
         </p>
       </Section>
 

@@ -1,10 +1,12 @@
 import { prisma } from '@/app/db';
 import { getFreeSamples } from '@/lib/access';
+import { rateLimiters } from '@/lib/security/rateLimiter';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 // Public (unauthenticated) PREVIEW of the free sample images, used by the
 // landing page and the auth pages. Only the preview image of each free sample
@@ -51,6 +53,26 @@ export async function GET(
     new URL(request.url).searchParams.get('w') ?? undefined
   );
 
+  // Public and unauthenticated: every cache miss reads S3 and runs sharp.
+  // The CDN absorbs normal traffic, so this only hits clients that bypass it.
+  const limit = await rateLimiters.general.checkAsync(request);
+  if (!limit.success) {
+    const retryAfter = Math.max(
+      1,
+      Math.ceil((limit.resetTime - Date.now()) / 1000)
+    );
+    return NextResponse.json(
+      { success: false, error: 'Too many requests' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(retryAfter),
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
+  }
+
   try {
     const samples = await getFreeSamples();
     if (!samples.some((s) => s.imageFileId === parsed.data.fileId)) {
@@ -86,7 +108,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('[free-preview] failed', error);
+    logger.error('free-preview', '[free-preview] failed', error);
     return NextResponse.json(
       { success: false, error: 'Failed to load preview' },
       { status: 500 }

@@ -3,6 +3,7 @@ import { getAllPosts } from '@/lib/blog';
 import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).catch(10),
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ success: true, posts, total: posts.length });
   } catch (error) {
-    console.error('Error fetching popular posts:', error);
+    logger.error('popular', 'Error fetching popular posts', error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch popular posts' },
       { status: 500 }

@@ -1,3 +1,5 @@
+> **Substituído:** use `DESIGN_SYSTEM.md` e `.agents/design-system.md`. Este arquivo é legado e pode estar desatualizado.
+
 # Almanaque da Fala — Design System
 
 ## CRITICAL: Read this before writing ANY UI code.

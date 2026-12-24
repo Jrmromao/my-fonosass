@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
 import { ErrorTracker } from '../monitoring/errorTracker';
+import { logger } from '@/lib/logger';
 
 export interface BackupConfig {
   enabled: boolean;
@@ -29,12 +30,14 @@ export class BackupManager {
     retentionDays: parseInt(process.env.BACKUP_RETENTION_DAYS || '30'),
     compressionEnabled: process.env.BACKUP_COMPRESSION === 'true',
     encryptionEnabled: process.env.BACKUP_ENCRYPTION === 'true',
-    storageLocation: (process.env.BACKUP_STORAGE as any) || 'local'
+    storageLocation: (process.env.BACKUP_STORAGE as any) || 'local',
   };
 
   private static backups: BackupMetadata[] = [];
 
-  static async createBackup(type: 'full' | 'incremental' = 'full'): Promise<BackupMetadata> {
+  static async createBackup(
+    type: 'full' | 'incremental' = 'full'
+  ): Promise<BackupMetadata> {
     if (!this.config.enabled) {
       throw new Error('Backup is disabled');
     }
@@ -51,14 +54,14 @@ export class BackupManager {
       tables: [],
       recordCount: 0,
       checksum: '',
-      location: ''
+      location: '',
     };
 
     this.backups.push(backup);
 
     try {
       backup.status = 'in_progress';
-      
+
       // Get all table names
       const tables = await this.getTableNames();
       backup.tables = tables;
@@ -94,17 +97,16 @@ export class BackupManager {
       ErrorTracker.logError(new Error('Backup completed successfully'), {
         category: 'system',
         severity: 'low',
-        metadata: { backupId, type, size: backup.size }
+        metadata: { backupId, type, size: backup.size },
       });
 
       return backup;
-
     } catch (error) {
       backup.status = 'failed';
       ErrorTracker.logError(error as Error, {
         category: 'system',
         severity: 'high',
-        metadata: { backupId, type }
+        metadata: { backupId, type },
       });
       throw error;
     }
@@ -112,7 +114,7 @@ export class BackupManager {
 
   static async restoreBackup(backupId: string): Promise<void> {
     try {
-      const backup = this.backups.find(b => b.id === backupId);
+      const backup = this.backups.find((b) => b.id === backupId);
       if (!backup) {
         throw new Error(`Backup ${backupId} not found`);
       }
@@ -123,7 +125,7 @@ export class BackupManager {
 
       // Load backup data
       const backupData = await this.loadBackup(backupId);
-      
+
       // Decrypt if needed
       let processedData = backupData;
       if (this.config.encryptionEnabled) {
@@ -147,21 +149,22 @@ export class BackupManager {
       ErrorTracker.logError(new Error('Backup restored successfully'), {
         category: 'system',
         severity: 'low',
-        metadata: { backupId }
+        metadata: { backupId },
       });
-
     } catch (error) {
       ErrorTracker.logError(error as Error, {
         category: 'system',
         severity: 'critical',
-        metadata: { backupId }
+        metadata: { backupId },
       });
       throw error;
     }
   }
 
   static getBackupList(): BackupMetadata[] {
-    return this.backups.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    return this.backups.sort(
+      (a, b) => b.timestamp.getTime() - a.timestamp.getTime()
+    );
   }
 
   static async scheduleBackups(): Promise<void> {
@@ -169,7 +172,7 @@ export class BackupManager {
 
     const now = new Date();
     const lastBackup = this.backups
-      .filter(b => b.status === 'completed')
+      .filter((b) => b.status === 'completed')
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0];
 
     if (!lastBackup) {
@@ -198,7 +201,7 @@ export class BackupManager {
       'ConsentRecord',
       'DataExportRequest',
       'DataDeletionRequest',
-      'DataRectificationRequest'
+      'DataRectificationRequest',
     ];
 
     return tables;
@@ -215,7 +218,10 @@ export class BackupManager {
         data[table] = tableData;
         totalRecords += tableData.length;
       } catch (error) {
-        console.warn(`Failed to export table ${table}:`, error);
+        logger.warn('backup', 'Failed to export table', {
+          table,
+          reason: error instanceof Error ? error.name : 'unknown',
+        });
         data[table] = [];
       }
     }
@@ -224,7 +230,7 @@ export class BackupManager {
       tables: data,
       totalRecords,
       timestamp: new Date().toISOString(),
-      version: '1.0'
+      version: '1.0',
     };
   }
 
@@ -236,13 +242,15 @@ export class BackupManager {
         try {
           // Clear existing data (be careful in production!)
           await (prisma as any)[tableName.toLowerCase()].deleteMany();
-          
+
           // Insert backup data
           await (prisma as any)[tableName.toLowerCase()].createMany({
-            data: records
+            data: records,
           });
         } catch (error) {
-          console.error(`Failed to restore table ${tableName}:`, error);
+          logger.error('backup', 'Failed to restore table', error, {
+            table: tableName,
+          });
           throw error;
         }
       }
@@ -254,7 +262,7 @@ export class BackupManager {
     return {
       ...data,
       compressed: true,
-      originalSize: JSON.stringify(data).length
+      originalSize: JSON.stringify(data).length,
     };
   }
 
@@ -267,7 +275,7 @@ export class BackupManager {
     // In production, use proper encryption
     return {
       ...data,
-      encrypted: true
+      encrypted: true,
     };
   }
 
@@ -284,10 +292,13 @@ export class BackupManager {
     return hash.digest('hex');
   }
 
-  private static async storeBackup(backupId: string, data: any): Promise<string> {
+  private static async storeBackup(
+    backupId: string,
+    data: any
+  ): Promise<string> {
     // In production, store in S3, GCS, or other cloud storage
     const location = `/backups/${backupId}.json`;
-    
+
     // For now, just return the location
     // In production, actually store the data
     return location;
@@ -302,23 +313,28 @@ export class BackupManager {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - this.config.retentionDays);
 
-    this.backups = this.backups.filter(backup => 
-      backup.timestamp > cutoffDate || backup.status === 'in_progress'
+    this.backups = this.backups.filter(
+      (backup) =>
+        backup.timestamp > cutoffDate || backup.status === 'in_progress'
     );
   }
 
   private static getScheduleMs(): number {
     switch (this.config.schedule) {
-      case 'hourly': return 60 * 60 * 1000;
-      case 'daily': return 24 * 60 * 60 * 1000;
-      case 'weekly': return 7 * 24 * 60 * 60 * 1000;
-      default: return 24 * 60 * 60 * 1000;
+      case 'hourly':
+        return 60 * 60 * 1000;
+      case 'daily':
+        return 24 * 60 * 60 * 1000;
+      case 'weekly':
+        return 7 * 24 * 60 * 60 * 1000;
+      default:
+        return 24 * 60 * 60 * 1000;
     }
   }
 
   private static shouldCreateFullBackup(): boolean {
     const lastFullBackup = this.backups
-      .filter(b => b.type === 'full' && b.status === 'completed')
+      .filter((b) => b.type === 'full' && b.status === 'completed')
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0];
 
     if (!lastFullBackup) return true;
@@ -326,7 +342,7 @@ export class BackupManager {
     // Create full backup weekly
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
-    
+
     return lastFullBackup.timestamp < weekAgo;
   }
 

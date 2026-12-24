@@ -56,16 +56,7 @@ export interface BankWord {
 }
 
 export type PhonemeKey =
-  | 'R'
-  | 'r'
-  | 'L'
-  | 'LH'
-  | 'S'
-  | 'Z'
-  | 'CH'
-  | 'J'
-  | 'K'
-  | 'G';
+  'R' | 'r' | 'L' | 'LH' | 'S' | 'Z' | 'CH' | 'J' | 'K' | 'G';
 
 export const WORD_BANK: Record<PhonemeKey, BankWord[]> = {
   // R-forte / vibrante múltipla — word-initial R, or "rr" between vowels.
@@ -207,9 +198,9 @@ export const WORD_BANK: Record<PhonemeKey, BankWord[]> = {
     { word: 'PASTA', positions: ['medial'], syllables: 2 },
     { word: 'FESTA', positions: ['medial'], syllables: 2 },
     { word: 'CESTA', positions: ['medial'], syllables: 2, themes: ['objetos'] },
-    { word: 'LACO', positions: ['medial'], syllables: 2 },
-    { word: 'PALHACO', positions: ['medial'], syllables: 3 },
-    { word: 'CABECA', positions: ['medial'], syllables: 3, themes: ['corpo'] },
+    { word: 'LAÇO', positions: ['medial'], syllables: 2 },
+    { word: 'PALHAÇO', positions: ['medial'], syllables: 3 },
+    { word: 'CABEÇA', positions: ['medial'], syllables: 3, themes: ['corpo'] },
     { word: 'PRINCESA', positions: ['medial'], syllables: 3 },
   ],
   Z: [

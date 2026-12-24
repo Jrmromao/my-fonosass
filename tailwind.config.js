@@ -18,6 +18,13 @@ module.exports = {
           'system-ui',
           'sans-serif',
         ],
+        // Phoneme labels such as /l/. The system mono font draws "l" like "1".
+        phoneme: [
+          'var(--font-nunito)',
+          'var(--font-inter)',
+          'system-ui',
+          'sans-serif',
+        ],
       },
       colors: {
         background: 'hsl(var(--background))',

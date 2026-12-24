@@ -2,6 +2,7 @@ import {
   buildContentSecurityPolicy,
   buildReportOnlyContentSecurityPolicy,
   generateNonce,
+  s3FrameHost,
 } from '@/lib/security/csp';
 
 const scriptSrc = (csp: string) =>
@@ -61,6 +62,42 @@ describe('Content-Security-Policy', () => {
     expect(buildContentSecurityPolicy('n', false)).toContain(
       'report-uri /api/csp-report'
     );
+  });
+
+  describe('frame-src and the S3 PDF viewer', () => {
+    const frameSrc = (csp: string) =>
+      csp.split('; ').find((d) => d.startsWith('frame-src '))!;
+    const saved = { ...process.env };
+    afterEach(() => {
+      process.env = { ...saved };
+    });
+
+    it('should allow framing the library bucket (presigned PDF pages) in both policies', () => {
+      process.env.AWS_S3_BUCKET_NAME = 'fonosapp';
+      process.env.AWS_REGION = 'us-east-1';
+      const host = 'https://fonosapp.s3.us-east-1.amazonaws.com';
+      expect(frameSrc(buildContentSecurityPolicy(undefined, false))).toContain(
+        host
+      );
+      expect(frameSrc(buildReportOnlyContentSecurityPolicy())).toContain(host);
+    });
+
+    it('should allow only that bucket, not every amazonaws.com host', () => {
+      const src = frameSrc(buildContentSecurityPolicy(undefined, false));
+      expect(src).not.toMatch(/\*\.amazonaws\.com/);
+      expect(src).not.toContain('https://s3.amazonaws.com');
+    });
+
+    it('should follow the configured bucket and region, with defaults', () => {
+      process.env.AWS_S3_BUCKET_NAME = 'my-bucket';
+      process.env.AWS_REGION = 'eu-west-1';
+      expect(s3FrameHost()).toBe(
+        'https://my-bucket.s3.eu-west-1.amazonaws.com'
+      );
+      delete process.env.AWS_S3_BUCKET_NAME;
+      delete process.env.AWS_REGION;
+      expect(s3FrameHost()).toBe('https://fonosapp.s3.us-east-1.amazonaws.com');
+    });
   });
 
   it('allows LocalStack S3 only in development', () => {

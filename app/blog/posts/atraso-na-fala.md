@@ -60,7 +60,7 @@ O processo fonoaudiológico para o atraso na fala geralmente envolve:
 A intervenção fonoaudiológica é personalizada e baseada em evidências científicas. Ela pode incluir:
 
 *   **Estimulação da Linguagem:** Criação de um ambiente rico em oportunidades de comunicação, com foco em interações verbais significativas.
-*   **Terapia de Fala:** Exercícios para melhorar a articulação, a produção de sons e a clareza da fala.
+*   **Terapia de Fala:** Exercícios para melhorar a articulação, a produção de sons e a clareza da fala. Um exemplo de trabalho por fonema está no guia de [exercícios para o fonema /s/](/blog/fonema-s-exercicios-terapia-fala).
 *   **Desenvolvimento do Vocabulário e da Estrutura Frasal:** Atividades lúdicas e estruturadas para expandir o repertório de palavras e a capacidade de construir frases.
 *   **Comunicação Alternativa e Aumentativa (CAA):** Em casos mais severos, o uso de sistemas de comunicação não-verbal (como figuras, pranchas de comunicação ou dispositivos eletrônicos) pode ser introduzido.
 

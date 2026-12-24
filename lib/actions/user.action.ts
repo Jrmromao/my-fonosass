@@ -28,7 +28,8 @@ export type ActionResponse<T> = {
   error?: string;
 };
 
-import crypto from 'crypto'; // Node.js built-in module for random generation
+import crypto from 'crypto';
+import { logger } from '@/lib/logger'; // Node.js built-in module for random generation
 
 const clerk = await clerkClient();
 
@@ -105,7 +106,7 @@ export const remove = async (id: string): Promise<ActionResponse<UserDto>> => {
       data: mapUserToDto(deletedUser),
     };
   } catch (error) {
-    console.error('Error removing user:', error);
+    logger.error('user-action', 'Error removing user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to remove user',
@@ -141,7 +142,7 @@ export const findById = async (
       data: mapUserToDto(user),
     };
   } catch (error) {
-    console.error('Error finding user:', error);
+    logger.error('user-action', 'Error finding user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to find user',
@@ -167,7 +168,7 @@ export const getAll = async (): Promise<ActionResponse<UserDto[]>> => {
       data: users.map(mapUserToDto),
     };
   } catch (error) {
-    console.error('Error getting all users:', error);
+    logger.error('user-action', 'Error getting all users', error);
     return {
       success: false,
       error:
@@ -208,7 +209,11 @@ export const insert = async (
       },
     };
   } catch (error: unknown) {
-    console.error('Error creating invitation:', JSON.stringify(error, null, 2));
+    logger.error(
+      'user-action',
+      'Error creating invitation',
+      JSON.stringify(error, null, 2)
+    );
 
     // Type guard for Clerk-specific errors
     if (typeof error === 'object' && error !== null) {
@@ -284,7 +289,11 @@ export const invite = async (
       success: true,
     };
   } catch (error: unknown) {
-    console.error('Error inserting user:', JSON.stringify(error, null, 2));
+    logger.error(
+      'user-action',
+      'Error inserting user',
+      JSON.stringify(error, null, 2)
+    );
 
     // Type guard for Clerk-specific errors
     if (typeof error === 'object' && error !== null) {
@@ -341,7 +350,7 @@ export const update = async (
       data: mapUserToDto(updatedUser),
     };
   } catch (error) {
-    console.error('Error updating user:', error);
+    logger.error('user-action', 'Error updating user', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to update user',

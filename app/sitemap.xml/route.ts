@@ -1,8 +1,14 @@
 import { prisma } from '@/app/db';
-import { getAllPosts } from '@/lib/blog';
+import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
+import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
+import { isPublicProfileEnabled } from '@/lib/features';
+import { cityPath, profilePath } from '@/lib/public-profile/options';
+import { sitemapEntries as publicProfileSitemap } from '@/lib/public-profile/service';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
+import { ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 const BASE_URL = 'https://www.almanaquedafala.com.br';
 
@@ -49,7 +55,32 @@ async function getResourceEntries(): Promise<SitemapEntry[]> {
     }));
   } catch (error) {
     // A database hiccup must not take the whole sitemap down.
-    console.error('Sitemap: could not load resources', error);
+    logger.error('sitemap-xml', 'Sitemap: could not load resources', error);
+    return [];
+  }
+}
+
+// Public profiles and city pages with enough profiles (perfil público, R8).
+async function getPublicProfileEntries(): Promise<SitemapEntry[]> {
+  if (!isPublicProfileEnabled()) return [];
+  try {
+    const { profiles, cities } = await publicProfileSitemap();
+    return [
+      ...cities.map((c) => ({
+        url: `${BASE_URL}${cityPath(c.uf, c.citySlug)}`,
+        lastModified: c.lastModified.toISOString(),
+      })),
+      ...profiles.map((p) => ({
+        url: `${BASE_URL}${profilePath(p.slug)}`,
+        lastModified: p.updatedAt.toISOString(),
+      })),
+    ];
+  } catch (error) {
+    logger.error(
+      'sitemap-xml',
+      'Sitemap: could not load public profiles',
+      error
+    );
     return [];
   }
 }
@@ -72,6 +103,18 @@ async function getTopicEntries(): Promise<SitemapEntry[]> {
 
 export async function GET() {
   const posts = getAllPosts();
+  const blogLastModified = latestPostModified(posts);
+  const authorEntries: SitemapEntry[] = Object.values(BLOG_AUTHORS).map(
+    (author) => {
+      const last = latestPostModified(
+        posts.filter((post) => post.author === author.name)
+      );
+      return {
+        url: `${BASE_URL}${blogAuthorPath(author.slug)}`,
+        ...(last ? { lastModified: toDate(last) } : {}),
+      };
+    }
+  );
 
   const entries: SitemapEntry[] = [
     ...STATIC_PATHS.map((path) => ({
@@ -79,14 +122,19 @@ export async function GET() {
     })),
     {
       url: `${BASE_URL}/blog`,
-      lastModified: posts[0] ? toDate(posts[0].date) : undefined,
+      ...(blogLastModified ? { lastModified: toDate(blogLastModified) } : {}),
     },
     ...posts.map((post) => ({
       url: `${BASE_URL}/blog/${post.slug}`,
-      lastModified: toDate(post.date),
+      lastModified: toDate(postLastModified(post)),
+    })),
+    ...authorEntries,
+    ...ROLETA_PHONEME_KEYS.map((slug) => ({
+      url: `${BASE_URL}/jogos/roleta/${slug}`,
     })),
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
+    ...(await getPublicProfileEntries()),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

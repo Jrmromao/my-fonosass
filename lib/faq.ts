@@ -6,8 +6,10 @@ import { PRO_PLAN, YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
 // FAQPage structured data for search engines (app/faq/page.tsx). One source,
 // so what Google shows always matches the page. Client-safe.
 //
-// Answers about plans, refunds, licence and accounts restate the Termos de
-// Uso (app/termos/page.tsx). If the terms change, update these too.
+// Answers about plans, licence and accounts restate the Termos de Uso
+// (app/termos/page.tsx). If the terms change, update these too. The 7-day
+// right of withdrawal (CDC art. 49) is not in this FAQ on purpose: it is shown
+// at the point of purchase (PricingSection, UpgradeDialog) and in the Termos.
 
 export interface FaqEntry {
   question: string;
@@ -31,12 +33,12 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
     {
       question: 'Para quem é a plataforma?',
       answer:
-        'Para fonoaudiólogos e estudantes de fonoaudiologia maiores de 18 anos, principalmente quem atende crianças e precisa de material pronto para as sessões.',
+        'Para profissionais que trabalham com o estímulo da fala, da linguagem e do desenvolvimento infantil, como fonoaudiólogos, e também para estudantes da área. Foi pensada para quem precisa de material pronto para as sessões.',
     },
     {
       question: 'Sou mãe ou pai. Posso usar?',
       answer:
-        'A plataforma é feita para profissionais. Se o seu filho faz terapia, o fonoaudiólogo dele pode usar as atividades e entregar cópias impressas para a prática em casa.',
+        'Pode. A plataforma foi pensada para profissionais, mas pais e responsáveis também podem usar as atividades em casa. Se o seu filho faz terapia, vale combinar com o fonoaudiólogo quais atividades usar.',
     },
     {
       question: 'Substitui a terapia?',
@@ -50,8 +52,8 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
       answer: `Com a conta gratuita você baixa as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”. O plano ${PRO_PLAN.name} libera a biblioteca inteira, com downloads ilimitados, por ${formatBRL(PRO_PLAN.monthlyPrice)}/mês ou ${formatBRL(PRO_PLAN.yearlyPrice)}/ano (${YEARLY_DISCOUNT.percent}% de desconto no plano anual).`,
     },
     {
-      question: 'Existe período de teste?',
-      answer: `Não. Com a conta gratuita você explora a biblioteca e baixa as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem prazo para acabar. As demais fazem parte da assinatura.`,
+      question: 'Posso experimentar antes de assinar?',
+      answer: `Sim. Com uma conta gratuita você baixa as ${FREE_SAMPLE_COUNT} atividades com o selo “Grátis”, sem cartão de crédito e sem prazo para acabar. As demais fazem parte da assinatura.`,
     },
     {
       question: 'Quais formas de pagamento são aceitas?',
@@ -67,10 +69,6 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
       question: 'Como cancelo a assinatura?',
       answer:
         'Em Perfil, na aba Assinatura, quando quiser e sem multa. O acesso continua até o fim do período já pago, e não há nova cobrança.',
-    },
-    {
-      question: 'Posso pedir reembolso?',
-      answer: `Sim, em até 7 dias da contratação. É o direito de arrependimento (art. 49 do Código de Defesa do Consumidor): você desiste e recebe de volta o valor pago. Peça pelo e-mail ${COMPANY.contactEmail}.`,
     },
     {
       question: 'Como troco o cartão de cobrança?',
@@ -99,7 +97,7 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
     {
       question: 'Quais fonemas e tipos de atividade existem?',
       answer:
-        'A biblioteca é organizada por fonema e por tema (linguagem, cores, animais, números e alfabeto), com atividades como encontre e circule, caça-palavras, jogo de tabuleiro e colorir e falar. Os fonemas que ainda não têm material aparecem como “Em breve”. A lista completa fica na página inicial.',
+        'A biblioteca é organizada por fonema e por tema (linguagem, cores, animais, números, alfabeto e outros), com atividades como encontre e circule, caça-palavras, jogo de tabuleiro e colorir e falar. Os fonemas que ainda não têm material aparecem como “Em breve”. A lista completa fica na página inicial.',
     },
     {
       question: 'Com que frequência entram atividades novas?',
@@ -135,7 +133,7 @@ export const FAQ_DATA: Record<(typeof FAQ_CATEGORIES)[number], FaqEntry[]> = {
     },
     {
       question: 'Como meus dados pessoais são tratados?',
-      answer: `Conforme a LGPD, como explicado na Política de Privacidade. Em Perfil, na aba Privacidade, você baixa uma cópia dos seus dados, pede correções e exclui a conta. Outros pedidos podem ser feitos pelo e-mail ${COMPANY.privacyEmail}, com resposta em até 15 dias.`,
+      answer: `Conforme a LGPD, como explicado na Política de Privacidade. Em Perfil, na aba Privacidade, você baixa uma cópia dos seus dados, pede correções e exclui a conta. Outros pedidos podem ser feitos pelo e-mail ${COMPANY.privacyEmail}.`,
     },
     {
       question: 'Preciso de ajuda com a minha conta. Com quem falo?',

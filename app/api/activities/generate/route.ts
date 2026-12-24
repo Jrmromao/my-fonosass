@@ -6,6 +6,7 @@ import { rateLimiters } from '@/lib/security/rateLimiter';
 import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // Only the activity types that go through the validated JSON -> render path.
 // The puzzle layout (grids, board, answers) is built deterministically by our
@@ -112,7 +113,11 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     // Never emit a half-valid activity: fail loudly with a clean pt-BR message.
-    console.error('[activities/generate] falha ao gerar atividade:', error);
+    logger.error(
+      'generate',
+      '[activities/generate] falha ao gerar atividade',
+      error
+    );
     return NextResponse.json(
       {
         error:

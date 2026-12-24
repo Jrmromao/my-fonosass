@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/app/db';
 import { getClientIp } from '@/lib/security/clientIp';
 import type { AuditActorType, Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 /**
  * Append-only audit trail. Two rules keep it LGPD-safe:
@@ -19,6 +20,7 @@ export const AUDIT_RETENTION_MONTHS = 6;
 /** Closed list of action codes (keeps the trail searchable and consistent). */
 export const AuditAction = {
   WAITING_LIST_READ: 'admin.waiting_list.read',
+  LEADS_READ: 'admin.leads.read',
   CORRECTION_RESOLVE: 'admin.correction_request.resolve',
   ACTIVITIES_SYNC: 'admin.activities.sync',
   FREE_SAMPLES_SET: 'admin.free_samples.set',
@@ -38,6 +40,7 @@ export const AuditAction = {
   USER_UPDATE: 'admin.user.update',
   USER_REMOVE: 'admin.user.remove',
   AUDIT_READ: 'admin.audit.read',
+  PUBLIC_PROFILE_MODERATE: 'admin.public_profile.moderate',
   // Security events
   ADMIN_DENIED: 'security.admin_denied',
   APPROVAL_TOKEN_INVALID: 'security.approval_token_invalid',
@@ -120,7 +123,9 @@ export async function recordAudit(input: AuditInput): Promise<boolean> {
     if (Math.random() < 0.02) await purgeExpiredAuditEvents();
     return true;
   } catch (error) {
-    console.error('[audit] failed to record event:', input.action, error);
+    logger.error('audit', 'Failed to record event', error, {
+      action: input.action,
+    });
     return false;
   }
 }

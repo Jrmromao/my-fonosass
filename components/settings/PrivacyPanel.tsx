@@ -339,9 +339,8 @@ export function PrivacyPanel() {
               Corrigir dados
             </p>
             <p className="mt-0.5 mb-3 text-sm text-neutral-600 dark:text-neutral-400">
-              Algum dado seu está errado ou desatualizado? Conte o que precisa
-              mudar. Para mudar o email da conta, use o menu da sua foto
-              (Gerenciar conta).
+              Algum dado seu está errado ou desatualizado? O nome e o email você
+              corrige na aba Perfil. Para o resto, conte o que precisa mudar.
             </p>
             <Label htmlFor="correction" className="sr-only">
               O que precisa ser corrigido

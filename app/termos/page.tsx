@@ -38,7 +38,9 @@ export default function TermsPage() {
         <p>
           O {COMPANY.brandName} é uma biblioteca on-line de atividades de
           fonoaudiologia para baixar e imprimir, organizadas por fonema e por
-          tema. Ele é oferecido por:
+          tema. As atividades são material de apoio e não substituem a
+          avaliação, o diagnóstico nem o acompanhamento de um fonoaudiólogo. Ele
+          é oferecido por:
         </p>
         <ControllerInfo />
       </Section>
@@ -46,8 +48,11 @@ export default function TermsPage() {
       <Section id="conta" title="2. Sua conta">
         <ul>
           <li>
-            O serviço é para profissionais e estudantes de fonoaudiologia
-            maiores de 18 anos.
+            O serviço é para profissionais e estudantes que trabalham com a
+            estimulação da fala, da linguagem e do desenvolvimento infantil,
+            como fonoaudiólogos, e também para pais e responsáveis que queiram
+            usar as atividades em casa. Para criar a conta, é preciso ter 18
+            anos ou mais.
           </li>
           <li>
             Use dados verdadeiros e mantenha sua senha em segredo. A conta é
@@ -122,6 +127,10 @@ export default function TermsPage() {
         <ul>
           <li>imprimir e usar a atividade nos seus atendimentos;</li>
           <li>
+            usar a atividade em casa com crianças sob a sua responsabilidade, se
+            você for pai, mãe ou responsável;
+          </li>
+          <li>
             entregar cópias impressas a pacientes e familiares, para prática em
             casa.
           </li>
@@ -143,7 +152,7 @@ export default function TermsPage() {
         </ul>
         <p>
           A licença das atividades baixadas durante a assinatura continua
-          valendo para uso nos seus atendimentos depois do cancelamento.
+          valendo para os usos acima depois do cancelamento.
         </p>
       </Section>
 

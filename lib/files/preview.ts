@@ -8,6 +8,7 @@ import {
 import path from 'node:path';
 import sharp from 'sharp';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 // Library previews: page 1 of a PDF, or the image itself, as a small WebP.
 // Rendered on first request and stored in S3 under previews/, so each file
@@ -58,11 +59,14 @@ export async function deletePreviews(fileId: string): Promise<void> {
     );
     for (const e of result.Errors ?? []) {
       if (e.Code !== 'NoSuchKey') {
-        console.error('[preview] delete failed', e.Key, e.Code);
+        logger.error('preview', 'Delete failed', undefined, {
+          key: e.Key,
+          code: e.Code,
+        });
       }
     }
   } catch (error) {
-    console.error('[preview] delete failed', fileId, error);
+    logger.error('preview', 'Delete failed', error, { fileId });
   }
 }
 
@@ -86,7 +90,7 @@ async function renderPdfFirstPage(pdf: Buffer, width: number): Promise<Buffer> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const { createCanvas } = await import('@napi-rs/canvas');
 
-  const doc = await pdfjs.getDocument({
+  const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(pdf),
     // pdf.js >= 4.2 no longer evaluates font code (CVE-2024-4367); keep
     // fonts off the system and out of the DOM anyway.
@@ -96,7 +100,8 @@ async function renderPdfFirstPage(pdf: Buffer, width: number): Promise<Buffer> {
     // hosts have no system fonts; see outputFileTracingIncludes.
     standardFontDataUrl: STANDARD_FONTS,
     stopAtErrors: false,
-  }).promise;
+  });
+  const doc = await loadingTask.promise;
   try {
     const page = await doc.getPage(1);
     const base = page.getViewport({ scale: 1 });
@@ -118,7 +123,9 @@ async function renderPdfFirstPage(pdf: Buffer, width: number): Promise<Buffer> {
     }).promise;
     return canvas.toBuffer('image/png');
   } finally {
-    await doc.destroy();
+    // pdf.js 6 tears down through the loading task (the document proxy no
+    // longer has destroy()); 5.x had both.
+    await loadingTask.destroy();
   }
 }
 
@@ -161,7 +168,7 @@ export async function getPreview(
       })
     );
   } catch (error) {
-    console.error('[preview] cache write failed', error);
+    logger.error('preview', '[preview] cache write failed', error);
   }
   return webp;
 }

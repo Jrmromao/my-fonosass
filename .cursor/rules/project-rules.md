@@ -1,3 +1,5 @@
+> **Substituído:** use `.agents/rules.md`, `.agents/steering/*` e `docs/specs/`. Este arquivo é legado e pode estar desatualizado.
+
 # Almanaque da Fala Cursor Rules
 
 ## 🧠 KNOWLEDGE BASE

@@ -3,12 +3,21 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { splitMarkdownForMidCta } from '@/lib/blog/splitForMidCta';
-import { BlogPost } from '@/lib/blog';
+import type { BlogPost } from '@/lib/blog';
+import { blogAuthorPath, getBlogAuthorByName } from '@/lib/blog/authors';
+import { postLastModified } from '@/lib/blog/dates';
+import {
+  buildArticleStructuredData,
+  buildBreadcrumbStructuredData,
+  buildFaqStructuredData,
+} from '@/lib/blog/structuredData';
+import { founderBio } from '@/lib/founder';
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import { sanitizeHtml } from '@/lib/security/sanitizeHtml';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ChevronLeft } from 'lucide-react';
+import Image from 'next/image';
 import { marked } from 'marked';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,6 +25,18 @@ import ConversionCTA from './ConversionCTA';
 import LikeButton from './LikeButton';
 import PopularPosts from './PopularPosts';
 import ShareButton from './ShareButton';
+import { logger } from '@/lib/logger';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+
+// Dates in frontmatter are date-only (YYYY-MM-DD). Parse at local noon so a
+// reader in Brazil (UTC-3) never sees the previous day.
+function formatPostDate(date: string): string {
+  return format(new Date(`${date}T12:00:00`), "dd 'de' MMMM 'de' yyyy", {
+    locale: ptBR,
+  });
+}
 
 const PROSE_CLASS =
   'prose prose-lg max-w-none ' +
@@ -50,6 +71,18 @@ export default function BlogPostClient({
     [post.content]
   );
 
+  const author = useMemo(() => getBlogAuthorByName(post.author), [post.author]);
+  const lastModified = postLastModified(post);
+  const articleJsonLd = useMemo(
+    () => buildArticleStructuredData(post, author),
+    [post, author]
+  );
+  const breadcrumbJsonLd = useMemo(
+    () => buildBreadcrumbStructuredData(post),
+    [post]
+  );
+  const faqJsonLd = useMemo(() => buildFaqStructuredData(post), [post]);
+
   const { beforeHtml, afterHtml } = useMemo(() => {
     marked.setOptions({ breaks: true, gfm: true });
     const { before, after } = splitMarkdownForMidCta(post.content);
@@ -80,7 +113,7 @@ export default function BlogPostClient({
           setViewCount(data.viewCount);
         }
       } catch (error) {
-        console.error('Error tracking view:', error);
+        logger.error('blogpostclient', 'Error tracking view', error);
       }
     };
 
@@ -97,7 +130,7 @@ export default function BlogPostClient({
           setLikeCount(likeData.likeCount);
         }
       } catch (error) {
-        console.error('Error loading analytics:', error);
+        logger.error('blogpostclient', 'Error loading analytics', error);
       }
     };
 
@@ -133,35 +166,18 @@ export default function BlogPostClient({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'Article',
-            headline: post.title,
-            description: post.excerpt,
-            author: {
-              '@type': 'Person',
-              name: post.author,
-              jobTitle: 'Fonoaudióloga',
-            },
-            publisher: {
-              '@type': 'Organization',
-              name: 'Almanaque da Fala',
-              url: 'https://www.almanaquedafala.com.br',
-            },
-            datePublished: post.date,
-            dateModified: post.date,
-            wordCount,
-            timeRequired: `PT${post.readingTime}M`,
-            keywords: post.tags?.join(', '),
-            articleSection: 'Fonoaudiologia',
-            mainEntityOfPage: {
-              '@type': 'WebPage',
-              '@id': `https://www.almanaquedafala.com.br/blog/${post.slug}`,
-            },
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
+        />
+      )}
 
       <div className="min-h-screen bg-violet-100 text-violet-950">
         <div
@@ -208,20 +224,44 @@ export default function BlogPostClient({
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-neutral-600">
-                    <span
-                      className="font-medium text-neutral-900"
-                      itemProp="author"
-                      itemScope
-                      itemType="https://schema.org/Person"
-                    >
-                      <span itemProp="name">{post.author}</span>
+                    {author ? (
+                      <Link
+                        href={blogAuthorPath(author.slug)}
+                        className={`rounded-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 ${FOCUS_RING}`}
+                        itemProp="author"
+                        itemScope
+                        itemType="https://schema.org/Person"
+                      >
+                        <span itemProp="name">{post.author}</span>
+                      </Link>
+                    ) : (
+                      <span
+                        className="font-medium text-neutral-900"
+                        itemProp="author"
+                        itemScope
+                        itemType="https://schema.org/Person"
+                      >
+                        <span itemProp="name">{post.author}</span>
+                      </span>
+                    )}
+                    <span>
+                      {post.authorRole ?? author?.role ?? 'Fonoaudióloga'}
                     </span>
                     <span aria-hidden>·</span>
                     <time itemProp="datePublished" dateTime={post.date}>
-                      {format(new Date(post.date), "dd 'de' MMMM 'de' yyyy", {
-                        locale: ptBR,
-                      })}
+                      {formatPostDate(post.date)}
                     </time>
+                    {lastModified !== post.date && (
+                      <>
+                        <span aria-hidden>·</span>
+                        <span>
+                          Atualizado em{' '}
+                          <time itemProp="dateModified" dateTime={lastModified}>
+                            {formatPostDate(lastModified)}
+                          </time>
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden>·</span>
                     <span
                       itemProp="timeRequired"
@@ -284,7 +324,88 @@ export default function BlogPostClient({
                         dangerouslySetInnerHTML={{ __html: afterHtml }}
                       />
                     ) : null}
+
+                    {post.faq.length > 0 && (
+                      <section
+                        aria-labelledby="perguntas-frequentes"
+                        className="mt-10 border-t border-neutral-100 pt-8"
+                      >
+                        <h2
+                          id="perguntas-frequentes"
+                          className="font-display text-2xl font-bold text-violet-950"
+                        >
+                          Perguntas frequentes
+                        </h2>
+                        <div className="mt-5 space-y-6">
+                          {post.faq.map((item) => (
+                            <div key={item.question}>
+                              <h3 className="font-display text-lg font-bold text-neutral-900">
+                                {item.question}
+                              </h3>
+                              <p className="mt-2 text-base leading-relaxed text-neutral-700">
+                                {item.answer}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    <p className="mt-8 rounded-xl bg-neutral-50 px-4 py-3 text-sm leading-relaxed text-neutral-600">
+                      Conteúdo informativo. Este artigo não substitui a
+                      avaliação de um fonoaudiólogo.
+                    </p>
                   </div>
+
+                  {author && (
+                    <section
+                      aria-labelledby="sobre-autora"
+                      className="mt-8 rounded-2xl border-2 border-neutral-900 bg-violet-50 p-6 sm:p-7"
+                    >
+                      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                        <Image
+                          src={author.photo}
+                          alt={`Foto de ${author.name}`}
+                          width={144}
+                          height={144}
+                          className="h-24 w-24 shrink-0 rounded-full object-cover object-[50%_30%]"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-neutral-600">
+                            Sobre a autora
+                          </p>
+                          <h2
+                            id="sobre-autora"
+                            className="mt-1 font-display text-lg font-bold text-violet-950"
+                          >
+                            {author.name}
+                          </h2>
+                          <p className="text-sm font-medium text-neutral-700">
+                            {author.role} · {author.crfa}
+                          </p>
+                          <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                            {founderBio(author.name, author.crfa)}
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                            <Link
+                              href={blogAuthorPath(author.slug)}
+                              className={`rounded-sm font-semibold text-coral-800 underline decoration-coral-300 underline-offset-4 hover:decoration-coral-500 ${FOCUS_RING}`}
+                            >
+                              Ver todos os artigos
+                            </Link>
+                            <a
+                              href={author.instagram}
+                              target="_blank"
+                              rel="nofollow noopener noreferrer"
+                              className={`rounded-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 ${FOCUS_RING}`}
+                            >
+                              Instagram
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  )}
 
                   <ConversionCTA variant="article" className="mt-10" />
                 </div>

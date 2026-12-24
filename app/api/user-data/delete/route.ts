@@ -1,14 +1,14 @@
 import { prisma } from '@/app/db';
+import { apiError, apiOk } from '@/lib/api/response';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { stripe } from '@/lib/stripe';
 import { auth, clerkClient } from '@clerk/nextjs/server';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({ confirmDeletion: z.literal(true) });
-
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * LGPD erasure: flags the Clerk user, cancels the Stripe subscription,
@@ -28,15 +28,12 @@ export async function POST(request: NextRequest) {
 
     const { userId: clerkUserId } = await auth();
     if (!clerkUserId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return apiError('Unauthorized', 401, { noStore: true });
     }
 
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) {
-      return NextResponse.json(
-        { error: 'Deletion confirmation required' },
-        { status: 400, headers: NO_STORE }
-      );
+      return apiError('Deletion confirmation required', 400, { noStore: true });
     }
 
     const user = await prisma.user.findUnique({
@@ -55,10 +52,7 @@ export async function POST(request: NextRequest) {
       },
     });
     if (!user) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404, headers: NO_STORE }
-      );
+      return apiError('User not found', 404, { noStore: true });
     }
 
     const authoredContent =
@@ -66,10 +60,7 @@ export async function POST(request: NextRequest) {
       user._count.reviewedActivities +
       user._count.createdResources;
     if (user.role === 'ADMIN' || authoredContent > 0) {
-      return NextResponse.json(
-        { error: 'ACCOUNT_HAS_CONTENT' },
-        { status: 409, headers: NO_STORE }
-      );
+      return apiError('ACCOUNT_HAS_CONTENT', 409, { noStore: true });
     }
 
     const clerk = await clerkClient();
@@ -82,11 +73,8 @@ export async function POST(request: NextRequest) {
         privateMetadata: { [DELETION_FLAG]: new Date().toISOString() },
       });
     } catch (error) {
-      console.error('Could not flag Clerk user for deletion:', error);
-      return NextResponse.json(
-        { error: 'DELETION_FLAG_FAILED' },
-        { status: 502, headers: NO_STORE }
-      );
+      logger.error('delete', 'Could not flag Clerk user for deletion', error);
+      return apiError('DELETION_FLAG_FAILED', 502, { noStore: true });
     }
     const unflag = async () => {
       try {
@@ -94,7 +82,7 @@ export async function POST(request: NextRequest) {
           privateMetadata: { [DELETION_FLAG]: null },
         });
       } catch (error) {
-        console.error('Could not clear the deletion flag:', error);
+        logger.error('delete', 'Could not clear the deletion flag', error);
       }
     };
 
@@ -106,12 +94,13 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code !== 'resource_missing') {
-          console.error('Stripe cancel failed during account deletion:', error);
-          await unflag();
-          return NextResponse.json(
-            { error: 'BILLING_CANCEL_FAILED' },
-            { status: 502, headers: NO_STORE }
+          logger.error(
+            'delete',
+            'Stripe cancel failed during account deletion',
+            error
           );
+          await unflag();
+          return apiError('BILLING_CANCEL_FAILED', 502, { noStore: true });
         }
       }
     }
@@ -130,6 +119,8 @@ export async function POST(request: NextRequest) {
       prisma.resourceRating.deleteMany({ where: { userId: user.id } }),
       prisma.dataRetentionLog.deleteMany({ where: { userId: user.id } }),
       prisma.subscription.deleteMany({ where: { userId: user.id } }),
+      // Also cascades with the user; explicit so the list stays complete.
+      prisma.publicProfile.deleteMany({ where: { userId: user.id } }),
       prisma.user.delete({ where: { id: user.id } }),
       // Anonymous proof of the deletion (no id, email or name).
       prisma.accountDeletion.create({
@@ -144,19 +135,17 @@ export async function POST(request: NextRequest) {
     try {
       await clerk.users.deleteUser(clerkUserId);
     } catch (error) {
-      console.error('Clerk user deletion failed after data deletion:', error);
-      return NextResponse.json(
-        { error: 'LOGIN_DELETE_FAILED' },
-        { status: 500, headers: NO_STORE }
+      logger.error(
+        'delete',
+        'Clerk user deletion failed after data deletion',
+        error
       );
+      return apiError('LOGIN_DELETE_FAILED', 500, { noStore: true });
     }
 
-    return NextResponse.json({ success: true }, { headers: NO_STORE });
+    return apiOk(undefined, { noStore: true });
   } catch (error) {
-    console.error('Error deleting account:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500, headers: NO_STORE }
-    );
+    logger.error('delete', 'Error deleting account', error);
+    return apiError('Internal server error', 500, { noStore: true });
   }
 }

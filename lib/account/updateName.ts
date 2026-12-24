@@ -1,9 +1,9 @@
 import 'server-only';
 import { prisma } from '@/app/db';
+import { fullNameSchema } from '@/lib/account/nameSchema';
 import { clerkClient } from '@clerk/nextjs/server';
-import { z } from 'zod';
 
-export const fullNameSchema = z.string().trim().min(2).max(100);
+export { fullNameSchema };
 
 /**
  * Self-service name correction (LGPD art. 18 III).
@@ -40,7 +40,7 @@ export async function updateOwnName(clerkUserId: string, fullName: string) {
  * then syncs the new primary email into the DB.
  */
 export const EMAIL_CHANGE_VIA_CLERK =
-  'Para alterar o email, use "Gerenciar conta": o novo endereço precisa ser verificado.';
+  'Para alterar o email, use o botão "Alterar" ao lado do e-mail em Perfil: o novo endereço precisa ser verificado.';
 
 export function isEmailChange(requested: unknown, current: string): boolean {
   return (

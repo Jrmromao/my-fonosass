@@ -1,34 +1,25 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { freeOfferText } from '@/lib/freeOffer';
+import { FOUNDER, founderBio } from '@/lib/founder';
 import { LIBRARY_PATH } from '@/lib/libraryUrl';
 import { YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
 import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import AuthAwareLink from './AuthAwareLink';
-import { type FreePreviewActivity } from './FreePhonemeTile';
+import { FreeSamplesButton, type FreePreviewActivity } from './FreePhonemeTile';
+import HeroSheetStack from './HeroSheetStack';
 import PhonemeLibrary, {
   type PhonemeCount,
   type TopicCount,
 } from './PhonemeLibrary';
 import PricingSection from './PricingSection';
+import RoletaTeaser from './RoletaTeaser';
 import { isChristmasSeason } from '@/lib/seasonal';
-import {
-  SeasonalOrnaments,
-  SeasonalSantaHat,
-  SeasonalSnow,
-} from './SeasonalDecor';
+import { SeasonalOrnaments, SeasonalSnow } from './SeasonalDecor';
 
 export type { PhonemeCount, TopicCount };
-
-// Founder details shown in the "who makes it" section.
-const FOUNDER = {
-  name: 'Eliane Mota',
-  role: 'Fonoaudióloga clínica, atendimento infantil',
-  photo: '/images/eliane_head.png' as string | null,
-  crfa: 'CRFa 3-10032',
-};
 
 export interface SampleActivity {
   id: string;
@@ -48,6 +39,24 @@ interface HomeLandingProps {
 // Headings inherit the logo's dark purple (violet-950).
 const INK_CLASS = 'text-violet-950';
 
+const PRIMARY_CTA_CLASS =
+  'inline-flex items-center gap-2 rounded-md bg-coral-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+
+const STEPS = [
+  {
+    title: 'Escolha o fonema ou tema',
+    detail: 'Biblioteca organizada pela taxonomia clínica.',
+  },
+  {
+    title: 'Baixe e imprima',
+    detail: 'PDF pronto para imprimir, sem limite de downloads.',
+  },
+  {
+    title: 'Use na sessão',
+    detail: 'Atividades pensadas para crianças em atendimento.',
+  },
+] as const;
+
 export default function HomeLanding({
   phonemes,
   languageTopic,
@@ -59,49 +68,46 @@ export default function HomeLanding({
   // "2 atividades do fonema /s/ grátis" (default) or "2 atividades grátis"
   // when an admin chose other activities for the month.
   const freeText = freeOfferText(freePreview);
-  // The free phoneme is only promoted once it has published activities.
   // Free offer: this month's free activities, after creating an account.
   const freeAvailable = freePreview.length > 0;
   const faqs = buildFaqs(freeAvailable, freeText);
+  const festive = isChristmasSeason();
   // The Christmas details frame the hero sheets, so they need sheets to frame.
   const hasSheets =
     freePreview.some((a) => a.imageFileId) || samples.length > 0;
 
   return (
     <div className={`min-h-screen bg-violet-100 ${INK_CLASS}`}>
-      <SharedNavbar tone="lavender" festive={isChristmasSeason()} />
+      <SharedNavbar tone="lavender" festive={festive} />
 
       <main id="main-content">
         {/* Hero */}
-        <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
+        <section className="relative overflow-hidden pt-28 pb-16 md:pt-36 md:pb-20">
           <SeasonalSnow />
           <div className="relative max-w-6xl mx-auto px-6 grid lg:grid-cols-12 gap-14 items-center">
             <div className="lg:col-span-7">
               <h1 className="font-display text-[2.1rem] md:text-[3.25rem] font-bold leading-[1.08]">
-                Atividades de fonoaudiologia infantil, por fonema e por tema.
+                Atividades prontas para imprimir, por fonema e por tema.
               </h1>
               <p className="mt-6 text-lg text-neutral-600 leading-relaxed max-w-[34rem]">
-                Escolha o fonema ou o tema e imprima. Materiais criados e
-                revisados por fonoaudióloga.
+                Materiais imprimíveis para fonoaudiólogos que atendem crianças.
               </p>
-              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <AuthAwareLink
-                  to={freeAvailable ? LIBRARY_PATH : '/painel'}
-                  className="inline-flex items-center gap-2 rounded-md bg-coral-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
-                >
-                  {freeAvailable ? 'Começar grátis' : 'Criar conta'}
-                  <ArrowRight size={16} aria-hidden />
-                </AuthAwareLink>
-                <Link
-                  href="#planos"
-                  className="text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-700"
-                >
-                  Ver planos
-                </Link>
+              <p className="mt-5 text-sm text-neutral-600">
+                <span className="font-semibold text-neutral-900">
+                  {FOUNDER.name}
+                </span>{' '}
+                · Fonoaudióloga clínica · {FOUNDER.crfa}
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <PrimaryCta
+                  freeAvailable={freeAvailable}
+                  freePreview={freePreview}
+                />
+                <VerPlanosLink />
               </div>
               <p className="mt-5 text-sm text-neutral-600">
                 {freeAvailable
-                  ? `${freeText} ao criar sua conta. `
+                  ? `${freeText} ao criar sua conta, sem cartão de crédito. `
                   : 'Crie a conta e explore a biblioteca. '}
                 Assinatura a partir de {formatBRL(YEARLY_DISCOUNT.perMonth)} por
                 mês no plano anual.
@@ -111,13 +117,93 @@ export default function HomeLanding({
             <div className="relative lg:col-span-5">
               {hasSheets && <SeasonalOrnaments />}
               {freePreview.some((a) => a.imageFileId) ? (
-                <FreeSheetStack activities={freePreview} />
+                <HeroSheetStack activities={freePreview} festive={festive} />
               ) : (
                 <SheetStack samples={samples} />
               )}
             </div>
           </div>
         </section>
+
+        {/* Who makes it */}
+        <section
+          id="quem-cria"
+          aria-labelledby="quem-cria-titulo"
+          className="pb-12 pt-4 md:pt-6"
+        >
+          <div className="mx-auto max-w-6xl px-6">
+            <figure className="grid gap-8 border-t border-violet-200 pt-10 md:grid-cols-[11rem_1fr] md:gap-12">
+              <div className="flex items-center gap-4 md:block">
+                <Image
+                  src={FOUNDER.photo}
+                  alt={`Foto de ${FOUNDER.name}`}
+                  width={320}
+                  height={320}
+                  className="h-20 w-20 shrink-0 rounded-full object-cover object-[50%_30%] md:h-40 md:w-40"
+                />
+                <figcaption className="md:mt-4">
+                  <p className="text-base font-semibold text-neutral-900">
+                    {FOUNDER.name}
+                  </p>
+                  <p className="text-sm text-neutral-600">{FOUNDER.role}</p>
+                  <p className="text-sm text-neutral-600">{FOUNDER.crfa}</p>
+                </figcaption>
+              </div>
+              <div>
+                <h2
+                  id="quem-cria-titulo"
+                  className="font-display text-2xl font-bold"
+                >
+                  Quem cria os materiais
+                </h2>
+                <blockquote className="mt-4 font-display text-xl md:text-2xl font-semibold leading-snug text-neutral-800">
+                  <p>
+                    &ldquo;Cada atividade é pensada para a sessão: o fonema na
+                    posição certa, palavras do universo da criança e uma folha
+                    colorida que ela tem vontade de recortar, colar e
+                    falar.&rdquo;
+                  </p>
+                </blockquote>
+                <p className="mt-4 text-sm md:text-base leading-relaxed text-neutral-600">
+                  {founderBio(FOUNDER.name, FOUNDER.crfa)}
+                </p>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section aria-labelledby="como-funciona" className="pb-20">
+          <div className="mx-auto max-w-6xl px-6">
+            <h2 id="como-funciona" className="sr-only">
+              Como funciona
+            </h2>
+            <ol className="grid gap-6 border-t border-violet-200 pt-8 sm:grid-cols-3 sm:gap-10">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="flex gap-3">
+                  <span
+                    className="font-display text-base font-bold text-coral-800"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-neutral-900">
+                      {step.title}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-neutral-600">
+                      {step.detail}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <RoletaTeaser />
+
+        <PricingSection />
 
         {/* Library */}
         <PhonemeLibrary
@@ -128,52 +214,11 @@ export default function HomeLanding({
           totalActivities={totalActivities}
         />
 
-        {/* Who makes it */}
-        <section className="py-20">
-          <figure className="max-w-3xl mx-auto px-6">
-            <p className="mb-6 text-sm font-medium text-neutral-600">
-              Quem cria os materiais
-            </p>
-            <blockquote className="font-display text-2xl md:text-[1.7rem] font-semibold leading-snug text-neutral-800">
-              <p>
-                &ldquo;Cada atividade é pensada para a sessão: o fonema na
-                posição certa, palavras do universo da criança e uma folha
-                colorida que ela tem vontade de recortar, colar e falar.&rdquo;
-              </p>
-            </blockquote>
-            <figcaption className="mt-8 flex items-center gap-5">
-              {FOUNDER.photo ? (
-                <Image
-                  src={FOUNDER.photo}
-                  alt={`Foto de ${FOUNDER.name}`}
-                  width={192}
-                  height={192}
-                  className="h-24 w-24 shrink-0 rounded-full object-cover object-[50%_30%]"
-                />
-              ) : (
-                <div
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-neutral-300 bg-neutral-50 text-xs font-medium text-neutral-400"
-                  aria-hidden
-                >
-                  Foto
-                </div>
-              )}
-              <div>
-                <p className="font-semibold text-lg text-neutral-900">
-                  {FOUNDER.name}
-                </p>
-                <p className="text-sm text-neutral-600">
-                  {FOUNDER.role} · {FOUNDER.crfa}
-                </p>
-              </div>
-            </figcaption>
-          </figure>
-        </section>
-
-        <PricingSection />
-
         {/* FAQ */}
-        <section id="faq" className="py-20">
+        <section
+          id="faq"
+          className="border-t border-violet-200 bg-violet-50 py-20"
+        >
           <div className="max-w-3xl mx-auto px-6">
             <h2 className="font-display text-3xl font-bold mb-8">
               Perguntas frequentes
@@ -198,6 +243,30 @@ export default function HomeLanding({
             </div>
           </div>
         </section>
+
+        {/* Closing CTA */}
+        <section
+          aria-labelledby="comecar-titulo"
+          className="border-t border-violet-200 bg-violet-100 py-20"
+        >
+          <div className="mx-auto max-w-3xl px-6 text-center">
+            <h2 id="comecar-titulo" className="font-display text-3xl font-bold">
+              Comece pelas atividades grátis.
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-neutral-600">
+              {freeAvailable
+                ? `Baixe ${freeText} ao criar sua conta, sem cartão de crédito. Para ter acesso a tudo, assine por ${formatBRL(YEARLY_DISCOUNT.perMonth)} por mês no plano anual.`
+                : `Crie sua conta e explore a biblioteca. Assinatura a partir de ${formatBRL(YEARLY_DISCOUNT.perMonth)} por mês no plano anual.`}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+              <PrimaryCta
+                freeAvailable={freeAvailable}
+                freePreview={freePreview}
+              />
+              <VerPlanosLink />
+            </div>
+          </div>
+        </section>
       </main>
 
       <LandingFooter />
@@ -205,39 +274,39 @@ export default function HomeLanding({
   );
 }
 
-// Hero with the real images of the free activities (the only ones that can
-// be shown publicly, see /api/free-preview). Two sheets, overlapping.
-function FreeSheetStack({ activities }: { activities: FreePreviewActivity[] }) {
-  const shown = activities.filter((a) => a.imageFileId).slice(0, 2);
-  const placements = [
-    'left-0 top-6 rotate-[-4deg]',
-    'right-0 top-24 rotate-[3deg]',
-  ];
+// Primary landing action: open the free preview when there is an offer,
+// otherwise create an account.
+function PrimaryCta({
+  freeAvailable,
+  freePreview,
+}: {
+  freeAvailable: boolean;
+  freePreview: FreePreviewActivity[];
+}) {
+  if (freeAvailable) {
+    return (
+      <FreeSamplesButton activities={freePreview} className={PRIMARY_CTA_CLASS}>
+        Ver as atividades grátis
+        <ArrowRight size={16} aria-hidden />
+      </FreeSamplesButton>
+    );
+  }
   return (
-    <div className="relative mx-auto h-[24rem] sm:h-[30rem] max-w-lg">
-      {shown.map((a, i) => (
-        <figure
-          key={a.id}
-          className={`absolute w-[62%] overflow-hidden rounded-sm border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_32px_-12px_rgba(15,23,42,0.25)] ${placements[i]}`}
-          style={{ zIndex: i + 1 }}
-        >
-          <img
-            src={`/api/free-preview/${a.imageFileId}?w=512`}
-            srcSet={`/api/free-preview/${a.imageFileId}?w=512 512w, /api/free-preview/${a.imageFileId}?w=1024 1024w`}
-            sizes="320px"
-            alt={`Atividade grátis: ${a.title}, ${a.subject}`}
-            className="block w-full"
-            // Both sheets are above the fold: load them right away.
-            fetchPriority="high"
-          />
-          <span className="absolute left-2 top-2 rounded-sm bg-coral-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-            Grátis
-          </span>
-        </figure>
-      ))}
-      {/* Worn by the front sheet (right-0 top-24, rotated 3deg). */}
-      <SeasonalSantaHat className="-right-3 top-14 z-[3] rotate-[14deg]" />
-    </div>
+    <AuthAwareLink to="/painel" className={PRIMARY_CTA_CLASS}>
+      Criar conta
+      <ArrowRight size={16} aria-hidden />
+    </AuthAwareLink>
+  );
+}
+
+function VerPlanosLink() {
+  return (
+    <Link
+      href="#planos"
+      className="text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-700"
+    >
+      Ver planos
+    </Link>
   );
 }
 
@@ -297,7 +366,7 @@ function buildFaqs(freeAvailable: boolean, freeText: string) {
     {
       question: 'Quem cria os materiais?',
       answer:
-        'Todas as atividades são criadas e revisadas por fonoaudióloga com experiência clínica em atendimento infantil. Nada é publicado sem revisão.',
+        'Cada atividade é criada por fonoaudióloga que atende crianças e só é publicada depois de revisada.',
     },
     ...(freeAvailable
       ? [

@@ -23,6 +23,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/logger';
 
 interface ExportRequest {
   id: string;
@@ -70,7 +71,11 @@ export default function DataSubjectRightsDashboard() {
         setExportRequests(data.data.exportRequests);
       }
     } catch (error) {
-      console.error('Error loading export requests:', error);
+      logger.error(
+        'datasubjectrightsdashboard',
+        'Error loading export requests',
+        error
+      );
     }
   };
 
@@ -82,7 +87,11 @@ export default function DataSubjectRightsDashboard() {
         setCorrectionRequests(data.data.correctionRequests || []);
       }
     } catch (error) {
-      console.error('Error loading correction requests:', error);
+      logger.error(
+        'datasubjectrightsdashboard',
+        'Error loading correction requests',
+        error
+      );
     }
   };
 
@@ -151,7 +160,7 @@ export default function DataSubjectRightsDashboard() {
       toast({
         title: 'Solicitação enviada',
         description:
-          'Nosso encarregado de dados responderá por email em até 15 dias úteis.',
+          'Nosso encarregado de dados responderá por email em até 15 dias.',
       });
       setShowCorrectionForm(false);
       setDescription('');
@@ -292,7 +301,7 @@ export default function DataSubjectRightsDashboard() {
             <Link href="/painel/perfil" className="underline">
               Meu perfil
             </Link>
-            . Para o <strong>email</strong>, use "Gerenciar conta" no mesmo
+            . Para o <strong>email</strong>, use o botão "Alterar" no mesmo
             lugar: o novo endereço é verificado por segurança. Os demais pedidos
             vão para o nosso encarregado de dados (DPO).
           </p>

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { CopyObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { createS3Client } from '@/lib/files/s3Client';
+import { logger } from '@/lib/logger';
 
 // Moves an activity's files between active storage (Standard, original key)
 // and the archive (Glacier Instant Retrieval, under archive/). Files are
@@ -62,12 +63,15 @@ export async function deleteObjects(keys: string[]): Promise<string[]> {
       );
       for (const e of result.Errors ?? []) {
         if (isMissing(e.Code)) continue;
-        console.error('[archive] delete failed', e.Key, e.Code);
+        logger.error('archive', 'Delete failed', undefined, {
+          key: e.Key,
+          code: e.Code,
+        });
         if (e.Key) failed.push(e.Key);
       }
     } catch (error) {
       if (isMissing((error as { name?: string }).name)) continue;
-      console.error('[archive] delete failed', batch, error);
+      logger.error('archive', 'Delete failed', error, { count: batch.length });
       failed.push(...batch);
     }
   }

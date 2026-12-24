@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching free resources:', error);
+    logger.error('free', 'Error fetching free resources', error);
     return NextResponse.json(
       { error: 'Failed to fetch resources' },
       { status: 500 }

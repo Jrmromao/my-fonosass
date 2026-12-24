@@ -115,6 +115,12 @@ describe('POST /api/consent/withdraw', () => {
     expect(mockWithdraw).not.toHaveBeenCalled();
   });
 
+  it('400 for PUBLIC_PROFILE: that consent is withdrawn by unpublishing the profile', async () => {
+    const res = await post({ consentType: 'PUBLIC_PROFILE' });
+    expect(res.status).toBe(400);
+    expect(mockWithdraw).not.toHaveBeenCalled();
+  });
+
   it('400 for extra fields and for a body that is not JSON', async () => {
     expect(
       (await post({ consentType: 'PROFILING', userId: 'someone-else' })).status

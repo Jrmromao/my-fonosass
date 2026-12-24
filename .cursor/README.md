@@ -1,3 +1,5 @@
+> **Legado:** a configuração canônica está em `.agents/AGENTS.md` e `.agents/rules.md`; specs em `docs/specs/`. Este diretório é mantido apenas como referência histórica.
+
 # 🤖 Almanaque da Fala Cursor AI Configuration
 
 **Complete Cursor AI setup for Almanaque da Fala development**

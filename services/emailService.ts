@@ -7,6 +7,7 @@ import {
 import { phonemeLabel } from '@/lib/activityLabels';
 import { formatBRL } from '@/lib/pricing';
 import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID } from './emailLogo';
+import { logger } from '@/lib/logger';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const APP_URL =
@@ -57,7 +58,26 @@ async function sendFromEliane(
     // The Resend SDK returns failures in `error` instead of throwing.
     if (error) throw error;
   } catch (error) {
-    console.error(`${label} email failed:`, error);
+    const context: Record<string, string | number | boolean | null> = {
+      label,
+    };
+    // Resend returns plain objects ({ name, message, statusCode }) instead of
+    // Error instances; surface them so failures are diagnosable in the logs.
+    if (!(error instanceof Error) && error && typeof error === 'object') {
+      const record = error as {
+        name?: unknown;
+        message?: unknown;
+        statusCode?: unknown;
+      };
+      if (typeof record.name === 'string') context.errorName = record.name;
+      if (typeof record.message === 'string') {
+        context.errorMessage = record.message.slice(0, 120);
+      }
+      if (typeof record.statusCode === 'number') {
+        context.statusCode = record.statusCode;
+      }
+    }
+    logger.error('email', 'Email failed', error, context);
     if (options.throwOnError) throw error;
   }
 }
@@ -277,6 +297,27 @@ export class EmailService {
           `<strong>${escapeHtml(input.userName)}</strong> (${escapeHtml(input.userEmail)})<br>Tipo: ${escapeHtml(input.categoryLabel)}${input.pagePath ? `<br>Página: ${escapeHtml(input.pagePath)}` : ''}<br><br>${escapeHtml(input.message).replace(/\n/g, '<br>')}`
         )}
         <p style="color: #64748b; font-size: 12px;">Responda este e-mail para falar direto com a pessoa.</p>
+      `),
+      },
+      { throwOnError: true }
+    );
+  }
+
+  /** Double opt-in: pede confirmação do e-mail antes de incluir na lista. */
+  static async sendLeadConfirmation(input: { to: string; confirmUrl: string }) {
+    await sendFromEliane(
+      'Lead confirmation',
+      {
+        to: input.to,
+        subject:
+          'Confirme seu e-mail para receber as novidades do Almanaque da Fala',
+        html: baseTemplate(`
+        <p>Olá!</p>
+        <p>Recebemos um pedido para cadastrar este e-mail na lista de atividades e novidades do Almanaque da Fala.</p>
+        <p>Para confirmar a inscrição, clique no botão abaixo. O link vale por 48 horas.</p>
+        ${button(input.confirmUrl, 'Confirmar inscrição')}
+        <p>Se você não fez esse pedido, ignore este e-mail. Nenhum dado entra na lista sem a sua confirmação.</p>
+        ${SIGNATURE}
       `),
       },
       { throwOnError: true }
