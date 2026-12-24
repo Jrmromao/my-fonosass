@@ -6,7 +6,14 @@ import { revalidatePath } from 'next/cache';
 import { cityPath, profilePath } from './options';
 import { photoVersion } from './photo';
 
-export const SITE_URL = 'https://www.almanaquedafala.com.br';
+/**
+ * Base URL of the environment the code runs in (NEXT_PUBLIC_APP_URL is set
+ * per Vercel environment, e.g. the UAT domain), so profile links and the QR
+ * code on the family sheet point to the same site. Falls back to production.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL || 'https://www.almanaquedafala.com.br'
+).replace(/\/+$/, '');
 
 /** What the panel receives about the owner's own profile. */
 export function toOwnerView(profile: PublicProfile, visible: boolean) {
