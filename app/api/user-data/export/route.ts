@@ -101,6 +101,8 @@ export async function GET(request: NextRequest) {
             modalities: user.publicProfile.modalities,
             bio: user.publicProfile.bio,
             whatsapp: user.publicProfile.whatsapp,
+            instagram: user.publicProfile.instagram,
+            website: user.publicProfile.website,
             slug: user.publicProfile.slug,
             published: user.publicProfile.published,
             publishedAt: user.publicProfile.publishedAt,

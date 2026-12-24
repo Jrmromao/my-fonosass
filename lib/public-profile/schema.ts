@@ -4,6 +4,7 @@ import { UF_CODES } from '@/lib/geo/ufs';
 import { z } from 'zod';
 import { normalizeCrfa } from './crfa';
 import { handleProblem, normalizeHandle } from './handle';
+import { normalizeInstagram, normalizeWebsite } from './social';
 import {
   AGE_GROUP_VALUES,
   MODALITY_VALUES,
@@ -114,6 +115,35 @@ export const publicProfileInputSchema = z
           return z.NEVER;
         }
         return normalized;
+      }),
+    instagram: z
+      .string()
+      .max(120)
+      .optional()
+      .transform((value, ctx) => {
+        if (!value?.trim()) return undefined;
+        const handle = normalizeInstagram(value);
+        if (!handle) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Informe o usuário do Instagram, por exemplo @seu.perfil.',
+          });
+          return z.NEVER;
+        }
+        return handle;
+      }),
+    website: z
+      .string()
+      .max(300)
+      .optional()
+      .transform((value, ctx) => {
+        if (!value?.trim()) return undefined;
+        const result = normalizeWebsite(value);
+        if ('error' in result) {
+          ctx.addIssue({ code: 'custom', message: result.error });
+          return z.NEVER;
+        }
+        return result.url;
       }),
     includeFamilyPage: z.boolean().default(true),
   })

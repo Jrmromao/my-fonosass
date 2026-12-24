@@ -36,6 +36,8 @@ interface OwnerView {
   modalities: string[];
   bio: string;
   whatsapp: string;
+  instagram: string;
+  website: string;
   includeFamilyPage: boolean;
   slug: string | null;
   published: boolean;
@@ -65,6 +67,8 @@ interface FormState {
   modalities: string[];
   bio: string;
   whatsapp: string;
+  instagram: string;
+  website: string;
   includeFamilyPage: boolean;
 }
 
@@ -80,6 +84,8 @@ const EMPTY: FormState = {
   modalities: [],
   bio: '',
   whatsapp: '',
+  instagram: '',
+  website: '',
   includeFamilyPage: true,
 };
 
@@ -103,6 +109,8 @@ function toForm(view: OwnerView): FormState {
     modalities: view.modalities,
     bio: view.bio,
     whatsapp: view.whatsapp,
+    instagram: view.instagram ? `@${view.instagram}` : '',
+    website: view.website,
     includeFamilyPage: view.includeFamilyPage,
   };
 }
@@ -520,6 +528,44 @@ export function PublicProfileForm() {
               onChange={(e) => set('whatsapp', e.target.value)}
             />
             <FieldError messages={fields.whatsapp} />
+          </div>
+          <div>
+            <label
+              htmlFor="instagram"
+              className="text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+            >
+              Instagram (opcional)
+            </label>
+            <input
+              id="instagram"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className={`${inputClass} mt-1`}
+              placeholder="@seu.perfil"
+              value={form.instagram}
+              onChange={(e) => set('instagram', e.target.value)}
+            />
+            <FieldError messages={fields.instagram} />
+          </div>
+          <div>
+            <label
+              htmlFor="website"
+              className="text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+            >
+              Site (opcional)
+            </label>
+            <input
+              id="website"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              className={`${inputClass} mt-1`}
+              placeholder="www.seusite.com.br"
+              value={form.website}
+              onChange={(e) => set('website', e.target.value)}
+            />
+            <FieldError messages={fields.website} />
           </div>
           <div>
             <label

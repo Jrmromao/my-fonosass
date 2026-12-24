@@ -700,6 +700,10 @@ model PublicProfile {
   whatsapp          String
   published         Boolean            @default(false)
   publishedAt       DateTime?
+  /// Instagram username, without "@" (link built by us, never pasted).
+  instagram         String?
+  /// Own website, https only (lib/public-profile/social.ts).
+  website           String?
   /// S3 key of the profile photo (public-profiles/<userId>/<uuid>.webp).
   photoKey          String?
   /// Extra "Para a família" sheet offered for download in the panel.

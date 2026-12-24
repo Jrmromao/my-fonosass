@@ -1,4 +1,5 @@
 import { WHATSAPP_GREETING } from '@/lib/public-profile/options';
+import { OUTBOUND_REL } from '@/lib/public-profile/social';
 import { whatsappLink } from '@/lib/public-profile/whatsapp';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -23,7 +24,7 @@ export function WhatsAppButton({
     <a
       href={whatsappLink(whatsapp, WHATSAPP_GREETING)}
       target="_blank"
-      rel="noopener noreferrer nofollow"
+      rel={OUTBOUND_REL}
       className={`inline-flex items-center justify-center gap-2 rounded-md bg-whatsapp-700 font-semibold text-white transition-colors hover:bg-whatsapp-800 ${sizing} ${focusRing} ${className}`}
     >
       <WhatsAppIcon className={size === 'lg' ? 'h-6 w-6' : 'h-5 w-5'} />

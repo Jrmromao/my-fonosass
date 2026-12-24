@@ -129,12 +129,13 @@ export default function PrivacyPolicyPage() {
               <strong>Perfil público (opcional, para assinantes):</strong> nome
               de exibição, nome de usuário, número no CRFa, estado, cidade,
               bairro, especialidades, faixas etárias e formas de atendimento,
-              apresentação, WhatsApp de contato e, se você enviar, uma foto. A
-              foto é convertida para um formato padrão e os dados escondidos do
-              arquivo (como localização e modelo da câmera) são removidos.
-              Quando você publica o perfil, esses dados ficam visíveis para
-              qualquer pessoa na internet, inclusive buscadores como o Google.
-              Enquanto o perfil não é publicado, só você vê os dados.
+              apresentação, WhatsApp de contato, links opcionais para o seu
+              Instagram e o seu site e, se você enviar, uma foto. A foto é
+              convertida para um formato padrão e os dados escondidos do arquivo
+              (como localização e modelo da câmera) são removidos. Quando você
+              publica o perfil, esses dados ficam visíveis para qualquer pessoa
+              na internet, inclusive buscadores como o Google. Enquanto o perfil
+              não é publicado, só você vê os dados.
             </li>
           )}
           <li>

@@ -73,6 +73,8 @@ const usernameOf = (name: string) =>
 async function makeProfile(
   userId: string,
   overrides: Partial<{
+    instagram: string;
+    website: string;
     username: string;
     displayName: string;
     cityIbgeCode: number;
@@ -93,6 +95,8 @@ async function makeProfile(
     modalities: overrides.modalities ?? ['PRESENCIAL'],
     bio: undefined,
     whatsapp: '48991927516',
+    instagram: overrides.instagram,
+    website: overrides.website,
     includeFamilyPage: true,
   });
   return profile;
@@ -204,6 +208,19 @@ describe('perfil público (real DB)', () => {
       expect(
         (await svc.getVisibleProfileBySlug('fono.visivel'))?.displayName
       ).toBe('Fono Visivel');
+    });
+
+    it('should store and expose the Instagram handle and website', async () => {
+      const userId = await makeUser({});
+      await makeProfile(userId, {
+        instagram: 'ana.fono',
+        website: 'https://fonoana.com.br',
+      });
+      const { slug } = await svc.publishProfile(userId);
+      expect(await svc.getVisibleProfileBySlug(slug!)).toMatchObject({
+        instagram: 'ana.fono',
+        website: 'https://fonoana.com.br',
+      });
     });
 
     it('should never expose the user id or moderation flags on public reads', async () => {

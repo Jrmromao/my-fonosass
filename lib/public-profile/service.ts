@@ -39,6 +39,8 @@ export const PUBLIC_SELECT = {
   modalities: true,
   bio: true,
   whatsapp: true,
+  instagram: true,
+  website: true,
   photoKey: true,
   publishedAt: true,
   updatedAt: true,
@@ -94,6 +96,8 @@ export async function saveProfile(
     modalities: input.modalities,
     bio: input.bio ?? null,
     whatsapp: input.whatsapp,
+    instagram: input.instagram ?? null,
+    website: input.website ?? null,
     includeFamilyPage: input.includeFamilyPage,
   };
   const before = await prisma.publicProfile.findUnique({

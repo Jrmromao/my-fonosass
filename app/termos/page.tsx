@@ -198,6 +198,10 @@ export default function TermsPage() {
               a foto é sua e você tem o direito de usá-la, e o nome de usuário
               não imita outra pessoa, marca ou instituição.
             </li>
+            <li>
+              o Instagram e o site informados são seus, e o conteúdo deles
+              também segue essas regras.
+            </li>
           </ul>
           <p>
             O {COMPANY.brandName} não verifica o registro no conselho, não
@@ -207,8 +211,9 @@ export default function TermsPage() {
           </p>
           <p>
             Podemos ocultar ou suspender um perfil que descumpra estas regras ou
-            receba denúncia fundamentada, e retirar um nome de usuário que imite
-            outra pessoa. O perfil sai do site quando você o despublica, quando
+            receba denúncia fundamentada, retirar um nome de usuário que imite
+            outra pessoa e remover links para redes ou sites que descumpram
+            estas regras. O perfil sai do site quando você o despublica, quando
             a assinatura termina ou quando você exclui a conta.
           </p>
         </Section>

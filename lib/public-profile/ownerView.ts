@@ -29,6 +29,8 @@ export function toOwnerView(profile: PublicProfile, visible: boolean) {
     modalities: profile.modalities,
     bio: profile.bio ?? '',
     whatsapp: profile.whatsapp,
+    instagram: profile.instagram ?? '',
+    website: profile.website ?? '',
     includeFamilyPage: profile.includeFamilyPage,
     slug: profile.slug,
     published: profile.published,

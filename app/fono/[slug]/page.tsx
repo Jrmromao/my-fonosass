@@ -3,6 +3,7 @@ import SharedNavbar from '@/components/layout/SharedNavbar';
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { isPublicProfileEnabled } from '@/lib/features';
 import { isValidHandle } from '@/lib/public-profile/handle';
@@ -178,6 +179,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
                     ? `${profile.neighborhood}, ${place}`
                     : place}
                 </p>
+                <SocialLinks
+                  instagram={profile.instagram}
+                  website={profile.website}
+                  className="mt-3 justify-center sm:justify-start"
+                />
               </div>
             </div>
           </header>
