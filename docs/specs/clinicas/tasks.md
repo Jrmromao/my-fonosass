@@ -16,7 +16,7 @@ Nenhuma tarefa começa antes da aprovação do dono (status `approved`).
 
 ## Fase 1 — dados
 
-- [ ] T2 — Migração `add_clinics` (Clinic, ClinicMember com `billing`/`graceUntil`/`ownCancelScheduled`, PublicHandle com CHECK, enums `ClinicBilling` e `ClinicMemberStatus` com `ENDED`, índices parciais, `ConsentType.CLINIC_PAGE`, cópia dos `slug` existentes) — requisito: R1, R3, R4, R4c — evidência: `yarn test:db` (migrate deploy do zero + drift)
+- [ ] T2 — Migração `add_clinics` (Clinic, ClinicMember com `billing`/`accessUntil`/`ownCancelScheduled`/campos da pergunta, PublicHandle com CHECK, enums `ClinicBilling`, `ContinuationChoice` e `ClinicMemberStatus` com `ENDED`, índices parciais, `ConsentType.CLINIC_PAGE`, cópia dos `slug` existentes) — requisito: R1, R3, R4, R4c — evidência: `yarn test:db` (migrate deploy do zero + drift)
 - [ ] T3 — Perfil grava `PublicHandle` na mesma transação; nome em uso = 409 também contra clínicas — requisito: R1 — evidência: `clinics.docker.test.ts` (corrida em paralelo)
 - [ ] T4 — Exclusão de conta e exportação com clínica e vínculos — requisito: R10 — evidência: `user-erasure.docker.test.ts`, teste da exportação
 
@@ -27,6 +27,7 @@ Nenhuma tarefa começa antes da aprovação do dono (status `approved`).
 - [ ] T6a — Vagas: `seatLimit`, contagem em transação (só `billing = CLINIC`), índice parcial de uma vaga paga por profissional, rota admin de vagas — requisito: R4a — evidência: `clinics.docker.test.ts`
 - [ ] T6b — Acesso pela vaga em `hasActiveSubscription` e `visibleProfileWhere` — requisito: R4b — evidência: testes de acesso + `clinics.docker.test.ts`
 - [ ] T6c — Quem paga (D4b): `billing` no convite e na troca, aceite com aviso e `confirmOwnCancel`, `cancel_at_period_end` no Stripe (com desfazer em falha), `ENDED` e carência de 14 dias (vínculo e clínica, incluindo `suspendedAt` e o webhook da responsável), e-mails, "Manter minha assinatura", auditoria — requisito: R4, R4a, R4b, R4c — evidência: `clinic-billing.test.ts` (Stripe mockado), `clinics.docker.test.ts`
+- [ ] T6d — "Quer continuar?" (D4c): `askToContinue` nos webhooks, suspensão, remoção e troca; faixa no painel; checkout com `trial_end`; escolha da conta gratuita; link para exclusão; desfazer o cancelamento; job diário de lembrete e aviso final (se aprovado) — requisito: R4d — evidência: `clinic-continuation.test.ts`, `clinics.docker.test.ts`
 - [ ] T7 — Admin: fila e moderação com auditoria — requisito: R2, R11 — evidência: `admin-clinics.test.ts`
 - [ ] T8 — `/@:handle` resolve perfil ou clínica pela `PublicHandle` — requisito: R5 — evidência: teste da página + manual
 

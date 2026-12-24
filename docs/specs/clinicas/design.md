@@ -81,7 +81,7 @@
 - **Acesso:** `hasActiveSubscription(userId)` em `lib/access.ts` passa a
   retornar verdadeiro também quando a profissional tem acesso pela clínica
   (D4b): vínculo `ACTIVE` com `billing = CLINIC` numa clínica que está
-  pagando, ou um vínculo dentro da carência (`graceUntil > agora`). A regra
+  pagando, ou um vínculo dentro da carência (`accessUntil > agora`). A regra
   de visibilidade do perfil (`visibleProfileWhere`) ganha o mesmo `OR`.
 - **Motivo:** um único ponto decide o acesso; downloads, biblioteca e perfil
   já passam por ele.
@@ -108,16 +108,16 @@
   false`) e registra o erro.
 - **Carência, quando a perda é do vínculo** (remoção ou troca para `SELF`):
   o vínculo removido vira `ENDED` (em vez de apagado) com
-  `graceUntil = agora + 14 dias`; na troca para `SELF` o vínculo continua
-  `ACTIVE` e ganha o mesmo `graceUntil`. E-mail na hora com a data e o botão
-  "Assinar por conta própria".
-- **Carência, quando a perda é da clínica** (suspensa ou responsável sem
-  assinatura ativa): calculada na consulta, sem job. A clínica "está
-  pagando" enquanto não suspensa e a assinatura da responsável estiver
-  ativa; depois disso, o acesso vale até `min(Clinic.suspendedAt, fim do
-  período da responsável) + 14 dias`. O e-mail sai no evento que causa a
-  perda: ação de suspender no admin e o webhook do Stripe que encerra a
-  assinatura da responsável.
+  `accessUntil = agora + 14 dias`; na troca para `SELF` o vínculo continua
+  `ACTIVE` e ganha o mesmo `accessUntil`. Na hora, sai a pergunta de D4c.
+- **Carência, quando a perda é da clínica** (cancelamento agendado pela
+  responsável, assinatura dela encerrada ou clínica suspensa): `accessUntil`
+  é gravado em todos os vínculos `CLINIC` no evento que causa a perda
+  (webhook do Stripe ou ação de suspender no admin), com as datas de D4c.
+  Enquanto a clínica "está pagando" (não suspensa e responsável ativa) o
+  acesso vale pela vaga; depois, só até `accessUntil`. Como rede de
+  segurança, se o webhook falhar, a regra de acesso também aceita
+  `min(Clinic.suspendedAt, fim do período da responsável) + 14 dias`.
 - **Manter minha assinatura:** se `ownCancelScheduled = true`, o vínculo
   pago acabou e o período próprio ainda não venceu, o painel e o e-mail
   mostram "Manter minha assinatura", que chama
@@ -134,7 +134,53 @@
 - **Consequências:** o webhook de assinatura passa a avisar as profissionais
   da clínica quando a responsável perde a assinatura. Reconvidar uma
   profissional `ENDED` reaproveita a mesma linha (por causa do único
-  `clinicId + userId`) e zera `graceUntil`.
+  `clinicId + userId`) e zera `accessUntil` e a pergunta.
+
+### D4c — Pergunta "quer continuar?" quando a clínica deixa de pagar
+
+- **Decisão:** um único serviço, `askToContinue(memberIds, accessUntil,
+  reason)`, chamado em todo evento que encerra o acesso pago (D4b): webhook
+  `customer.subscription.updated` quando a responsável agenda o
+  cancelamento (o mesmo ponto que hoje manda "Subscription cancelled"),
+  `customer.subscription.deleted` sem agendamento (falha de pagamento ou
+  cancelamento imediato), suspensão no admin, remoção e troca para `SELF`.
+  Grava `continuationAskedAt` e `accessUntil` no vínculo e manda o e-mail.
+  O webhook é idempotente: se `continuationAskedAt` já existe para o mesmo
+  `accessUntil`, não manda de novo.
+- **Data do fim:** cancelamento agendado = fim do período da responsável +
+  14 dias; perda imediata = agora + 14 dias. A mesma data alimenta
+  `hasActiveSubscription` (D4b), a faixa e os e-mails.
+- **"Assinar por conta própria":** a rota de checkout existente
+  (`/api/stripe/create-checkout`) aceita a origem `clinic` e calcula no
+  servidor `subscription_data.trial_end = accessUntil` (o Stripe exige pelo
+  menos 48 horas no futuro; abaixo disso, cobra na hora e o fim da
+  carência perde efeito). O webhook `checkout.session.completed` com essa
+  origem troca o vínculo para `SELF`, libera a vaga e grava
+  `continuationChoice = OWN_SUBSCRIPTION`.
+- **"Continuar com a conta gratuita":** só grava a escolha (some a faixa e
+  os lembretes). Na data, o acesso acaba pela regra de sempre: uso gratuito,
+  perfil fora do ar pela `visibleProfileWhere`, nada apagado.
+- **"Excluir minha conta":** link para o fluxo atual
+  (`/api/user-data/delete`) com login e confirmação; não há exclusão por
+  link de e-mail.
+- **Sem resposta:** equivale a conta gratuita; nenhuma ação no Stripe.
+- **Lembrete e aviso final:** Vercel Cron diário em
+  `/api/cron/clinic-access` (protegido por `CRON_SECRET`) manda o lembrete
+  a quem tem `accessUntil` em até 3 dias e `continuationChoice` vazio, e o
+  aviso "seu acesso pela clínica terminou" a quem passou da data. Marca
+  `reminderSentAt` / `endNoticeSentAt` para não repetir. Questão aberta: sem
+  o cron, ficam só o e-mail do dia e a faixa.
+- **Responsável desfaz o cancelamento:** o webhook detecta a volta de
+  `cancel_at_period_end` para falso, limpa `accessUntil`,
+  `continuationAskedAt` e a escolha dos vínculos ainda `CLINIC`, e avisa as
+  profissionais. Quem já assinou por conta própria já está em `SELF` e não
+  muda.
+- **Motivo:** a profissional decide com antecedência; a conta nunca é
+  apagada nem cobrada por omissão (LGPD e CDC).
+- **Alternativas:** cobrar a assinatura própria na hora (paga em dobro até
+  a data); excluir a conta de quem não responde (perde dados sem
+  consentimento); só avisar sem perguntar (ela descobre quando o acesso
+  some).
 
 ### D5 — Visibilidade calculada na consulta
 
@@ -221,11 +267,15 @@ model ClinicMember {
   status       ClinicMemberStatus @default(INVITED)
   billing      ClinicBilling      @default(CLINIC) // quem paga (D4b)
   ownCancelScheduled Boolean      @default(false) // agendamos cancel_at_period_end
-  graceUntil   DateTime?          // fim da carência de 14 dias (D4b)
   invitedAt    DateTime           @default(now())
   expiresAt    DateTime
   acceptedAt   DateTime?
   endedAt      DateTime?
+  accessUntil         DateTime?   // fim do acesso pago pela clínica, com a carência (D4b/D4c)
+  continuationAskedAt DateTime?
+  continuationChoice  ContinuationChoice?
+  reminderSentAt      DateTime?
+  endNoticeSentAt     DateTime?
   clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   user         User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -237,7 +287,7 @@ model ClinicMember {
 }
 // Na migração: índice parcial único em (userId) WHERE status = 'ACTIVE' AND
 // billing = 'CLINIC' (uma vaga paga por profissional).
-// Índice parcial em ("graceUntil") WHERE "graceUntil" IS NOT NULL.
+// Índice parcial em ("accessUntil") WHERE "accessUntil" IS NOT NULL.
 
 model PublicHandle {
   handle    String     @id
@@ -252,6 +302,7 @@ model PublicHandle {
 enum ClinicStatus { DRAFT PENDING_REVIEW APPROVED REJECTED }
 enum ClinicMemberStatus { INVITED ACTIVE ENDED }
 enum ClinicBilling { CLINIC SELF }
+enum ContinuationChoice { OWN_SUBSCRIPTION FREE_ACCOUNT }
 enum HandleKind { PROFILE CLINIC }
 ```
 
@@ -259,7 +310,8 @@ enum HandleKind { PROFILE CLINIC }
 - `ConsentType` ganha `CLINIC_PAGE` (aceite de publicar os dados da clínica).
 - `AuditAction` ganha `admin.clinic.approve`, `.reject`, `.suspend`,
   `.unsuspend`, `clinic.member.accept`, `clinic.member.billing_change`,
-  `clinic.member.end` e `clinic.member.keep_own_subscription`.
+  `clinic.member.end`, `clinic.member.keep_own_subscription` e
+  `clinic.member.continuation` (escolha e data).
 - `PublicHandle` é preenchida na migração a partir de
   `public_profiles.slug` (perfis existentes), na mesma migração aditiva.
 - `CHECK` (na migração): exatamente um de `profileId`/`clinicId` preenchido.
@@ -282,6 +334,9 @@ enum HandleKind { PROFILE CLINIC }
 | GET | `/api/painel/convites-clinica` | logada | — | convites recebidos (com `billing` e, se houver, data do fim da assinatura própria) e clínicas atuais |
 | POST | `/api/painel/convites-clinica/[id]/aceitar` | convidada | `{ confirmOwnCancel?: true }` | vínculo ativo; 400 se `CLINIC` com assinatura própria e sem `confirmOwnCancel`; 410 expirado; 422 limite de 5 ou vaga paga já em uso; 502 Stripe |
 | POST | `/api/painel/clinicas/[id]/manter-assinatura` | ex-membro | — | desfaz `cancel_at_period_end`; 409 se não há agendamento ou o período já venceu |
+| POST | `/api/painel/clinicas/[id]/continuar` | membro com `accessUntil` | `{ choice: 'FREE_ACCOUNT' }` | escolha gravada; 409 sem pergunta aberta |
+| POST | `/api/stripe/create-checkout` | logada | `{ origin: 'clinic' }` (novo) | sessão com `trial_end = accessUntil` calculado no servidor |
+| GET | `/api/cron/clinic-access` | `CRON_SECRET` | — | lembretes e avisos finais enviados |
 | POST | `/api/painel/convites-clinica/[id]/recusar` | convidada | — | convite apagado |
 | POST | `/api/painel/clinicas/[id]/sair` | membro | — | vínculo `ENDED` (carência se era `CLINIC`) |
 | GET | `/api/admin/clinicas` | `role = ADMIN` | `?status=` | fila com paginação |
@@ -314,9 +369,12 @@ logs só com ids.
   Aceitar.
 - **Painel da profissional:** aviso de convite pendente em
   `/painel/perfil-publico` com Aceitar/Recusar, e a lista "Clínicas onde
-  atendo" com quem paga e Sair. Na carência: faixa "Seu acesso pela
-  <Clínica> termina em <data>" com "Assinar por conta própria" e, se
-  houver cancelamento agendado, "Manter minha assinatura".
+  atendo" com quem paga e Sair. Quando a clínica deixa de pagar (D4c):
+  faixa fixa em todo o painel "A <Clínica> deixou de pagar seu acesso. Ele
+  continua até <data>. Quer continuar?" com "Assinar por conta própria"
+  (ou "Manter minha assinatura"), "Continuar com a conta gratuita" e o link
+  "Excluir minha conta". O texto explica o que a conta gratuita guarda e
+  que o perfil sai do ar até ela voltar a ter acesso.
 - **`/@clinica`:** faixa da marca com logo, nome e endereço; botões "Falar no
   WhatsApp" (principal) e "Como chegar"; horário, telefone, Instagram, site;
   "Sobre"; grade "Equipe" com cartões das profissionais; chamada "É
@@ -338,7 +396,7 @@ logs só com ids.
 - Cobrança da profissional só muda no aceite dela, verificado no servidor
   (`confirmOwnCancel` e `userId = usuário logado`); a responsável nunca
   chama o Stripe da profissional. A carência conta como acesso ativo em
-  `hasActiveSubscription` até `graceUntil`.
+  `hasActiveSubscription` até `accessUntil`.
 - E-mail da profissional informado pela clínica: usado só para o convite e
   apagado quando o convite vira vínculo ou expira.
 - CNPJ guardado para aprovação; mostrado na página só com `showCnpj`.
@@ -376,7 +434,8 @@ Reverter: desligar a flag (páginas e rotas respondem 404). As tabelas ficam.
 | Unitário | CNPJ (dígitos verificadores), CEP, schema Zod, URL do Google Maps, `rel` dos links e JSON-LD |
 | Integração (rotas) | todas as rotas: sucesso, 401, 403 (não dono, não admin), 400, 409, 410, 422 |
 | Banco real (`test:db`) | `PublicHandle` único entre perfil e clínica (inclusive em paralelo), máquina de status, visibilidade, equipe visível, vagas (contagem em paralelo, esgotadas, liberar), vínculo só com e-mail confirmado, uma vaga por profissional, `SELF` sem vaga, acesso pela vaga, carência de 14 dias (remoção, troca, suspensão, responsável vencida) e fim dela, expiração, exclusão em cascata, sitemap |
-| Integração (Stripe mockado) | aceite com assinatura própria agenda `cancel_at_period_end` só com `confirmOwnCancel`; falha do Stripe não cria vínculo; falha do banco desfaz o agendamento; "Manter minha assinatura"; assinatura de teste sem `paymentId` não chama o Stripe |
+| Integração (Stripe mockado) | aceite com assinatura própria agenda `cancel_at_period_end` só com `confirmOwnCancel`; falha do Stripe não cria vínculo; falha do banco desfaz o agendamento; "Manter minha assinatura"; assinatura de teste sem `paymentId` não chama o Stripe; pergunta "quer continuar?" em cada evento (sem repetir no reenvio do webhook), checkout com `trial_end`, troca para `SELF` ao assinar, desfazer o cancelamento da responsável |
+| Job (`clinic-access`) | lembrete de 3 dias e aviso final uma vez só; ignora quem já escolheu; recusa sem `CRON_SECRET` |
 | E2E | protótipo: cadastrar, enviar, aprovar, convidar por e-mail (conta nova e existente), aceitar, baixar atividade pela vaga, ver `/@clinica` |
 
 ## Alternativas consideradas

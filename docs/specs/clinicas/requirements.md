@@ -157,8 +157,8 @@ que já assina, quero saber o que muda na minha cobrança antes de aceitar.
   clínica paga" vale a mesma regra de aceite acima.
 - QUANDO a clínica deixar de pagar por uma profissional (remoção, troca para
   "Só vincular", clínica suspensa ou assinatura da responsável inativa), ela
-  DEVE manter o acesso por **14 dias de carência**, receber e-mail com a data
-  e um botão para assinar por conta própria.
+  DEVE manter o acesso por **14 dias de carência** e receber a pergunta de
+  R4d.
 - QUANDO a profissional que teve o cancelamento agendado sair da clínica antes
   do fim do próprio período, o sistema DEVE oferecer manter a assinatura dela
   (desfazer o cancelamento agendado no Stripe).
@@ -175,6 +175,45 @@ que já assina, quero saber o que muda na minha cobrança antes de aceitar.
   continua com ela.
 - O acesso pela vaga NÃO DEVE criar assinatura no Stripe para a
   profissional.
+
+### R4d — A clínica deixou de pagar: perguntar se a profissional quer continuar
+
+**História:** Como profissional que tinha o acesso pago pela clínica, quero
+ser avisada com antecedência e decidir o que acontece com a minha conta,
+sem perder nada por falta de resposta.
+
+**Critérios (EARS):**
+
+- QUANDO a clínica deixar de pagar por uma profissional (a responsável
+  agendar o cancelamento ou a assinatura dela terminar, a clínica for
+  suspensa, a profissional for removida ou trocada para "Só vincular"), o
+  sistema DEVE perguntar a ela, por e-mail e por uma faixa fixa no painel,
+  se quer continuar, mostrando a data em que o acesso pela clínica termina.
+- QUANDO a responsável agendar o cancelamento, a pergunta DEVE sair no
+  mesmo dia, e o acesso pela clínica DEVE durar até o fim do período já pago
+  pela responsável mais os 14 dias de carência (R4c).
+- A pergunta DEVE oferecer:
+  - **"Assinar por conta própria":** checkout normal; a primeira cobrança
+    só acontece quando o acesso pela clínica terminar (sem pagar em dobro).
+    Ao assinar, o vínculo passa para "Só vincular" e ela continua na equipe.
+  - **"Manter minha assinatura"** no lugar da anterior, quando ela tiver o
+    cancelamento agendado por R4c e o período próprio ainda não tiver
+    vencido.
+  - **"Continuar com a conta gratuita":** a conta, as atividades salvas, o
+    perfil e o `@usuario` ficam guardados; depois da data ela passa ao uso
+    gratuito e o perfil público sai do ar até voltar a ter acesso.
+  - **"Excluir minha conta":** leva ao fluxo de exclusão que já existe, com
+    login e confirmação.
+- QUANDO a profissional não responder, o sistema DEVE aplicar "Continuar com
+  a conta gratuita". O sistema NÃO DEVE excluir a conta nem cobrar nada sem
+  ação explícita dela.
+- O sistema DEVE mandar um lembrete 3 dias antes da data para quem ainda
+  não respondeu, e um aviso quando o acesso terminar.
+- QUANDO a responsável desfizer o cancelamento antes da data, o sistema DEVE
+  avisar as profissionais que nada muda e retirar a pergunta, exceto para
+  quem já assinou por conta própria (ela continua com a própria assinatura e
+  o vínculo "Só vincular").
+- A resposta DEVE ficar registrada (escolha e data) na auditoria.
 
 ### R5 — Página pública da clínica
 
@@ -286,6 +325,8 @@ como falar com ela.
 - **Mudança na cobrança de quem já assina:** só com aceite explícito,
   cancelamento no fim do período (nunca imediato) e carência de 14 dias ao
   perder a vaga.
+- **Clínica cancela e a profissional some:** quem não responde fica com a
+  conta gratuita (R4d); nada é apagado nem cobrado sem ação dela.
 - **Protótipo:** a responsável da clínica de teste precisa de assinatura
   ativa no UAT; criamos assinatura de teste (sem Stripe) por script.
 - **CFFa:** clínicas de fonoaudiologia têm responsável técnico; a regra de
@@ -306,6 +347,8 @@ como falar com ela.
   que passa a usar a vaga. Confirmar com o dono (e o jurídico, CDC).
 - Dados da clínica de teste: CNPJ, endereço, horário e e-mails das
   profissionais.
+- R4d: o lembrete de 3 dias exige um job diário (Vercel Cron). Aceitar esse
+  job ou ficar só com o e-mail do dia e a faixa no painel?
 
 ## Verificação
 
@@ -317,6 +360,7 @@ como falar com ela.
 | R4a | `clinics.docker.test.ts` (vagas ocupadas, esgotadas = 422, liberar ao remover/cancelar/expirar) |
 | R4c | `clinics.docker.test.ts` (tipos de vínculo, vaga só para "A clínica paga", carência de 14 dias, troca de tipo) + `__tests__/integration/api/clinic-billing.test.ts` (aceite chama `cancel_at_period_end` só com aceite; sair antes do fim desfaz; sem assinatura própria não chama o Stripe; falha do Stripe não cria vínculo pago) |
 | R4b | `clinics.docker.test.ts` + `__tests__/unit/access/*.test.ts` (acesso pela vaga, perde ao vencer a assinatura da responsável ou suspender; assinatura própria continua) |
+| R4d | `__tests__/integration/api/clinic-continuation.test.ts` (pergunta sai em cada evento; checkout com início da cobrança na data; escolha registrada; desfazer o cancelamento retira a pergunta) + `clinics.docker.test.ts` (sem resposta = conta gratuita, perfil sai do ar e volta ao assinar; nada é apagado) + teste do job de lembrete |
 | R4 | `clinics.docker.test.ts` (aceitar, recusar, sair, remover, limite de 5) |
 | R5 | `clinics.docker.test.ts` (regra de visibilidade; equipe só com perfil visível) + teste manual no UAT |
 | R6 | `__tests__/unit/clinics/maps.test.ts` (URL e codificação do endereço) |
