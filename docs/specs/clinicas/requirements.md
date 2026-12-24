@@ -112,9 +112,8 @@ uma clínica.
   e sair das duas páginas públicas.
 - Uma profissional DEVE poder estar em no máximo 5 clínicas, mas usar a vaga
   (acesso pago pela clínica) de no máximo 1.
-- QUANDO sair da clínica, a profissional DEVE manter a conta e o perfil
-  (despublicado se não tiver outro acesso), e ser avisada de que pode assinar
-  por conta própria.
+- QUANDO sair da clínica, a profissional DEVE manter a conta e o perfil, com a
+  carência de R4c quando a clínica pagava o acesso dela.
 
 ### R4a — Vagas da clínica
 
@@ -124,12 +123,47 @@ em cada uma.
 **Critérios (EARS):**
 
 - Cada clínica DEVE ter um limite de vagas definido pelo admin (padrão do
-  protótipo: 5). Vagas ocupadas = profissionais ativas + convites pendentes.
+  protótipo: 5). Vagas ocupadas = profissionais ativas e convites pendentes
+  com "A clínica paga"; "Só vincular" não ocupa vaga.
 - QUANDO as vagas acabarem, o sistema DEVE recusar novos convites (422) e
   mostrar "Vagas esgotadas".
 - QUANDO a responsável remover uma profissional ou cancelar um convite, a
   vaga DEVE ser liberada na hora.
 - O painel DEVE mostrar "X de Y vagas em uso".
+
+### R4c — Quem paga: "a clínica paga" ou "só vincular"
+
+**História:** Como responsável, quero decidir, para cada profissional, se a
+clínica paga o acesso dela ou se ela só aparece na equipe; como profissional
+que já assina, quero saber o que muda na minha cobrança antes de aceitar.
+
+**Critérios (EARS):**
+
+- Ao convidar, a responsável DEVE escolher entre **"A clínica paga"** (ocupa
+  uma vaga, R4a/R4b) e **"Só vincular"** (não ocupa vaga; a profissional
+  aparece na equipe e paga a própria assinatura).
+- QUANDO a profissional convidada com "A clínica paga" já tiver assinatura
+  própria, a tela de aceite DEVE dizer, antes do aceite, que a assinatura
+  dela será cancelada no fim do período já pago, com a data, e que não haverá
+  novas cobranças.
+- QUANDO ela aceitar, o sistema DEVE agendar no Stripe o cancelamento da
+  assinatura própria no fim do período (`cancel_at_period_end`), sem
+  reembolso e sem corte de acesso: ela usa o próprio plano até a data e
+  depois a vaga.
+- O sistema NÃO DEVE mudar a cobrança da profissional sem o aceite explícito
+  dela (o aceite fica registrado na auditoria).
+- QUANDO a responsável trocar uma profissional ativa de um tipo para o outro,
+  o sistema DEVE avisar a profissional por e-mail; de "Só vincular" para "A
+  clínica paga" vale a mesma regra de aceite acima.
+- QUANDO a clínica deixar de pagar por uma profissional (remoção, troca para
+  "Só vincular", clínica suspensa ou assinatura da responsável inativa), ela
+  DEVE manter o acesso por **14 dias de carência**, receber e-mail com a data
+  e um botão para assinar por conta própria.
+- QUANDO a profissional que teve o cancelamento agendado sair da clínica antes
+  do fim do próprio período, o sistema DEVE oferecer manter a assinatura dela
+  (desfazer o cancelamento agendado no Stripe).
+- A conta, o perfil e o `@usuario` DEVEM continuar sendo da profissional em
+  todos os casos; a clínica NÃO DEVE editar o perfil dela.
 
 ### R4b — Acesso dado pela vaga
 
@@ -137,7 +171,8 @@ em cada uma.
   assinante: biblioteca completa e perfil público.
 - Esse acesso DEVE depender da clínica: QUANDO a assinatura da responsável
   deixar de estar ativa, ou a clínica for suspensa, o acesso pela vaga DEVE
-  acabar; quem tem assinatura própria continua com ela.
+  acabar depois da carência de 14 dias (R4c); quem tem assinatura própria
+  continua com ela.
 - O acesso pela vaga NÃO DEVE criar assinatura no Stripe para a
   profissional.
 
@@ -228,8 +263,7 @@ como falar com ela.
 - **Cobrança por vaga** (plano de clínica no Stripe). No protótipo as vagas
   são gratuitas e o limite é definido pelo admin; preço e cobrança ficam para
   uma spec própria.
-- Profissional pagar a própria assinatura e ao mesmo tempo ocupar vaga com
-  desconto (regras de troca entre os dois acessos).
+- Reembolso proporcional ao trocar a assinatura própria pela vaga.
 - Mapa incorporado do Google, avaliações e fotos do espaço.
 - Agendamento online pela clínica.
 - Mais de uma responsável por clínica (papel de administradora).
@@ -249,6 +283,9 @@ como falar com ela.
   confirmado no cadastro; a vaga volta em 14 dias.
 - **E-mail de terceiros:** a clínica informa o e-mail da profissional; o uso
   é limitado ao convite (base legal e texto na política de privacidade).
+- **Mudança na cobrança de quem já assina:** só com aceite explícito,
+  cancelamento no fim do período (nunca imediato) e carência de 14 dias ao
+  perder a vaga.
 - **Protótipo:** a responsável da clínica de teste precisa de assinatura
   ativa no UAT; criamos assinatura de teste (sem Stripe) por script.
 - **CFFa:** clínicas de fonoaudiologia têm responsável técnico; a regra de
@@ -265,9 +302,8 @@ como falar com ela.
   (proposta: só se quiser)
 - Quantas vagas por clínica e a que preço? (protótipo: limite definido pelo
   admin, padrão 5, sem cobrança)
-- Quando a profissional já paga a própria assinatura e entra numa clínica, a
-  vaga deve substituir a assinatura dela (e o Stripe cancelar a dela)? (fica
-  para a spec de cobrança; v1 mantém as duas)
+- Na v1 não há reembolso proporcional do período já pago pela profissional
+  que passa a usar a vaga. Confirmar com o dono (e o jurídico, CDC).
 - Dados da clínica de teste: CNPJ, endereço, horário e e-mails das
   profissionais.
 
@@ -279,6 +315,7 @@ como falar com ela.
 | R2 | `clinics.docker.test.ts` (rascunho → aguardando → aprovada/recusada; edição sensível marca revisão; suspensa não reenvia) + `__tests__/integration/api/admin-clinics.test.ts` |
 | R3 | `__tests__/integration/api/clinic-invites.test.ts` (convite por e-mail, limite por hora, expiração, não revela contas) + `clinics.docker.test.ts` (vínculo só com o mesmo e-mail confirmado) + e-mail mockado |
 | R4a | `clinics.docker.test.ts` (vagas ocupadas, esgotadas = 422, liberar ao remover/cancelar/expirar) |
+| R4c | `clinics.docker.test.ts` (tipos de vínculo, vaga só para "A clínica paga", carência de 14 dias, troca de tipo) + `__tests__/integration/api/clinic-billing.test.ts` (aceite chama `cancel_at_period_end` só com aceite; sair antes do fim desfaz; sem assinatura própria não chama o Stripe; falha do Stripe não cria vínculo pago) |
 | R4b | `clinics.docker.test.ts` + `__tests__/unit/access/*.test.ts` (acesso pela vaga, perde ao vencer a assinatura da responsável ou suspender; assinatura própria continua) |
 | R4 | `clinics.docker.test.ts` (aceitar, recusar, sair, remover, limite de 5) |
 | R5 | `clinics.docker.test.ts` (regra de visibilidade; equipe só com perfil visível) + teste manual no UAT |
