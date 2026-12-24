@@ -53,6 +53,7 @@ export const AuditAction = {
   CLINIC_MEMBER_END: 'clinic.member.end',
   CLINIC_MEMBER_KEEP_OWN: 'clinic.member.keep_own_subscription',
   CLINIC_MEMBER_CONTINUATION: 'clinic.member.continuation',
+  CLINIC_INVITE_SENT: 'clinic.invite.sent',
   // Security events
   ADMIN_DENIED: 'security.admin_denied',
   APPROVAL_TOKEN_INVALID: 'security.approval_token_invalid',

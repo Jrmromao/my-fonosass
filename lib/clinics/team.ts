@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/app/db';
 import { logger } from '@/lib/logger';
+import { AuditAction } from '@/lib/audit/audit';
 import { isUniqueViolation } from '@/lib/public-handle';
 import { Prisma, type ClinicBilling, type ClinicMember } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
@@ -64,6 +65,43 @@ async function requireOwnerClinic(ownerId: string) {
   const clinic = await prisma.clinic.findUnique({ where: { ownerId } });
   if (!clinic) throw new ClinicError(404, 'Cadastre a clínica primeiro.');
   return clinic;
+}
+
+/**
+ * Hourly invitation limit per clinic (R3). Counted in audit_events, not in
+ * clinic_members: cancelling or expiring an invitation deletes its row, which
+ * would otherwise give the quota back. Call inside the clinic-locked
+ * transaction; records the send when allowed.
+ */
+async function consumeInviteQuota(
+  tx: Prisma.TransactionClient,
+  clinicId: string,
+  ownerId: string,
+  now: Date
+): Promise<void> {
+  const sent = await tx.auditEvent.count({
+    where: {
+      action: AuditAction.CLINIC_INVITE_SENT,
+      targetType: 'Clinic',
+      targetId: clinicId,
+      createdAt: { gt: new Date(now.getTime() - 3_600_000) },
+    },
+  });
+  if (sent >= INVITE_LIMITS.perHour) {
+    throw new ClinicError(
+      429,
+      'Muitos convites em pouco tempo. Tente de novo em uma hora.'
+    );
+  }
+  await tx.auditEvent.create({
+    data: {
+      action: AuditAction.CLINIC_INVITE_SENT,
+      actorType: 'USER',
+      actorId: ownerId,
+      targetType: 'Clinic',
+      targetId: clinicId,
+    },
+  });
 }
 
 // ------------------------------------------------------------ owner side
@@ -168,18 +206,7 @@ export async function createInvite(
 
   const member = await prisma.$transaction(async (tx) => {
     await lockClinic(tx, clinic.id);
-    const recent = await tx.clinicMember.count({
-      where: {
-        clinicId: clinic.id,
-        invitedAt: { gt: new Date(now.getTime() - 3_600_000) },
-      },
-    });
-    if (recent >= INVITE_LIMITS.perHour) {
-      throw new ClinicError(
-        429,
-        'Muitos convites em pouco tempo. Tente de novo em uma hora.'
-      );
-    }
+    await consumeInviteQuota(tx, clinic.id, ownerId, now);
     const existing = await tx.clinicMember.findFirst({
       where: {
         clinicId: clinic.id,
@@ -246,18 +273,7 @@ export async function resendInvite(
       where: { id: memberId, clinicId: clinic.id, status: 'INVITED' },
     });
     if (!row?.invitedEmail) throw new ClinicError(404, INVITE_NOT_FOUND);
-    const recent = await tx.clinicMember.count({
-      where: {
-        clinicId: clinic.id,
-        invitedAt: { gt: new Date(now.getTime() - 3_600_000) },
-      },
-    });
-    if (recent >= INVITE_LIMITS.perHour) {
-      throw new ClinicError(
-        429,
-        'Muitos convites em pouco tempo. Tente de novo em uma hora.'
-      );
-    }
+    await consumeInviteQuota(tx, clinic.id, ownerId, now);
     if (row.expiresAt <= now && row.billing === 'CLINIC') {
       await assertSeatFree(tx, clinic.id, clinic.seatLimit);
     }

@@ -424,6 +424,15 @@ describe('clínicas (real DB)', () => {
       await expect(
         team.createInvite(owner.id, 'lote20@example.com', 'SELF')
       ).rejects.toMatchObject({ status: 429 });
+      // Cancelling invitations does not give the quota back.
+      const pending = await prisma.clinicMember.findMany({
+        where: { clinicId, status: 'INVITED' },
+        select: { id: true },
+      });
+      for (const m of pending) await team.removeMember(owner.id, m.id);
+      await expect(
+        team.createInvite(owner.id, 'lote21@example.com', 'SELF')
+      ).rejects.toMatchObject({ status: 429 });
     });
   });
 
