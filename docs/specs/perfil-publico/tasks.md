@@ -26,6 +26,7 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
 - [x] T7 — Rota de moderação admin com auditoria — requisito: R9 — evidência: `__tests__/integration/api/public-profile-admin.test.ts`
 - [ ] T7a — Plano Profissional no Stripe (adiado, D7/D9)
 - [x] T7b — Folha "Para a família" em PDF separado (D8 revisado) — requisito: R10 — evidência: `__tests__/unit/public-profile/familyPage.test.ts`
+- [x] T7d — Foto de perfil (upload, WebP 512 sem EXIF, S3 privado, servida só com perfil visível, apagada na exclusão de conta) e redesenho visual (faixa da marca, etiquetas agrupadas, botão verde do WhatsApp fixo no celular, compartilhar perfil, chamada para fonoaudiólogas) — migração `20261224110640_public_profile_photo` — evidência: `photo.test.ts`, `public-profile-photo.test.ts`, `public-profile.docker.test.ts`, `user-erasure.docker.test.ts` + revisão visual local
 - [ ] T7c — Tela de moderação no painel de administração (lista de perfis + bloquear/liberar) — requisito: R9
 
 ## Fase 3 — interface

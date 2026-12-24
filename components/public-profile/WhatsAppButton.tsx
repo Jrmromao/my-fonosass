@@ -3,24 +3,30 @@ import { whatsappLink } from '@/lib/public-profile/whatsapp';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-700 focus-visible:ring-offset-2';
 
-/** "Falar no WhatsApp" (R4): a wa.me link; nothing about the visitor is stored. */
+/**
+ * "Falar no WhatsApp" (R4): a wa.me link; nothing about the visitor is stored.
+ * WhatsApp green (DESIGN_SYSTEM.md, "WhatsApp button").
+ */
 export function WhatsAppButton({
   whatsapp,
+  size = 'md',
   className = '',
 }: {
   whatsapp: string;
+  size?: 'md' | 'lg';
   className?: string;
 }) {
+  const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-11 px-5 text-sm';
   return (
     <a
       href={whatsappLink(whatsapp, WHATSAPP_GREETING)}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md bg-coral-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-coral-800 ${focusRing} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md bg-whatsapp-700 font-semibold text-white transition-colors hover:bg-whatsapp-800 ${sizing} ${focusRing} ${className}`}
     >
-      <WhatsAppIcon />
+      <WhatsAppIcon className={size === 'lg' ? 'h-6 w-6' : 'h-5 w-5'} />
       Falar no WhatsApp
     </a>
   );

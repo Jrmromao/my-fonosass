@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import type { PublicProfile } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { cityPath, profilePath } from './options';
+import { photoVersion } from './photo';
 
 export const SITE_URL = 'https://www.almanaquedafala.com.br';
 
@@ -28,6 +29,10 @@ export function toOwnerView(profile: PublicProfile, visible: boolean) {
     /** Published, not blocked and the subscription is active. */
     visible,
     profileUrl: profile.slug ? `${SITE_URL}${profilePath(profile.slug)}` : null,
+    /** Panel preview of the own photo (works before publishing too). */
+    photoUrl: profile.photoKey
+      ? `/api/painel/perfil-publico/foto?v=${photoVersion(profile.photoKey)}`
+      : null,
   };
 }
 

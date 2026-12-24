@@ -112,6 +112,12 @@ Text on every tone is `violet-950` / `neutral-600`. Groups sit in white
 `rounded-2xl` cards on the lavender page. Entries without published activities
 are not shown on the landing page.
 
+### WhatsApp button (exception to "buttons stay coral")
+- Only on links that open a WhatsApp chat (`wa.me`), e.g. "Falar no WhatsApp" on public profiles.
+- `bg-whatsapp-700 hover:bg-whatsapp-800 text-white` + the WhatsApp glyph (`components/public-profile/WhatsAppIcon.tsx`).
+- `whatsapp-700` is #075E54 (white text 7.7:1). Never the light brand greens (#25D366, #128C7E) behind white text: they fail AA.
+- On a screen with this button, it is the main action; other buttons use the outline style.
+
 ### Forbidden colors
 - ❌ NO hardcoded hex values in classes (`bg-[#...]`): use tokens
 - ❌ NO `gray-*` or `slate-*`: the neutral family is `neutral-*`

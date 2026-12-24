@@ -105,6 +105,7 @@ export async function GET(request: NextRequest) {
             published: user.publicProfile.published,
             publishedAt: user.publicProfile.publishedAt,
             includeFamilyPage: user.publicProfile.includeFamilyPage,
+            hasPhoto: !!user.publicProfile.photoKey,
             createdAt: user.publicProfile.createdAt,
             updatedAt: user.publicProfile.updatedAt,
           }

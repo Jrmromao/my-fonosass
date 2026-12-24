@@ -1,6 +1,7 @@
 import { prisma } from '@/app/db';
 import { apiError, apiOk } from '@/lib/api/response';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
+import { deletePhotoForErasure } from '@/lib/public-profile/service';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { stripe } from '@/lib/stripe';
 import { auth, clerkClient } from '@clerk/nextjs/server';
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
         id: true,
         role: true,
         subscriptions: { select: { paymentId: true } },
+        publicProfile: { select: { photoKey: true } },
         _count: {
           select: {
             createdActivities: true,
@@ -129,6 +131,11 @@ export async function POST(request: NextRequest) {
     ]);
     // Anonymous monthly download counters (ActivityDownloadStat) are kept:
     // they never referenced the user.
+
+    // Public profile photo in S3 (perfil público). Best effort: the row that
+    // pointed at it is gone, so the object is never served again.
+    const photoKey = user.publicProfile?.photoKey;
+    if (photoKey) await deletePhotoForErasure(photoKey);
 
     // 4. Last step: the login. Data is already gone if this fails; the flag
     //    stops it from being recreated until support finishes the deletion.

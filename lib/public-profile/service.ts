@@ -1,7 +1,9 @@
 import 'server-only';
 import { prisma } from '@/app/db';
 import { findCityByCode } from '@/lib/geo/municipios';
+import { logger } from '@/lib/logger';
 import { ConsentService } from '@/lib/services/consentService';
+import S3Service from '@/services/S3Service';
 import { Prisma, type PublicProfile } from '@prisma/client';
 import {
   CITY_INDEX_MIN_PROFILES,
@@ -9,6 +11,7 @@ import {
   type ModalityValue,
   type SpecialtyValue,
 } from './options';
+import { newPhotoKey, photoPath, processPhoto } from './photo';
 import type { PublicProfileInput } from './schema';
 import { visibleProfileWhere } from './visibility';
 
@@ -36,13 +39,30 @@ export const PUBLIC_SELECT = {
   modalities: true,
   bio: true,
   whatsapp: true,
+  photoKey: true,
   publishedAt: true,
   updatedAt: true,
 } satisfies Prisma.PublicProfileSelect;
 
-export type PublicProfileView = Prisma.PublicProfileGetPayload<{
+type PublicRow = Prisma.PublicProfileGetPayload<{
   select: typeof PUBLIC_SELECT;
-}> & { slug: string };
+}>;
+
+/** What public pages get: no user id, no S3 key (it contains the user id). */
+export type PublicProfileView = Omit<PublicRow, 'photoKey' | 'slug'> & {
+  slug: string;
+  /** /api/perfil-publico/foto/<slug>?v=..., or null without a photo. */
+  photoUrl: string | null;
+};
+
+function toPublicView(row: PublicRow): PublicProfileView {
+  const { photoKey, slug, ...rest } = row;
+  return {
+    ...rest,
+    slug: slug!,
+    photoUrl: photoKey && slug ? photoPath(slug, photoKey) : null,
+  };
+}
 
 export async function getOwnProfile(
   userId: string
@@ -203,7 +223,7 @@ export async function getVisibleProfileBySlug(
     where: { ...visibleProfileWhere(), slug },
     select: PUBLIC_SELECT,
   });
-  return profile as PublicProfileView | null;
+  return profile ? toPublicView(profile) : null;
 }
 
 export interface CityListing {
@@ -252,12 +272,72 @@ export async function listCityProfiles(params: {
   ]);
 
   return {
-    profiles: profiles as PublicProfileView[],
+    profiles: profiles.map(toPublicView),
     total,
     page,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
     cityTotal: cityTotal === -1 ? total : cityTotal,
   };
+}
+
+const PHOTO_BUCKET_SCOPE = 'public-profile';
+
+async function deletePhotoObject(key: string): Promise<void> {
+  try {
+    await S3Service.getInstance().deleteFile(PHOTO_BUCKET_SCOPE, key);
+  } catch (error) {
+    // The row no longer points at it; a leftover object is never served.
+    logger.error('public-profile', 'Failed to delete old photo object', error);
+  }
+}
+
+/** Replace the owner's photo. Requires a saved profile. */
+export async function setPhoto(
+  userId: string,
+  bytes: Buffer
+): Promise<PublicProfile> {
+  const profile = await getOwnProfile(userId);
+  if (!profile) {
+    throw new PublicProfileError(404, 'Salve o perfil antes de enviar a foto.');
+  }
+  const image = await processPhoto(bytes);
+  const key = newPhotoKey(userId);
+  await S3Service.getInstance().uploadFile(key, image, 'image/webp');
+  const updated = await prisma.publicProfile.update({
+    where: { id: profile.id },
+    data: { photoKey: key },
+  });
+  if (profile.photoKey) await deletePhotoObject(profile.photoKey);
+  return updated;
+}
+
+/** Remove the owner's photo (initials are shown instead). */
+export async function removePhoto(
+  userId: string
+): Promise<PublicProfile | null> {
+  const profile = await getOwnProfile(userId);
+  if (!profile) return null;
+  if (!profile.photoKey) return profile;
+  const updated = await prisma.publicProfile.update({
+    where: { id: profile.id },
+    data: { photoKey: null },
+  });
+  await deletePhotoObject(profile.photoKey);
+  return updated;
+}
+
+/** S3 key of a public profile's photo, only while the profile is visible. */
+export async function getVisiblePhotoKey(slug: string): Promise<string | null> {
+  const row = await prisma.publicProfile.findFirst({
+    where: { ...visibleProfileWhere(), slug },
+    select: { photoKey: true },
+  });
+  return row?.photoKey ?? null;
+}
+
+/** Delete a photo object during account erasure (after the rows are gone). */
+export async function deletePhotoForErasure(key: string): Promise<void> {
+  await deletePhotoObject(key);
 }
 
 export interface SitemapProfile {

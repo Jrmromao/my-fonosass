@@ -700,6 +700,8 @@ model PublicProfile {
   whatsapp          String
   published         Boolean            @default(false)
   publishedAt       DateTime?
+  /// S3 key of the profile photo (public-profiles/<userId>/<uuid>.webp).
+  photoKey          String?
   /// Extra "Para a família" sheet offered for download in the panel.
   includeFamilyPage Boolean            @default(true)
   /// Set by an admin; the owner cannot publish while true.
