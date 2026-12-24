@@ -1,0 +1,850 @@
+/**
+ * @jest-environment node
+ *
+ * Clinic API routes (docs/specs/clinicas): real route handlers, guard
+ * (SecurityMiddleware, flag, subscriber check) and Zod schemas; the clinic
+ * domain modules, Clerk, CSRF and the rate limiter are mocked. Behaviour of
+ * the domain itself is covered against a real database in
+ * clinics.docker.test.ts.
+ */
+jest.mock('next/server', () => {
+  class NextResponse extends Response {
+    static json(data: unknown, init?: ResponseInit) {
+      return new NextResponse(JSON.stringify(data), {
+        ...init,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(init?.headers as Record<string, string>),
+        },
+      });
+    }
+  }
+  return { NextResponse, NextRequest: Request };
+});
+const mockAuth = jest.fn(async () => ({ userId: 'user_1' as string | null }));
+const mockGetUser = jest.fn(async (_id: string) => ({
+  primaryEmailAddressId: 'e1',
+  emailAddresses: [
+    {
+      id: 'e1',
+      emailAddress: 'Ana@Example.com',
+      verification: { status: 'verified' as string },
+    },
+  ],
+}));
+jest.mock('@clerk/nextjs/server', () => ({
+  auth: () => mockAuth(),
+  clerkClient: async () => ({
+    users: { getUser: (id: string) => mockGetUser(id) },
+  }),
+}));
+const mockCsrf = jest.fn(() => true);
+jest.mock('@/lib/security/csrf', () => ({ validateCSRF: () => mockCsrf() }));
+jest.mock('@/lib/security/rateLimiter', () => ({
+  rateLimiters: {
+    general: {
+      checkAsync: async () => ({
+        success: true,
+        remaining: 1,
+        resetTime: 0,
+        totalHits: 1,
+      }),
+      config: { maxRequests: 100 },
+    },
+    fileUpload: {
+      checkAsync: async () => ({
+        success: true,
+        remaining: 1,
+        resetTime: 0,
+        totalHits: 1,
+      }),
+      config: { maxRequests: 100 },
+    },
+  },
+}));
+jest.mock('@/lib/monitoring/errorTracker', () => ({
+  ErrorTracker: { logError: jest.fn(), logAPIError: jest.fn() },
+  AuthenticationError: class extends Error {},
+}));
+jest.mock('@/lib/monitoring/performanceMonitor', () => ({
+  PerformanceMonitor: { startRequest: () => 'r' },
+}));
+jest.mock('@/lib/logger', () => ({
+  logger: {
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn(),
+    debug: jest.fn(),
+  },
+}));
+jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
+jest.mock('@/lib/auth/dbUser', () => ({
+  getOrCreateDbUser: async () => ({
+    id: 'db-user-1',
+    role: 'USER',
+    email: 'ana@example.com',
+  }),
+}));
+const mockAccess = jest.fn(async () => ({
+  isAdmin: false,
+  subscribed: true,
+  viewAs: null,
+}));
+jest.mock('@/lib/auth/viewAs', () => ({
+  getEffectiveAccess: () => mockAccess(),
+}));
+const mockAudit = jest.fn(async (_i: { action: string }) => true);
+jest.mock('@/lib/audit/audit', () => ({
+  ...jest.requireActual('@/lib/audit/audit'),
+  recordAudit: (i: { action: string }) => mockAudit(i),
+}));
+const mockRequireAdmin = jest.fn(async () => ({
+  userId: 'admin_1',
+  dbUserId: 'db-admin',
+}));
+jest.mock('@/lib/activities/approval', () => {
+  class AuthzError extends Error {
+    status: 401 | 403;
+    constructor(code: 401 | 403) {
+      super('authz');
+      this.status = code;
+    }
+  }
+  return { AuthzError, requireAdmin: () => mockRequireAdmin() };
+});
+jest.mock('@/app/db', () => ({
+  prisma: {
+    user: {
+      findUnique: jest.fn(async () => ({
+        email: 'dona@example.com',
+        fullName: 'Dona',
+      })),
+    },
+  },
+}));
+const mockEmail = {
+  sendClinicReviewResult: jest.fn(async (_i: unknown) => undefined),
+};
+jest.mock('@/services/emailService', () => ({ EmailService: mockEmail }));
+
+import { ClinicError } from '@/lib/clinics/errors';
+
+const clinicRow = {
+  id: 'c1',
+  ownerId: 'db-user-1',
+  handle: 'clinica.fala',
+  name: 'Clínica Fala',
+  cnpj: '11222333000181',
+  showCnpj: false,
+  cep: '89700000',
+  street: 'Rua',
+  number: '1',
+  complement: null,
+  neighborhood: 'Centro',
+  uf: 'SC',
+  cityIbgeCode: 4204301,
+  whatsapp: '49999991234',
+  phone: null,
+  hours: null,
+  instagram: null,
+  website: null,
+  bio: null,
+  logoKey: null,
+  status: 'DRAFT',
+  rejectionReason: null,
+  needsReview: false,
+  suspended: false,
+  suspendedAt: null,
+  published: false,
+  submittedAt: null,
+  approvedAt: null,
+  seatLimit: 5,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+const mockService = {
+  getOwnClinic: jest.fn(
+    async (_o: string) => clinicRow as typeof clinicRow | null
+  ),
+  isClinicVisible: jest.fn(async (_id: string) => false),
+  saveClinic: jest.fn(async (_o: string, _i: unknown) => ({
+    clinic: clinicRow,
+    previousHandle: null,
+  })),
+  submitClinic: jest.fn(async (_o: string) => ({
+    ...clinicRow,
+    status: 'PENDING_REVIEW',
+  })),
+  unpublishClinic: jest.fn(async (_o: string) => clinicRow),
+  isClinicHandleAvailable: jest.fn(async (_o: string, _h: string) => true),
+  moderateClinic: jest.fn(async (_id: string, _i: unknown) => ({
+    clinic: { ...clinicRow, status: 'APPROVED' },
+    stoppedPaying: false,
+    resumedPaying: false,
+  })),
+  setSeatLimit: jest.fn(async (_id: string, n: number) => ({
+    ...clinicRow,
+    seatLimit: n,
+  })),
+  listClinicsForAdmin: jest.fn(async () => ({
+    clinics: [],
+    page: 1,
+    total: 0,
+    totalPages: 1,
+  })),
+};
+jest.mock('@/lib/clinics/service', () => ({
+  getOwnClinic: (o: string) => mockService.getOwnClinic(o),
+  isClinicVisible: (id: string) => mockService.isClinicVisible(id),
+  saveClinic: (o: string, i: unknown) => mockService.saveClinic(o, i),
+  submitClinic: (o: string) => mockService.submitClinic(o),
+  unpublishClinic: (o: string) => mockService.unpublishClinic(o),
+  isClinicHandleAvailable: (o: string, h: string) =>
+    mockService.isClinicHandleAvailable(o, h),
+  moderateClinic: (id: string, i: unknown) => mockService.moderateClinic(id, i),
+  setSeatLimit: (id: string, n: number) => mockService.setSeatLimit(id, n),
+  listClinicsForAdmin: () => mockService.listClinicsForAdmin(),
+}));
+
+const mockTeam = {
+  getTeam: jest.fn(async (_id: string) => ({
+    seatLimit: 5,
+    seatsUsed: 0,
+    members: [],
+  })),
+  createInvite: jest.fn(async (_o: string, _e: string, _b: string) => ({
+    id: 'm1',
+  })),
+  resendInvite: jest.fn(async (_o: string, _m: string) => undefined),
+  changeBilling: jest.fn(
+    async (_o: string, _m: string, _b: string) => undefined
+  ),
+  removeMember: jest.fn(async (_o: string, _m: string) => undefined),
+  getMyClinics: jest.fn(async (_u: string, _e: string) => ({
+    invites: [],
+    clinics: [],
+  })),
+  acceptInvite: jest.fn(
+    async (_p: { verifiedEmail: string; confirmOwnCancel: boolean }) => ({
+      ownCancelScheduled: false,
+      ownSubscriptionEndsAt: null as Date | null,
+    })
+  ),
+  declineInvite: jest.fn(async (_p: unknown) => undefined),
+  leaveClinic: jest.fn(async (_u: string, _c: string) => undefined),
+  keepOwnSubscription: jest.fn(async (_u: string, _c: string) => undefined),
+  chooseFreeAccount: jest.fn(async (_u: string, _c: string) => undefined),
+};
+jest.mock('@/lib/clinics/team', () => ({
+  getTeam: (id: string) => mockTeam.getTeam(id),
+  createInvite: (o: string, e: string, b: string) =>
+    mockTeam.createInvite(o, e, b),
+  resendInvite: (o: string, m: string) => mockTeam.resendInvite(o, m),
+  changeBilling: (o: string, m: string, b: string) =>
+    mockTeam.changeBilling(o, m, b),
+  removeMember: (o: string, m: string) => mockTeam.removeMember(o, m),
+  getMyClinics: (u: string, e: string) => mockTeam.getMyClinics(u, e),
+  acceptInvite: (p: { verifiedEmail: string; confirmOwnCancel: boolean }) =>
+    mockTeam.acceptInvite(p),
+  declineInvite: (p: unknown) => mockTeam.declineInvite(p),
+  leaveClinic: (u: string, c: string) => mockTeam.leaveClinic(u, c),
+  keepOwnSubscription: (u: string, c: string) =>
+    mockTeam.keepOwnSubscription(u, c),
+  chooseFreeAccount: (u: string, c: string) => mockTeam.chooseFreeAccount(u, c),
+}));
+const mockLife = {
+  onClinicSuspended: jest.fn(async (_id: string) => 1),
+  onClinicUnsuspended: jest.fn(async (_id: string) => 1),
+  runClinicAccessJob: jest.fn(async () => ({
+    reminders: 1,
+    endNotices: 0,
+    expiredInvites: 2,
+  })),
+};
+jest.mock('@/lib/clinics/lifecycle', () => ({
+  onClinicSuspended: (id: string) => mockLife.onClinicSuspended(id),
+  onClinicUnsuspended: (id: string) => mockLife.onClinicUnsuspended(id),
+  runClinicAccessJob: () => mockLife.runClinicAccessJob(),
+}));
+
+const headers = {
+  'content-type': 'application/json',
+  'user-agent': 'jest',
+  accept: '*/*',
+  'accept-language': 'pt-BR',
+};
+
+type Method = 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE';
+
+async function call(
+  route: string,
+  method: Method,
+  opts: {
+    body?: unknown;
+    params?: Record<string, string>;
+    url?: string;
+    headers?: Record<string, string>;
+  } = {}
+): Promise<Response> {
+  const mod = await import(`@/app/api/${route}/route`);
+  const handler = mod[method] as (
+    req: unknown,
+    ctx?: unknown
+  ) => Promise<Response>;
+  const url = opts.url ?? `http://localhost/api/${route}`;
+  return handler(
+    new Request(url, {
+      method,
+      headers: { ...headers, ...opts.headers },
+      body:
+        opts.body === undefined
+          ? undefined
+          : typeof opts.body === 'string'
+            ? opts.body
+            : JSON.stringify(opts.body),
+    }),
+    opts.params ? { params: Promise.resolve(opts.params) } : undefined
+  );
+}
+
+const validClinic = {
+  name: 'Clínica Fala',
+  handle: '@Clinica.Fala',
+  cnpj: '11.222.333/0001-81',
+  cep: '89700-000',
+  street: 'Rua',
+  number: '1',
+  neighborhood: 'Centro',
+  uf: 'SC',
+  cityIbgeCode: 4204301,
+  whatsapp: '(49) 99999-1234',
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'true';
+  process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
+  mockAuth.mockResolvedValue({ userId: 'user_1' });
+  mockAccess.mockResolvedValue({
+    isAdmin: false,
+    subscribed: true,
+    viewAs: null,
+  });
+  mockCsrf.mockReturnValue(true);
+  mockService.getOwnClinic.mockResolvedValue(clinicRow);
+});
+
+describe('owner routes /api/painel/clinica', () => {
+  it('should return 404 for every route when the clinics flag is off', async () => {
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'false';
+    expect((await call('painel/clinica', 'GET')).status).toBe(404);
+    expect((await call('painel/convites-clinica', 'GET')).status).toBe(404);
+    expect((await call('admin/clinicas', 'GET')).status).toBe(404);
+    expect(mockService.getOwnClinic).not.toHaveBeenCalled();
+  });
+
+  it('should return 404 when the public profile flag is off (clinics depend on it)', async () => {
+    process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'false';
+    expect((await call('painel/clinica', 'GET')).status).toBe(404);
+  });
+
+  it('should return the clinic and the team, without the owner id', async () => {
+    const res = await call('painel/clinica', 'GET');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    const { data } = await res.json();
+    expect(data.clinic).toMatchObject({
+      handle: 'clinica.fala',
+      visible: false,
+    });
+    expect(data.clinic.ownerId).toBeUndefined();
+    expect(data.team).toEqual({ seatLimit: 5, seatsUsed: 0, members: [] });
+  });
+
+  it('should return 401 when not signed in and 403 for non-subscribers', async () => {
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await call('painel/clinica', 'GET')).status).toBe(401);
+    mockAuth.mockResolvedValue({ userId: 'user_1' });
+    mockAccess.mockResolvedValue({
+      isAdmin: false,
+      subscribed: false,
+      viewAs: null,
+    });
+    const res = await call('painel/clinica', 'PUT', { body: validClinic });
+    expect(res.status).toBe(403);
+    expect(mockService.saveClinic).not.toHaveBeenCalled();
+  });
+
+  it('should save a valid clinic with normalized fields', async () => {
+    const res = await call('painel/clinica', 'PUT', { body: validClinic });
+    expect(res.status).toBe(200);
+    expect(mockService.saveClinic).toHaveBeenCalledWith(
+      'db-user-1',
+      expect.objectContaining({
+        handle: 'clinica.fala',
+        cnpj: '11222333000181',
+        cep: '89700000',
+      })
+    );
+  });
+
+  it('should return 400 with field errors for invalid input and unknown fields', async () => {
+    const res = await call('painel/clinica', 'PUT', {
+      body: { ...validClinic, cnpj: '123' },
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).fields.cnpj).toBeDefined();
+    expect(
+      (
+        await call('painel/clinica', 'PUT', {
+          body: { ...validClinic, ownerId: 'x' },
+        })
+      ).status
+    ).toBe(400);
+    expect(
+      (await call('painel/clinica', 'PUT', { body: 'not json' })).status
+    ).toBe(400);
+  });
+
+  it('should return 409 with a handle field error when the @ is taken', async () => {
+    mockService.saveClinic.mockRejectedValueOnce(
+      new ClinicError(409, 'Este nome de usuário já está em uso.')
+    );
+    const res = await call('painel/clinica', 'PUT', { body: validClinic });
+    expect(res.status).toBe(409);
+    expect((await res.json()).fields.handle).toEqual([
+      'Este nome de usuário já está em uso.',
+    ]);
+  });
+
+  it('should refuse writes without a valid CSRF token', async () => {
+    mockCsrf.mockReturnValue(false);
+    const res = await call('painel/clinica', 'PUT', { body: validClinic });
+    expect(res.status).toBe(403);
+    expect(mockService.saveClinic).not.toHaveBeenCalled();
+  });
+
+  it('should hide unexpected errors behind a pt-BR message', async () => {
+    mockService.saveClinic.mockRejectedValueOnce(new Error('SQL detail'));
+    const res = await call('painel/clinica', 'PUT', { body: validClinic });
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('SQL');
+  });
+
+  it('should check a handle: invalid, taken and free', async () => {
+    const check = (nome: string) =>
+      call('painel/clinica/usuario', 'GET', {
+        url: `http://localhost/api/painel/clinica/usuario?nome=${nome}`,
+      });
+    expect((await (await check('a')).json()).data.available).toBe(false);
+    mockService.isClinicHandleAvailable.mockResolvedValueOnce(false);
+    expect((await (await check('clinica.fala')).json()).data).toMatchObject({
+      available: false,
+    });
+    expect((await (await check('clinica.fala')).json()).data).toMatchObject({
+      available: true,
+    });
+    expect((await check('x'.repeat(41))).status).toBe(400);
+  });
+
+  it('should submit only with explicit consent', async () => {
+    expect(
+      (await call('painel/clinica/enviar', 'POST', { body: {} })).status
+    ).toBe(400);
+    const res = await call('painel/clinica/enviar', 'POST', {
+      body: { consent: true },
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.clinic.status).toBe('PENDING_REVIEW');
+  });
+
+  it('should pass a suspended clinic refusal through (403)', async () => {
+    mockService.submitClinic.mockRejectedValueOnce(
+      new ClinicError(403, 'Esta clínica foi suspensa.')
+    );
+    expect(
+      (await call('painel/clinica/enviar', 'POST', { body: { consent: true } }))
+        .status
+    ).toBe(403);
+  });
+
+  it('should take the clinic offline', async () => {
+    expect((await call('painel/clinica/despublicar', 'POST')).status).toBe(200);
+    expect(mockService.unpublishClinic).toHaveBeenCalledWith('db-user-1');
+  });
+
+  it('should invite by e-mail with "A clínica paga" by default and map seat and rate errors', async () => {
+    const res = await call('painel/clinica/convites', 'POST', {
+      body: { email: ' Bia@Example.com ' },
+    });
+    expect(res.status).toBe(201);
+    expect(mockTeam.createInvite).toHaveBeenCalledWith(
+      'db-user-1',
+      'bia@example.com',
+      'CLINIC'
+    );
+
+    expect(
+      (await call('painel/clinica/convites', 'POST', { body: { email: 'x' } }))
+        .status
+    ).toBe(400);
+    mockTeam.createInvite.mockRejectedValueOnce(
+      new ClinicError(422, 'Vagas esgotadas.')
+    );
+    expect(
+      (
+        await call('painel/clinica/convites', 'POST', {
+          body: { email: 'a@b.com' },
+        })
+      ).status
+    ).toBe(422);
+    mockTeam.createInvite.mockRejectedValueOnce(
+      new ClinicError(429, 'Muitos convites.')
+    );
+    expect(
+      (
+        await call('painel/clinica/convites', 'POST', {
+          body: { email: 'a@b.com' },
+        })
+      ).status
+    ).toBe(429);
+  });
+
+  it('should resend an invitation', async () => {
+    const res = await call('painel/clinica/convites/[id]/reenviar', 'POST', {
+      params: { id: 'm1' },
+    });
+    expect(res.status).toBe(200);
+    expect(mockTeam.resendInvite).toHaveBeenCalledWith('db-user-1', 'm1');
+    expect(
+      (
+        await call('painel/clinica/convites/[id]/reenviar', 'POST', {
+          params: { id: '' },
+        })
+      ).status
+    ).toBe(400);
+  });
+
+  it('should change who pays and remove a member, with audit events', async () => {
+    const patch = await call('painel/clinica/equipe/[memberId]', 'PATCH', {
+      params: { memberId: 'm1' },
+      body: { billing: 'SELF' },
+    });
+    expect(patch.status).toBe(200);
+    expect(mockTeam.changeBilling).toHaveBeenCalledWith(
+      'db-user-1',
+      'm1',
+      'SELF'
+    );
+    expect(
+      (
+        await call('painel/clinica/equipe/[memberId]', 'PATCH', {
+          params: { memberId: 'm1' },
+          body: {},
+        })
+      ).status
+    ).toBe(400);
+
+    const del = await call('painel/clinica/equipe/[memberId]', 'DELETE', {
+      params: { memberId: 'm1' },
+    });
+    expect(del.status).toBe(200);
+    expect(mockAudit.mock.calls.map((c) => c[0].action)).toEqual([
+      'clinic.member.billing_change',
+      'clinic.member.end',
+    ]);
+  });
+});
+
+describe('professional routes', () => {
+  it('should list invitations by the live verified e-mail, without needing a subscription', async () => {
+    mockAccess.mockResolvedValue({
+      isAdmin: false,
+      subscribed: false,
+      viewAs: null,
+    });
+    const res = await call('painel/convites-clinica', 'GET');
+    expect(res.status).toBe(200);
+    expect(mockTeam.getMyClinics).toHaveBeenCalledWith(
+      'db-user-1',
+      'ana@example.com'
+    );
+  });
+
+  it('should not use an unverified e-mail to find invitations', async () => {
+    mockGetUser.mockResolvedValueOnce({
+      primaryEmailAddressId: 'e1',
+      emailAddresses: [
+        {
+          id: 'e1',
+          emailAddress: 'ana@example.com',
+          verification: { status: 'unverified' },
+        },
+      ],
+    });
+    await call('painel/convites-clinica', 'GET');
+    expect(mockTeam.getMyClinics).toHaveBeenCalledWith('db-user-1', '');
+  });
+
+  it('should return 401 when not signed in', async () => {
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await call('painel/convites-clinica', 'GET')).status).toBe(401);
+    expect(
+      (
+        await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+          params: { id: 'm1' },
+          body: {},
+        })
+      ).status
+    ).toBe(401);
+  });
+
+  it('should accept with the verified e-mail and pass the own-cancel confirmation, with audit', async () => {
+    const res = await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+      params: { id: 'm1' },
+      body: { confirmOwnCancel: true },
+    });
+    expect(res.status).toBe(200);
+    expect(mockTeam.acceptInvite).toHaveBeenCalledWith({
+      userId: 'db-user-1',
+      verifiedEmail: 'ana@example.com',
+      memberId: 'm1',
+      confirmOwnCancel: true,
+    });
+    expect(mockAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'clinic.member.accept' })
+    );
+  });
+
+  it('should refuse acceptance without a verified e-mail (403) and with invalid body (400)', async () => {
+    mockGetUser.mockResolvedValueOnce({
+      primaryEmailAddressId: 'e1',
+      emailAddresses: [
+        {
+          id: 'e1',
+          emailAddress: 'ana@example.com',
+          verification: { status: 'unverified' },
+        },
+      ],
+    });
+    expect(
+      (
+        await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+          params: { id: 'm1' },
+          body: {},
+        })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+          params: { id: 'm1' },
+          body: { confirmOwnCancel: false },
+        })
+      ).status
+    ).toBe(400);
+    expect(mockTeam.acceptInvite).not.toHaveBeenCalled();
+  });
+
+  it('should map acceptance refusals: own-cancel confirmation (400), expired (410), Stripe (502)', async () => {
+    for (const status of [400, 410, 502] as const) {
+      mockTeam.acceptInvite.mockRejectedValueOnce(new ClinicError(status, 'x'));
+      const res = await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+        params: { id: 'm1' },
+        body: {},
+      });
+      expect(res.status).toBe(status);
+    }
+    expect(mockAudit).not.toHaveBeenCalled();
+  });
+
+  it('should decline, leave, keep the own subscription and choose the free account', async () => {
+    expect(
+      (
+        await call('painel/convites-clinica/[id]/recusar', 'POST', {
+          params: { id: 'm1' },
+        })
+      ).status
+    ).toBe(200);
+    expect(
+      (
+        await call('painel/clinicas/[id]/sair', 'POST', {
+          params: { id: 'c1' },
+        })
+      ).status
+    ).toBe(200);
+    expect(mockTeam.leaveClinic).toHaveBeenCalledWith('db-user-1', 'c1');
+    expect(
+      (
+        await call('painel/clinicas/[id]/manter-assinatura', 'POST', {
+          params: { id: 'c1' },
+        })
+      ).status
+    ).toBe(200);
+    expect(
+      (
+        await call('painel/clinicas/[id]/continuar', 'POST', {
+          params: { id: 'c1' },
+          body: { choice: 'FREE_ACCOUNT' },
+        })
+      ).status
+    ).toBe(200);
+    expect(mockTeam.chooseFreeAccount).toHaveBeenCalledWith('db-user-1', 'c1');
+    expect(mockAudit.mock.calls.map((c) => c[0].action)).toEqual([
+      'clinic.member.end',
+      'clinic.member.keep_own_subscription',
+      'clinic.member.continuation',
+    ]);
+  });
+
+  it('should return 400 for an invalid continuation choice and 409 when nothing is pending', async () => {
+    expect(
+      (
+        await call('painel/clinicas/[id]/continuar', 'POST', {
+          params: { id: 'c1' },
+          body: { choice: 'DELETE' },
+        })
+      ).status
+    ).toBe(400);
+    mockTeam.keepOwnSubscription.mockRejectedValueOnce(
+      new ClinicError(409, 'Nada a desfazer.')
+    );
+    expect(
+      (
+        await call('painel/clinicas/[id]/manter-assinatura', 'POST', {
+          params: { id: 'c1' },
+        })
+      ).status
+    ).toBe(409);
+  });
+});
+
+describe('admin routes /api/admin/clinicas', () => {
+  it('should list the queue for admins and refuse others (401, 403)', async () => {
+    expect((await call('admin/clinicas', 'GET')).status).toBe(200);
+    const { AuthzError } = jest.requireMock('@/lib/activities/approval') as {
+      AuthzError: new (s: 401 | 403) => Error;
+    };
+    mockRequireAdmin.mockRejectedValueOnce(new AuthzError(403));
+    expect((await call('admin/clinicas', 'GET')).status).toBe(403);
+    mockRequireAdmin.mockRejectedValueOnce(new AuthzError(401));
+    expect((await call('admin/clinicas', 'GET')).status).toBe(401);
+  });
+
+  it('should approve, audit and e-mail the owner', async () => {
+    const res = await call('admin/clinicas/[id]/moderar', 'POST', {
+      params: { id: 'c1' },
+      body: { action: 'approve' },
+    });
+    expect(res.status).toBe(200);
+    expect(mockAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.clinic.approve',
+        actorId: 'db-admin',
+      })
+    );
+    expect(mockEmail.sendClinicReviewResult).toHaveBeenCalledWith(
+      expect.objectContaining({ approved: true })
+    );
+  });
+
+  it('should start the team grace when suspending', async () => {
+    mockService.moderateClinic.mockResolvedValueOnce({
+      clinic: { ...clinicRow, status: 'APPROVED', suspended: true },
+      stoppedPaying: true,
+      resumedPaying: false,
+    });
+    await call('admin/clinicas/[id]/moderar', 'POST', {
+      params: { id: 'c1' },
+      body: { action: 'suspend' },
+    });
+    expect(mockLife.onClinicSuspended).toHaveBeenCalledWith('c1');
+    expect(mockEmail.sendClinicReviewResult).not.toHaveBeenCalled();
+  });
+
+  it('should return 400 for an invalid action or a rejection without reason', async () => {
+    expect(
+      (
+        await call('admin/clinicas/[id]/moderar', 'POST', {
+          params: { id: 'c1' },
+          body: { action: 'delete' },
+        })
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await call('admin/clinicas/[id]/moderar', 'POST', {
+          params: { id: 'c1' },
+          body: { action: 'reject' },
+        })
+      ).status
+    ).toBe(400);
+  });
+
+  it('should set seats and map 422 below the seats in use', async () => {
+    const res = await call('admin/clinicas/[id]/vagas', 'POST', {
+      params: { id: 'c1' },
+      body: { seatLimit: 8 },
+    });
+    expect((await res.json()).data.seatLimit).toBe(8);
+    expect(
+      (
+        await call('admin/clinicas/[id]/vagas', 'POST', {
+          params: { id: 'c1' },
+          body: { seatLimit: 0 },
+        })
+      ).status
+    ).toBe(400);
+    mockService.setSeatLimit.mockRejectedValueOnce(
+      new ClinicError(422, 'Já usa 3 vagas.')
+    );
+    expect(
+      (
+        await call('admin/clinicas/[id]/vagas', 'POST', {
+          params: { id: 'c1' },
+          body: { seatLimit: 2 },
+        })
+      ).status
+    ).toBe(422);
+  });
+});
+
+describe('cron /api/cron/clinic-access', () => {
+  const cron = (auth?: string) =>
+    call('cron/clinic-access', 'GET', {
+      headers: auth ? { authorization: auth } : {},
+    });
+
+  it('should refuse without the secret or with a wrong one (401)', async () => {
+    process.env.CRON_SECRET = 'segredo-de-teste';
+    expect((await cron()).status).toBe(401);
+    expect((await cron('Bearer errado')).status).toBe(401);
+    expect(mockLife.runClinicAccessJob).not.toHaveBeenCalled();
+  });
+
+  it('should refuse when CRON_SECRET is not configured', async () => {
+    delete process.env.CRON_SECRET;
+    expect((await cron('Bearer ')).status).toBe(401);
+  });
+
+  it('should run the job with the right secret', async () => {
+    process.env.CRON_SECRET = 'segredo-de-teste';
+    const res = await cron('Bearer segredo-de-teste');
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toEqual({
+      reminders: 1,
+      endNotices: 0,
+      expiredInvites: 2,
+    });
+  });
+
+  it('should skip the job when the flag is off', async () => {
+    process.env.CRON_SECRET = 'segredo-de-teste';
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'false';
+    expect((await (await cron('Bearer segredo-de-teste')).json()).data).toEqual(
+      { skipped: true }
+    );
+    expect(mockLife.runClinicAccessJob).not.toHaveBeenCalled();
+  });
+});

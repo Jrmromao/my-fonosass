@@ -1,6 +1,12 @@
 {
   "buildCommand": "prisma generate && node scripts/vercel-migrate.mjs && next build",
   "regions": ["dub1"],
+  "crons": [
+    {
+      "path": "/api/cron/clinic-access",
+      "schedule": "0 11 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
