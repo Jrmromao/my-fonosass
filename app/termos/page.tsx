@@ -5,7 +5,7 @@ import {
   Section,
 } from '@/components/legal/LegalPage';
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import { PRO_PLAN, formatBRL } from '@/lib/pricing';
 import type { Metadata } from 'next';
@@ -26,6 +26,7 @@ export default function TermsPage() {
   // Sections are numbered in order; the public profile section exists only
   // while the feature is enabled (docs/specs/perfil-publico).
   const publicProfile = isPublicProfileEnabled();
+  const clinics = isClinicsEnabled();
   let n = 0;
   const t = (title: string) => `${++n}. ${title}`;
 
@@ -215,6 +216,54 @@ export default function TermsPage() {
             outra pessoa e remover links para redes ou sites que descumpram
             estas regras. O perfil sai do site quando você o despublica, quando
             a assinatura termina ou quando você exclui a conta.
+          </p>
+        </Section>
+      )}
+
+      {clinics && (
+        <Section id="clinicas" title={t('Clínicas e equipe')}>
+          <p>
+            Assinantes podem cadastrar uma clínica com página própria
+            (&ldquo;@clinica&rdquo;) e convidar profissionais para a equipe. Ao
+            cadastrar, a responsável declara e se compromete que:
+          </p>
+          <ul>
+            <li>
+              responde pela clínica, e o CNPJ e o endereço informados são
+              verdadeiros e da clínica;
+            </li>
+            <li>
+              só convida profissionais que atendem na clínica, com o e-mail que
+              elas usam, e só para aparecerem na equipe se aceitarem;
+            </li>
+            <li>
+              o conteúdo segue as mesmas regras de publicidade do perfil
+              público.
+            </li>
+          </ul>
+          <p>
+            Toda clínica passa por aprovação antes de ir ao ar. Podemos recusar
+            ou suspender uma clínica que descumpra estas regras; suspensa, ela
+            sai do site.
+          </p>
+          <p>
+            <strong>Acesso pago pela clínica.</strong> A clínica escolhe, para
+            cada profissional, entre &ldquo;A clínica paga&rdquo; (a
+            profissional tem acesso completo enquanto estiver na equipe) e
+            &ldquo;Só vincular&rdquo; (ela aparece na equipe e paga a própria
+            assinatura). A conta, o perfil e o @ da profissional continuam sendo
+            dela, e a clínica não pode editá-los.
+          </p>
+          <p>
+            Se a profissional já assina e aceita &ldquo;A clínica paga&rdquo;, a
+            assinatura dela é cancelada no fim do período já pago, só com o
+            aceite dela, sem novas cobranças e sem reembolso do período em
+            curso. Quando a clínica deixa de pagar (saída, remoção, troca para
+            &ldquo;Só vincular&rdquo;, suspensão ou fim da assinatura da
+            responsável), a profissional mantém o acesso por mais 14 dias e
+            escolhe entre assinar por conta própria, manter a conta gratuita ou
+            excluir a conta. Sem resposta, a conta continua gratuita: nada é
+            apagado nem cobrado sem pedido dela.
           </p>
         </Section>
       )}

@@ -7,7 +7,9 @@ import {
 } from '@/components/dashboard/ActivityReviewPanel';
 import { AnalyticsPanel } from '@/components/dashboard/AnalyticsPanel';
 import { BuildBadge } from '@/components/dashboard/BuildBadge';
+import { ClinicModerationPanel } from '@/components/dashboard/ClinicModerationPanel';
 import { ReleaseNotesPanel } from '@/components/dashboard/ReleaseNotesPanel';
+import { isClinicsEnabled } from '@/lib/features';
 import { AdminPanel } from '@/components/settings/AdminPanel';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TONES } from '@/components/library/tones';
@@ -25,6 +27,10 @@ const TABS = [
   // Testing ("Ver como"), free activities of the month, topic texts. Used to
   // live in Perfil > Administração.
   { value: 'ferramentas', label: 'Ferramentas' },
+  // Clinic approval queue (docs/specs/clinicas), behind its flag.
+  ...(isClinicsEnabled()
+    ? ([{ value: 'clinicas', label: 'Clínicas' }] as const)
+    : []),
 ] as const;
 
 // 2x2 equal segments on phones (all visible, nothing scrolls), one compact
@@ -117,6 +123,12 @@ export default function AdminResourcesPage() {
           <TabsContent value="ferramentas" className={panelClass}>
             <AdminPanel />
           </TabsContent>
+
+          {isClinicsEnabled() && (
+            <TabsContent value="clinicas" className={panelClass}>
+              <ClinicModerationPanel />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>

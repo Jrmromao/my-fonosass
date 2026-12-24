@@ -1,7 +1,7 @@
 import { prisma } from '@/app/db';
 import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import {
   CITY_PAGES_PATH,
   cityPath,
@@ -98,6 +98,21 @@ async function getPublicProfileEntries(): Promise<SitemapEntry[]> {
 // show up without a deploy.
 export const revalidate = 3600;
 
+// Visible clinics (docs/specs/clinicas, R9).
+async function getClinicEntries(): Promise<SitemapEntry[]> {
+  if (!isClinicsEnabled()) return [];
+  try {
+    const { listSitemapClinics } = await import('@/lib/clinics/service');
+    return (await listSitemapClinics()).map((c) => ({
+      url: `${BASE_URL}${profilePath(c.handle)}`,
+      lastModified: c.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    logger.error('sitemap-xml', 'Sitemap: could not load clinics', error);
+    return [];
+  }
+}
+
 async function getTopicEntries(): Promise<SitemapEntry[]> {
   const counts = await getPublicTopicCounts();
   return [
@@ -144,6 +159,7 @@ export async function GET() {
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
     ...(await getPublicProfileEntries()),
+    ...(await getClinicEntries()),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

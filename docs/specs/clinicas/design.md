@@ -67,9 +67,14 @@
 - **Alternativas:** convite só por `@usuario` (versão anterior; não cobre
   quem não tem conta); convites do próprio Clerk (Invitations API) — dá para
   usar no envio, mas o vínculo continua decidido no nosso servidor.
-- **Consequências:** `getOrCreateDbUser` ganha um passo que liga convites
-  pendentes ao e-mail confirmado; o e-mail do convite é apagado quando o
-  vínculo nasce ou o convite expira.
+- **Consequências:** o servidor lê ao vivo no Clerk o e-mail primário e se
+  ele está confirmado, ao listar os convites e ao aceitar (em vez de um
+  passo em `getOrCreateDbUser`, que guarda o e-mail só na criação da conta).
+  O vínculo nasce no aceite; o e-mail do convite é apagado nesse momento ou
+  quando o convite expira (job diário).
+- **Troca "Só vincular" para "A clínica paga" de quem já está na equipe:**
+  `ClinicMember.pendingBilling = CLINIC` guarda o pedido e reserva a vaga até
+  a profissional aceitar ou recusar.
 
 ### D4a — Vagas e acesso pela clínica
 
@@ -268,6 +273,7 @@ model ClinicMember {
   tokenHash    String?            @unique // SHA-256 do token do link
   status       ClinicMemberStatus @default(INVITED)
   billing      ClinicBilling      @default(CLINIC) // quem paga (D4b)
+  pendingBilling ClinicBilling?   // troca para CLINIC aguardando aceite
   ownCancelScheduled Boolean      @default(false) // agendamos cancel_at_period_end
   invitedAt    DateTime           @default(now())
   expiresAt    DateTime
@@ -289,7 +295,6 @@ model ClinicMember {
 }
 // Na migração: índice parcial único em (userId) WHERE status = 'ACTIVE' AND
 // billing = 'CLINIC' (uma vaga paga por profissional).
-// Índice parcial em ("accessUntil") WHERE "accessUntil" IS NOT NULL.
 
 model PublicHandle {
   handle    String     @id

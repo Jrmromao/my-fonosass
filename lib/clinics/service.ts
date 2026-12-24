@@ -572,6 +572,23 @@ export async function listClinicsOfProfessional(
   });
 }
 
+/** Clinics shown on a profile page ("Atende em", R7), by username. */
+export async function listClinicsOfProfileSlug(
+  slug: string
+): Promise<{ handle: string; name: string }[]> {
+  return prisma.clinic.findMany({
+    where: {
+      ...visibleClinicWhere(new Date()),
+      members: {
+        some: { status: 'ACTIVE', user: { publicProfile: { slug } } },
+      },
+    },
+    select: { handle: true, name: true },
+    orderBy: { name: 'asc' },
+    take: 5,
+  });
+}
+
 /** Sitemap entries for visible clinics (R9). */
 export async function listSitemapClinics(): Promise<
   { handle: string; updatedAt: Date }[]

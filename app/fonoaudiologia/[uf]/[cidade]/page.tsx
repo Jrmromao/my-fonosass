@@ -4,7 +4,8 @@ import { CitySearch } from '@/components/public-profile/CitySearch';
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { listCityClinics } from '@/lib/clinics/service';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { findCityBySlug, type City } from '@/lib/geo/municipios';
 import { isUfCode, type UfCode } from '@/lib/geo/ufs';
 import {
@@ -62,7 +63,12 @@ const load = cache(async (ufParam: string, citySlug: string, query: string) => {
     modality: filters.modalidade,
     page: filters.pagina,
   });
-  return { ...place, filters, listing };
+  // Clinics of the city (docs/specs/clinicas, R8): first page only.
+  const clinics =
+    isClinicsEnabled() && filters.pagina === 1
+      ? await listCityClinics(place.uf, place.city.code)
+      : [];
+  return { ...place, filters, listing, clinics };
 });
 
 function queryOf(sp: Record<string, string | string[] | undefined>): string {
@@ -208,6 +214,41 @@ export default async function CityPage({ params, searchParams }: PageProps) {
               ))}
             </div>
           </div>
+
+          {data.clinics.length > 0 && (
+            <section aria-labelledby="clinicas" className="mt-10">
+              <h2 id="clinicas" className="font-display text-2xl font-bold">
+                Clínicas
+              </h2>
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                {data.clinics.map((c) => (
+                  <li key={c.handle}>
+                    <Link
+                      href={profilePath(c.handle)}
+                      className={`flex items-center gap-4 rounded-3xl border border-neutral-200 p-5 transition-colors hover:bg-neutral-50 ${focusRing}`}
+                    >
+                      <ProfileAvatar
+                        name={c.name}
+                        photoUrl={c.logoUrl}
+                        size="md"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate font-display text-lg font-bold text-neutral-900">
+                          {c.name}
+                        </span>
+                        <span className="block text-sm text-neutral-600">
+                          {c.neighborhood}
+                          {c.teamSize > 0
+                            ? ` · ${c.teamSize} ${c.teamSize === 1 ? 'profissional' : 'profissionais'}`
+                            : ''}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {listing.profiles.length === 0 ? (
             <p className="mt-10 rounded-3xl border border-neutral-200 p-8 text-base text-neutral-600">

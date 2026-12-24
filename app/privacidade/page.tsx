@@ -4,7 +4,7 @@ import {
   MailLink,
   Section,
 } from '@/components/legal/LegalPage';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -23,6 +23,8 @@ export const metadata: Metadata = {
 // Public profile (docs/specs/perfil-publico): described only while the
 // feature is enabled, so the policy matches what the site does.
 const PUBLIC_PROFILE = isPublicProfileEnabled();
+// Clinic sections (docs/specs/clinicas), same rule.
+const CLINICS = isClinicsEnabled();
 
 const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   {
@@ -138,6 +140,19 @@ export default function PrivacyPolicyPage() {
               não é publicado, só você vê os dados.
             </li>
           )}
+          {CLINICS && (
+            <li>
+              <strong>Clínicas (opcional, para assinantes):</strong> nome da
+              clínica, nome de usuário, CNPJ, endereço, WhatsApp, telefone,
+              horário, apresentação, links opcionais e logo. O CNPJ é usado para
+              conferir a clínica e só aparece na página se a responsável
+              escolher. A clínica informa o e-mail das profissionais que
+              convida: usamos esse e-mail apenas para enviar o convite e o
+              apagamos quando o convite é aceito ou expira (14 dias). Guardamos
+              também o vínculo de cada profissional com a clínica, quem paga o
+              acesso e as datas de aceite e de saída.
+            </li>
+          )}
           <li>
             <strong>Suas escolhas de privacidade:</strong> os consentimentos que
             você deu ou retirou, com data, endereço IP e navegador, para
@@ -242,6 +257,20 @@ export default function PrivacyPolicyPage() {
               do site na hora.
             </li>
           )}
+          {CLINICS && (
+            <li>
+              <strong>Publicar a página da clínica</strong>: consentimento da
+              responsável (art. 7º, I), dado ao enviar a clínica para aprovação.
+              <strong> Aparecer na equipe de uma clínica</strong>: consentimento
+              da profissional, dado ao aceitar o convite; ela pode sair da
+              equipe a qualquer momento.{' '}
+              <strong>E-mail usado no convite</strong>: legítimo interesse da
+              clínica e da profissional em criar o vínculo (art. 7º, IX),
+              limitado ao envio do convite.{' '}
+              <strong>Gerenciar o acesso pago pela clínica</strong>: execução do
+              contrato (art. 7º, V).
+            </li>
+          )}
           <li>
             <strong>Relatórios de erros dos nossos servidores</strong>, sem
             dados pessoais, para manter o site estável e seguro: legítimo
@@ -326,6 +355,16 @@ export default function PrivacyPolicyPage() {
               Quando você exclui a conta, o perfil e a foto são apagados.
               Buscadores como o Google podem levar alguns dias para retirar a
               página dos resultados.
+            </li>
+          )}
+          {CLINICS && (
+            <li>
+              A página da clínica fica guardada enquanto a conta da responsável
+              existir e é apagada, com a logo, quando ela exclui a conta; as
+              profissionais da equipe são avisadas por e-mail. Convites não
+              aceitos são apagados quando expiram. O vínculo de uma profissional
+              que saiu da equipe é apagado depois do período de acesso que a
+              clínica ainda pagava.
             </li>
           )}
           <li>

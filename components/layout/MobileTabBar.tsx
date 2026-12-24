@@ -10,12 +10,13 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useUserRole } from '@/hooks/useUserRole';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
+  Building2,
   ClipboardList,
   Contact,
   FolderCog,
@@ -44,9 +45,20 @@ const tabs: NavItem[] = [
 ];
 
 // In "Mais" for everyone (behind its feature flag).
-const moreItems: NavItem[] = isPublicProfileEnabled()
-  ? [{ title: 'Perfil público', href: '/painel/perfil-publico', icon: Contact }]
-  : [];
+const moreItems: NavItem[] = [
+  ...(isPublicProfileEnabled()
+    ? [
+        {
+          title: 'Perfil público',
+          href: '/painel/perfil-publico',
+          icon: Contact,
+        },
+      ]
+    : []),
+  ...(isClinicsEnabled()
+    ? [{ title: 'Minha clínica', href: '/painel/clinica', icon: Building2 }]
+    : []),
+];
 
 const adminItems: NavItem[] = [
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },

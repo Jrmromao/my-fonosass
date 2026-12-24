@@ -508,6 +508,10 @@ describe('clínicas (real DB)', () => {
       expect(
         (await clinics.listCityClinics('SC', CONCORDIA)).map((c) => c.handle)
       ).toEqual(['clinica.equipe']);
+      // "Atende em" on her profile (R7).
+      expect(await clinics.listClinicsOfProfileSlug('fono.da.vaga')).toEqual([
+        { handle: 'clinica.equipe', name: 'Clínica Teste' },
+      ]);
     });
 
     it('should require explicit consent before cancelling an own Stripe subscription, then schedule it', async () => {

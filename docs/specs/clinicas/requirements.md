@@ -354,19 +354,19 @@ como falar com ela.
 
 | Requisito | Evidência (teste/comando) |
 | --- | --- |
-| R1 | `__tests__/unit/clinics/schema.test.ts` (CNPJ, CEP, limites, `.strict()`) + `__tests__/integration/api/clinic.test.ts` (sucesso, 401, 403, 400, 409 nome em uso) + `clinics.docker.test.ts` (nome único entre clínica e perfil) |
-| R2 | `clinics.docker.test.ts` (rascunho → aguardando → aprovada/recusada; edição sensível marca revisão; suspensa não reenvia) + `__tests__/integration/api/admin-clinics.test.ts` |
-| R3 | `__tests__/integration/api/clinic-invites.test.ts` (convite por e-mail, limite por hora, expiração, não revela contas) + `clinics.docker.test.ts` (vínculo só com o mesmo e-mail confirmado) + e-mail mockado |
+| R1 | `__tests__/unit/clinics/schema.test.ts` e `cnpj-address.test.ts` (CNPJ numérico e alfanumérico, CEP, limites, `.strict()`) + `__tests__/integration/api/clinics.test.ts` (sucesso, 401, 403, 400, 409 nome em uso) + `clinics.docker.test.ts` (nome único entre clínica e perfil) |
+| R2 | `clinics.docker.test.ts` (rascunho → aguardando → aprovada/recusada; edição sensível marca revisão; suspensa não reenvia) + `__tests__/integration/api/clinics.test.ts` (admin) |
+| R3 | `__tests__/integration/api/clinics.test.ts` (rotas, e-mail confirmado ao vivo) + `__tests__/unit/clinics/ui.test.tsx` (equipe não revela contas) + `clinics.docker.test.ts` (vínculo só com o mesmo e-mail confirmado) + e-mail mockado |
 | R4a | `clinics.docker.test.ts` (vagas ocupadas, esgotadas = 422, liberar ao remover/cancelar/expirar) |
-| R4c | `clinics.docker.test.ts` (tipos de vínculo, vaga só para "A clínica paga", carência de 14 dias, troca de tipo) + `__tests__/integration/api/clinic-billing.test.ts` (aceite chama `cancel_at_period_end` só com aceite; sair antes do fim desfaz; sem assinatura própria não chama o Stripe; falha do Stripe não cria vínculo pago) |
+| R4c | `clinics.docker.test.ts` (tipos de vínculo, vaga só para "A clínica paga", carência de 14 dias, troca de tipo) (Stripe mockado: aceite chama `cancel_at_period_end` só com aceite; falha do Stripe não cria vínculo; falha do banco desfaz; sair e "Manter minha assinatura"; assinatura de teste não chama o Stripe) + `ui.test.tsx` (confirmação obrigatória) |
 | R4b | `clinics.docker.test.ts` + `__tests__/unit/access/*.test.ts` (acesso pela vaga, perde ao vencer a assinatura da responsável ou suspender; assinatura própria continua) |
-| R4d | `__tests__/integration/api/clinic-continuation.test.ts` (pergunta sai em cada evento; checkout com início da cobrança na data; escolha registrada; desfazer o cancelamento retira a pergunta) + `clinics.docker.test.ts` (sem resposta = conta gratuita, perfil sai do ar e volta ao assinar; nada é apagado) + teste do job de lembrete |
+| R4d | `__tests__/unit/api/stripe-webhook-clinics.test.ts` (pergunta nos eventos do Stripe; desfazer retira) + `__tests__/integration/api/subscription.test.ts` (checkout com `trial_end`) + `clinics.test.ts` (cron e escolha) + `clinics.docker.test.ts` (sem resposta = conta gratuita, perfil sai do ar e volta ao assinar; nada é apagado) + job no `clinics.docker.test.ts` |
 | R4 | `clinics.docker.test.ts` (aceitar, recusar, sair, remover, limite de 5) |
 | R5 | `clinics.docker.test.ts` (regra de visibilidade; equipe só com perfil visível) + teste manual no UAT |
-| R6 | `__tests__/unit/clinics/maps.test.ts` (URL e codificação do endereço) |
+| R6 | `__tests__/unit/clinics/cnpj-address.test.ts` (URL e codificação do endereço) + `ui.test.tsx` (`rel` do link) |
 | R7 | `clinics.docker.test.ts` (clínica no perfil só com vínculo ativo e clínica visível) |
 | R8 | `clinics.docker.test.ts` (clínicas da cidade, contagem) + teste manual |
-| R9 | `__tests__/unit/clinics/seo.test.tsx` (`rel` dos links, JSON-LD sem links externos) + sitemap no `clinics.docker.test.ts` |
-| R10 | `user-erasure.docker.test.ts` (responsável e profissional) + teste da exportação |
-| R11 | `admin-clinics.test.ts` (auditoria) |
-| R12 | `__tests__/unit/clinics/flag.test.tsx` + `middleware-auth.test.ts` |
+| R9 | `__tests__/unit/clinics/ui.test.tsx` (`rel` dos links, JSON-LD sem links externos) + sitemap no `clinics.docker.test.ts` |
+| R10 | `user-erasure.docker.test.ts` (responsável e profissional) + `__tests__/integration/api/user-data-export.test.ts` |
+| R11 | `__tests__/integration/api/clinics.test.ts` (auditoria) |
+| R12 | `__tests__/integration/api/clinics.test.ts` (404 com a flag desligada) + `__tests__/unit/clinics/legal.test.tsx` |

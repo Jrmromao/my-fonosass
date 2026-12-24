@@ -5,7 +5,12 @@ import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { ClinicPublicPage } from '@/components/clinics/ClinicPublicPage';
+import {
+  getVisibleClinicByHandle,
+  listClinicsOfProfileSlug,
+} from '@/lib/clinics/service';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { isValidHandle } from '@/lib/public-profile/handle';
 import { findCityByCode } from '@/lib/geo/municipios';
 import {
@@ -45,10 +50,56 @@ const loadProfile = cache(async (slug: string) => {
   return getVisibleProfileBySlug(handle);
 });
 
+// Same /@ namespace for clinics (docs/specs/clinicas, D2): a handle belongs
+// to a profile or to a clinic, never both.
+const loadClinic = cache(async (slug: string) => {
+  let handle: string;
+  try {
+    handle = decodeURIComponent(slug);
+  } catch {
+    return null;
+  }
+  if (!isClinicsEnabled() || !isValidHandle(handle)) return null;
+  return getVisibleClinicByHandle(handle);
+});
+
+const loadProfileClinics = cache(async (slug: string) =>
+  isClinicsEnabled() ? listClinicsOfProfileSlug(slug) : []
+);
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const clinic = await loadClinic(slug);
+  if (clinic) {
+    const place = `${clinic.cityName}/${clinic.uf}`;
+    const title = `${clinic.name}, fonoaudiologia em ${place}`;
+    const description = `${clinic.name} atende em ${clinic.neighborhood}, ${place}. Veja a equipe e fale pelo WhatsApp.`;
+    const path = profilePath(clinic.handle);
+    return {
+      title,
+      description,
+      alternates: { canonical: path },
+      openGraph: {
+        title,
+        description,
+        url: `${SITE_URL}${path}`,
+        type: 'website',
+        ...(clinic.logoUrl
+          ? {
+              images: [
+                {
+                  url: `${SITE_URL}${clinic.logoUrl}`,
+                  width: 512,
+                  height: 512,
+                },
+              ],
+            }
+          : {}),
+      },
+    };
+  }
   const profile = await loadProfile(slug);
   if (!profile) return { title: 'Perfil não encontrado' };
   const city = findCityByCode(profile.uf, profile.cityIbgeCode);
@@ -85,8 +136,11 @@ export async function generateMetadata({
 
 export default async function PublicProfilePage({ params }: PageProps) {
   const { slug } = await params;
+  const clinic = await loadClinic(slug);
+  if (clinic) return <ClinicPublicPage clinic={clinic} />;
   const profile = await loadProfile(slug);
   if (!profile) notFound();
+  const clinics = await loadProfileClinics(profile.slug);
 
   const city = findCityByCode(profile.uf, profile.cityIbgeCode);
   const place = city ? `${city.name}/${profile.uf}` : profile.uf;
@@ -179,6 +233,22 @@ export default async function PublicProfilePage({ params }: PageProps) {
                     ? `${profile.neighborhood}, ${place}`
                     : place}
                 </p>
+                {clinics.length > 0 && (
+                  <p className="mt-1 text-base text-violet-950">
+                    Atende em{' '}
+                    {clinics.map((c, i) => (
+                      <span key={c.handle}>
+                        {i > 0 ? ', ' : ''}
+                        <Link
+                          href={profilePath(c.handle)}
+                          className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}
+                        >
+                          {c.name}
+                        </Link>
+                      </span>
+                    ))}
+                  </p>
+                )}
                 <SocialLinks
                   instagram={profile.instagram}
                   website={profile.website}

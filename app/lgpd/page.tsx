@@ -1,5 +1,5 @@
 import { LegalPage, MailLink, Section } from '@/components/legal/LegalPage';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -123,6 +123,14 @@ export default function LGPDPage() {
               Seu perfil público e a foto também são apagados. Para só tirar o
               perfil do ar sem excluir a conta, use &ldquo;Despublicar&rdquo; em
               Perfil público.
+            </li>
+          )}
+          {isClinicsEnabled() && (
+            <li>
+              Se você é responsável por uma clínica, a página da clínica, a logo
+              e os vínculos da equipe também são apagados, e as profissionais
+              são avisadas. Se você está na equipe de uma clínica, o seu vínculo
+              é apagado.
             </li>
           )}
           <li>

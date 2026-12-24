@@ -6,6 +6,7 @@ import { useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
+  Building2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -13,7 +14,7 @@ import {
   Contact,
   ShieldCheck,
 } from 'lucide-react';
-import { isPublicProfileEnabled } from '@/lib/features';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -44,6 +45,9 @@ export function Sidebar({ className }: SidebarProps) {
             href: '/painel/perfil-publico',
           },
         ]
+      : []),
+    ...(isClinicsEnabled()
+      ? [{ title: 'Minha clínica', icon: Building2, href: '/painel/clinica' }]
       : []),
     // Admin only
     ...(userRole.role === 'ADMIN'

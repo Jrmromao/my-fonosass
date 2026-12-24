@@ -1,0 +1,287 @@
+'use client';
+
+import type { TeamRow, TeamView } from '@/lib/clinics/team';
+import { useState } from 'react';
+import {
+  CARD,
+  FieldError,
+  formatDateBR,
+  GHOST,
+  H2,
+  inputClass,
+  LABEL,
+  PRIMARY,
+  useSend,
+} from './clientApi';
+
+const BILLING_LABEL = {
+  CLINIC: 'A clínica paga',
+  SELF: 'Só vincular',
+} as const;
+
+const BILLING_HINT = {
+  CLINIC:
+    'Ocupa uma vaga. A profissional tem acesso completo enquanto estiver na equipe.',
+  SELF: 'Não ocupa vaga. A profissional aparece na equipe e paga a própria assinatura.',
+} as const;
+
+function rowStatus(m: TeamRow): string {
+  if (m.status === 'INVITED') {
+    return `Convite pendente até ${m.expiresAt ? formatDateBR(m.expiresAt) : ''}`;
+  }
+  if (m.pendingBilling === 'CLINIC') {
+    return 'Aguardando ela aceitar "A clínica paga"';
+  }
+  if (m.accessUntil) {
+    return `Acesso pago pela clínica até ${formatDateBR(m.accessUntil)}`;
+  }
+  return 'Na equipe';
+}
+
+/** Team area of the owner panel (R3, R4, R4a, R4c). */
+export function ClinicTeam({
+  team,
+  onChange,
+}: {
+  team: TeamView;
+  onChange: () => Promise<void>;
+}) {
+  const send = useSend();
+  const [email, setEmail] = useState('');
+  const [billing, setBilling] = useState<'CLINIC' | 'SELF'>('CLINIC');
+  const [fields, setFields] = useState<Record<string, string[] | undefined>>(
+    {}
+  );
+  const [message, setMessage] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const seatsFull = team.seatsUsed >= team.seatLimit;
+
+  const invite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy('invite');
+    setFields({});
+    setMessage(null);
+    const body = await send('/api/painel/clinica/convites', 'POST', {
+      email,
+      billing,
+    });
+    setBusy(null);
+    if (body.success) {
+      setEmail('');
+      setMessage({ tone: 'ok', text: 'Convite enviado por e-mail.' });
+      await onChange();
+    } else {
+      setFields(body.fields ?? {});
+      setMessage({ tone: 'error', text: body.error });
+    }
+  };
+
+  const act = async (
+    id: string,
+    action: 'resend' | 'remove' | 'billing',
+    next?: 'CLINIC' | 'SELF'
+  ) => {
+    if (
+      action === 'remove' &&
+      !window.confirm(
+        'Remover da equipe? Se a clínica pagava, ela mantém o acesso por 14 dias.'
+      )
+    ) {
+      return;
+    }
+    setBusy(id);
+    setMessage(null);
+    const body =
+      action === 'resend'
+        ? await send(`/api/painel/clinica/convites/${id}/reenviar`, 'POST')
+        : action === 'remove'
+          ? await send(`/api/painel/clinica/equipe/${id}`, 'DELETE')
+          : await send(`/api/painel/clinica/equipe/${id}`, 'PATCH', {
+              billing: next,
+            });
+    setBusy(null);
+    if (body.success) {
+      setMessage({
+        tone: 'ok',
+        text:
+          action === 'resend'
+            ? 'Convite reenviado.'
+            : action === 'remove'
+              ? 'Removida da equipe.'
+              : next === 'CLINIC'
+                ? 'Pedido enviado. Muda quando ela aceitar.'
+                : 'Agora ela paga a própria assinatura. Avisamos por e-mail, com 14 dias de acesso.',
+      });
+      await onChange();
+    } else {
+      setMessage({ tone: 'error', text: body.error });
+    }
+  };
+
+  return (
+    <section className={`space-y-5 ${CARD}`} aria-labelledby="equipe">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="equipe" className={H2}>
+          Equipe
+        </h2>
+        <p className="text-sm text-neutral-600">
+          {team.seatsUsed} de {team.seatLimit} vagas em uso
+        </p>
+      </div>
+
+      <form onSubmit={invite} noValidate className="space-y-3">
+        <div>
+          <label htmlFor="invite-email" className={LABEL}>
+            E-mail da profissional
+          </label>
+          <input
+            id="invite-email"
+            type="email"
+            autoComplete="off"
+            className={`${inputClass} mt-1`}
+            placeholder="nome@exemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <FieldError messages={fields.email} />
+        </div>
+        <fieldset>
+          <legend className={LABEL}>Quem paga o acesso</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {(['CLINIC', 'SELF'] as const).map((value) => {
+              const disabled = value === 'CLINIC' && seatsFull;
+              return (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm ${
+                    billing === value
+                      ? 'border-coral-700'
+                      : 'border-neutral-200'
+                  } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="billing"
+                    className="mt-0.5 h-4 w-4 accent-coral-700"
+                    value={value}
+                    checked={billing === value}
+                    disabled={disabled}
+                    onChange={() => setBilling(value)}
+                  />
+                  <span>
+                    <span className="block font-semibold text-neutral-900 dark:text-neutral-100">
+                      {BILLING_LABEL[value]}
+                    </span>
+                    <span className="block text-neutral-600">
+                      {BILLING_HINT[value]}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {seatsFull && (
+            <p className="mt-2 text-sm text-coral-800">
+              Vagas esgotadas. Remova alguém ou peça mais vagas ao suporte.
+            </p>
+          )}
+        </fieldset>
+        <button
+          type="submit"
+          className={PRIMARY}
+          disabled={
+            busy !== null ||
+            !email.trim() ||
+            (billing === 'CLINIC' && seatsFull)
+          }
+        >
+          {busy === 'invite' ? 'Enviando…' : 'Enviar convite'}
+        </button>
+      </form>
+
+      {message && (
+        <p
+          role="status"
+          className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
+        >
+          {message.text}
+        </p>
+      )}
+
+      {team.members.length === 0 ? (
+        <p className="text-sm text-neutral-600">Ninguém na equipe ainda.</p>
+      ) : (
+        <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+          {team.members.map((m) => (
+            <li
+              key={m.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-neutral-900 dark:text-neutral-100">
+                  {m.status === 'INVITED'
+                    ? m.email
+                    : (m.name ?? 'Profissional')}
+                  {m.handle && (
+                    <span className="ml-2 text-sm font-normal text-neutral-600">
+                      @{m.handle}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-neutral-600">
+                  <span className="mr-2 rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                    {BILLING_LABEL[m.billing]}
+                  </span>
+                  {rowStatus(m)}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {m.status === 'INVITED' && (
+                  <button
+                    type="button"
+                    className={GHOST}
+                    disabled={busy !== null}
+                    onClick={() => act(m.id, 'resend')}
+                  >
+                    Reenviar
+                  </button>
+                )}
+                {m.status === 'ACTIVE' && !m.pendingBilling && (
+                  <button
+                    type="button"
+                    className={GHOST}
+                    disabled={
+                      busy !== null || (m.billing === 'SELF' && seatsFull)
+                    }
+                    onClick={() =>
+                      act(
+                        m.id,
+                        'billing',
+                        m.billing === 'CLINIC' ? 'SELF' : 'CLINIC'
+                      )
+                    }
+                  >
+                    {m.billing === 'CLINIC'
+                      ? 'Mudar para "Só vincular"'
+                      : 'Mudar para "A clínica paga"'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`${GHOST} text-coral-800 hover:text-coral-900`}
+                  disabled={busy !== null}
+                  onClick={() => act(m.id, 'remove')}
+                >
+                  {m.status === 'INVITED' ? 'Cancelar convite' : 'Remover'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

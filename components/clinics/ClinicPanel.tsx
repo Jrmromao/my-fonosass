@@ -1,0 +1,675 @@
+'use client';
+
+import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { useCSRF } from '@/hooks/useCSRF';
+import type { ClinicOwnerView } from '@/lib/clinics/ownerView';
+import { CLINIC_LIMITS } from '@/lib/clinics/options';
+import type { TeamView } from '@/lib/clinics/team';
+import { UFS } from '@/lib/geo/ufs';
+import { handleProblem, normalizeHandle } from '@/lib/public-profile/handle';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CARD,
+  FieldError,
+  getJson,
+  H2,
+  inputClass,
+  LABEL,
+  PRIMARY,
+  SECONDARY,
+  useSend,
+} from './clientApi';
+import { ClinicTeam } from './ClinicTeam';
+
+interface PanelData {
+  clinic: ClinicOwnerView;
+  team: TeamView;
+}
+
+interface FormState {
+  name: string;
+  handle: string;
+  cnpj: string;
+  showCnpj: boolean;
+  cep: string;
+  street: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  uf: string;
+  cityIbgeCode: string;
+  whatsapp: string;
+  phone: string;
+  hours: string;
+  instagram: string;
+  website: string;
+  bio: string;
+}
+
+const EMPTY: FormState = {
+  name: '',
+  handle: '',
+  cnpj: '',
+  showCnpj: false,
+  cep: '',
+  street: '',
+  number: '',
+  complement: '',
+  neighborhood: '',
+  uf: '',
+  cityIbgeCode: '',
+  whatsapp: '',
+  phone: '',
+  hours: '',
+  instagram: '',
+  website: '',
+  bio: '',
+};
+
+function toForm(c: ClinicOwnerView): FormState {
+  return {
+    name: c.name,
+    handle: c.handle,
+    cnpj: c.cnpj,
+    showCnpj: c.showCnpj,
+    cep: c.cep,
+    street: c.street,
+    number: c.number,
+    complement: c.complement,
+    neighborhood: c.neighborhood,
+    uf: c.uf,
+    cityIbgeCode: String(c.cityIbgeCode),
+    whatsapp: c.whatsapp,
+    phone: c.phone,
+    hours: c.hours,
+    instagram: c.instagram,
+    website: c.website,
+    bio: c.bio,
+  };
+}
+
+/** Status line at the top of the panel (R2). */
+function StatusBanner({ clinic }: { clinic: ClinicOwnerView }) {
+  let tone = 'bg-neutral-100 text-neutral-800';
+  let text: string;
+  if (clinic.suspended) {
+    tone = 'bg-coral-100 text-coral-900';
+    text =
+      'Clínica suspensa pela equipe do Almanaque. Ela está fora do ar. Fale com o suporte.';
+  } else if (clinic.status === 'DRAFT') {
+    text = 'Rascunho. Revise os dados e envie para aprovação.';
+  } else if (clinic.status === 'PENDING_REVIEW') {
+    text = 'Aguardando aprovação. Avisamos por e-mail quando terminar.';
+  } else if (clinic.status === 'REJECTED') {
+    tone = 'bg-coral-100 text-coral-900';
+    text = `Precisa de ajustes: ${clinic.rejectionReason ?? ''} Corrija e envie de novo.`;
+  } else if (!clinic.published) {
+    text = 'Aprovada, mas fora do ar. Coloque de volta quando quiser.';
+  } else if (clinic.visible) {
+    tone = 'bg-violet-100 text-violet-950';
+    text = clinic.needsReview
+      ? 'No ar. As últimas mudanças de nome, CNPJ ou endereço estão em revisão.'
+      : 'No ar.';
+  } else {
+    tone = 'bg-coral-100 text-coral-900';
+    text = 'Aprovada, mas fora do ar porque a sua assinatura não está ativa.';
+  }
+  return (
+    <p role="status" className={`rounded-2xl px-4 py-3 text-sm ${tone}`}>
+      {text}
+    </p>
+  );
+}
+
+/** Owner panel: clinic data, logo, approval and team (R1, R2, R3, R4a, R4c). */
+export function ClinicPanel() {
+  const send = useSend();
+  const [loading, setLoading] = useState(true);
+  const [forbidden, setForbidden] = useState(false);
+  const [data, setData] = useState<PanelData | null>(null);
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [cities, setCities] = useState<{ code: number; name: string }[]>([]);
+  const [fields, setFields] = useState<Record<string, string[] | undefined>>(
+    {}
+  );
+  const [message, setMessage] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+  const [busy, setBusy] = useState<
+    'save' | 'submit' | 'unpublish' | 'logo' | null
+  >(null);
+  const [consent, setConsent] = useState(false);
+  const [handleStatus, setHandleStatus] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const reload = useCallback(async () => {
+    const res = await fetch('/api/painel/clinica', { cache: 'no-store' }).catch(
+      () => null
+    );
+    if (res?.status === 403) {
+      setForbidden(true);
+      setLoading(false);
+      return;
+    }
+    const body = ((await res?.json().catch(() => null)) ?? {
+      success: false,
+      error: 'Não foi possível carregar a clínica.',
+    }) as { success: boolean; data?: PanelData | null; error?: string };
+    if (body.success) {
+      setData(body.data ?? null);
+      if (body.data) setForm(toForm(body.data.clinic));
+    } else {
+      setMessage({
+        tone: 'error',
+        text: body.error ?? 'Não foi possível carregar a clínica.',
+      });
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    if (!form.uf) {
+      setCities([]);
+      return;
+    }
+    let cancelled = false;
+    void getJson<{ code: number; name: string }[]>(
+      `/api/geo/municipios?uf=${form.uf}`
+    ).then((body) => {
+      if (!cancelled) setCities(body.success ? (body.data ?? []) : []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.uf]);
+
+  // Live @ check (same namespace as the profiles).
+  useEffect(() => {
+    const handle = normalizeHandle(form.handle);
+    if (!handle || (data && handle === data.clinic.handle)) {
+      setHandleStatus(null);
+      return;
+    }
+    const problem = handleProblem(handle);
+    if (problem) {
+      setHandleStatus({ tone: 'error', text: problem });
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const body = await getJson<{ available: boolean; message?: string }>(
+        `/api/painel/clinica/usuario?nome=${encodeURIComponent(handle)}`
+      );
+      if (cancelled || !body.success || !body.data) return;
+      setHandleStatus(
+        body.data.available
+          ? { tone: 'ok', text: 'Disponível.' }
+          : { tone: 'error', text: body.data.message ?? 'Indisponível.' }
+      );
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [form.handle, data]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy('save');
+    setMessage(null);
+    setFields({});
+    const body = await send<{ clinic: ClinicOwnerView }>(
+      '/api/painel/clinica',
+      'PUT',
+      {
+        ...form,
+        cityIbgeCode: Number(form.cityIbgeCode),
+      }
+    );
+    setBusy(null);
+    if (body.success) {
+      setMessage({ tone: 'ok', text: 'Dados salvos.' });
+      await reload();
+    } else {
+      setFields(body.fields ?? {});
+      setMessage({ tone: 'error', text: body.error });
+    }
+  };
+
+  const submit = async () => {
+    setBusy('submit');
+    setMessage(null);
+    const body = await send('/api/painel/clinica/enviar', 'POST', {
+      consent: true,
+    });
+    setBusy(null);
+    setConsent(false);
+    if (body.success) {
+      setMessage({
+        tone: 'ok',
+        text:
+          data?.clinic.status === 'APPROVED'
+            ? 'Clínica de volta no ar.'
+            : 'Enviada para aprovação.',
+      });
+      await reload();
+    } else {
+      setMessage({ tone: 'error', text: body.error });
+    }
+  };
+
+  const unpublish = async () => {
+    setBusy('unpublish');
+    const body = await send('/api/painel/clinica/despublicar', 'POST');
+    setBusy(null);
+    setMessage(
+      body.success
+        ? { tone: 'ok', text: 'Clínica fora do ar. A equipe mantém o acesso.' }
+        : { tone: 'error', text: body.error }
+    );
+    if (body.success) await reload();
+  };
+
+  const uploadLogo = async (file: File | null, csrf: string) => {
+    setBusy('logo');
+    setMessage(null);
+    const formData = new FormData();
+    if (file) formData.append('logo', file);
+    const res = await fetch('/api/painel/clinica/logo', {
+      method: file ? 'POST' : 'DELETE',
+      headers: { 'X-CSRF-Token': csrf },
+      body: file ? formData : undefined,
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as {
+      success: boolean;
+      error?: string;
+    } | null;
+    setBusy(null);
+    if (body?.success) await reload();
+    else
+      setMessage({
+        tone: 'error',
+        text: body?.error ?? 'Não foi possível salvar a logo.',
+      });
+  };
+
+  if (loading)
+    return <p className="px-4 py-8 text-sm text-neutral-600">Carregando…</p>;
+  if (forbidden) {
+    return (
+      <div className={`mx-4 my-6 ${CARD}`}>
+        <h2 className="font-display text-xl font-bold text-neutral-900 dark:text-neutral-100">
+          Cadastro de clínica para assinantes
+        </h2>
+        <p className="mt-2 text-sm text-neutral-600">
+          Assine o Almanaque da Fala para cadastrar a sua clínica e dar acesso à
+          equipe.
+        </p>
+        <Link href="/painel/assinar" className={`${PRIMARY} mt-4`}>
+          Assinar
+        </Link>
+      </div>
+    );
+  }
+
+  const clinic = data?.clinic ?? null;
+  const canSubmit =
+    !!clinic &&
+    !clinic.suspended &&
+    clinic.status !== 'PENDING_REVIEW' &&
+    !(clinic.status === 'APPROVED' && clinic.published);
+
+  const text = (
+    key: keyof FormState,
+    label: string,
+    opts: {
+      placeholder?: string;
+      hint?: string;
+      max?: number;
+      type?: string;
+    } = {}
+  ) => (
+    <div>
+      <label htmlFor={`clinic-${key}`} className={LABEL}>
+        {label}
+      </label>
+      <input
+        id={`clinic-${key}`}
+        type={opts.type ?? 'text'}
+        className={`${inputClass} mt-1`}
+        placeholder={opts.placeholder}
+        maxLength={opts.max}
+        value={form[key] as string}
+        onChange={(e) => set(key, e.target.value as never)}
+        aria-describedby={opts.hint ? `clinic-${key}-hint` : undefined}
+      />
+      {opts.hint && (
+        <p id={`clinic-${key}-hint`} className="mt-1 text-xs text-neutral-500">
+          {opts.hint}
+        </p>
+      )}
+      <FieldError messages={fields[key]} />
+    </div>
+  );
+
+  return (
+    <div className="grid gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-6">
+        {clinic && <StatusBanner clinic={clinic} />}
+
+        <form onSubmit={save} noValidate className={`space-y-8 ${CARD}`}>
+          <section className="space-y-4">
+            <h2 className={H2}>Dados da clínica</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('name', 'Nome da clínica', { max: CLINIC_LIMITS.name })}
+              <div>
+                {text('handle', 'Nome de usuário', {
+                  placeholder: 'clinica.fala',
+                  hint: 'A página fica em /@nome. Mesmas regras do perfil.',
+                })}
+                {handleStatus && !fields.handle && (
+                  <p
+                    role="status"
+                    className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
+                  >
+                    {handleStatus.text}
+                  </p>
+                )}
+              </div>
+              {text('cnpj', 'CNPJ', {
+                placeholder: '12.345.678/0001-95',
+                hint: 'Usado para conferir a clínica. Aceita o CNPJ com letras.',
+              })}
+              <label className="flex items-start gap-3 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-coral-700"
+                  checked={form.showCnpj}
+                  onChange={(e) => set('showCnpj', e.target.checked)}
+                />
+                Mostrar o CNPJ na página da clínica
+              </label>
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className={H2}>Endereço</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('cep', 'CEP', { placeholder: '89700-000' })}
+              <div>
+                <label htmlFor="clinic-uf" className={LABEL}>
+                  Estado
+                </label>
+                <select
+                  id="clinic-uf"
+                  className={`${inputClass} mt-1`}
+                  value={form.uf}
+                  onChange={(e) => {
+                    set('uf', e.target.value);
+                    set('cityIbgeCode', '');
+                  }}
+                >
+                  <option value="">Escolha</option>
+                  {UFS.map((u) => (
+                    <option key={u.code} value={u.code}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError messages={fields.uf} />
+              </div>
+              <div>
+                <label htmlFor="clinic-city" className={LABEL}>
+                  Cidade
+                </label>
+                <select
+                  id="clinic-city"
+                  className={`${inputClass} mt-1`}
+                  value={form.cityIbgeCode}
+                  disabled={!form.uf}
+                  onChange={(e) => set('cityIbgeCode', e.target.value)}
+                >
+                  <option value="">Escolha</option>
+                  {cities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError messages={fields.cityIbgeCode} />
+              </div>
+              {text('neighborhood', 'Bairro', {
+                max: CLINIC_LIMITS.neighborhood,
+              })}
+              {text('street', 'Rua', { max: CLINIC_LIMITS.street })}
+              <div className="grid grid-cols-2 gap-4">
+                {text('number', 'Número', {
+                  placeholder: '120 ou s/n',
+                  max: CLINIC_LIMITS.number,
+                })}
+                {text('complement', 'Complemento', {
+                  max: CLINIC_LIMITS.complement,
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className={H2}>Contato</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('whatsapp', 'WhatsApp', {
+                placeholder: '(49) 99999-9999',
+                type: 'tel',
+              })}
+              {text('phone', 'Telefone fixo (opcional)', {
+                placeholder: '(49) 3442-0000',
+                type: 'tel',
+              })}
+              {text('hours', 'Horário de atendimento', {
+                placeholder: 'Seg. a sex., 8h às 18h',
+                max: CLINIC_LIMITS.hours,
+              })}
+              {text('instagram', 'Instagram (opcional)', {
+                placeholder: '@sua.clinica',
+              })}
+              {text('website', 'Site (opcional)', {
+                placeholder: 'https://',
+                type: 'url',
+              })}
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className={H2}>Sobre</h2>
+            <label htmlFor="clinic-bio" className="sr-only">
+              Apresentação
+            </label>
+            <textarea
+              id="clinic-bio"
+              rows={5}
+              maxLength={CLINIC_LIMITS.bio}
+              className={`${inputClass} h-auto py-2`}
+              placeholder="Conte o que a clínica atende, para quem e como é o atendimento."
+              value={form.bio}
+              onChange={(e) => set('bio', e.target.value)}
+            />
+            <p className="text-xs text-neutral-500">
+              {form.bio.length} de {CLINIC_LIMITS.bio} caracteres
+            </p>
+            <FieldError messages={fields.bio} />
+          </section>
+
+          {message && (
+            <p
+              role="status"
+              className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
+            >
+              {message.text}
+            </p>
+          )}
+          <button type="submit" className={PRIMARY} disabled={busy !== null}>
+            {busy === 'save'
+              ? 'Salvando…'
+              : clinic
+                ? 'Salvar alterações'
+                : 'Cadastrar clínica'}
+          </button>
+        </form>
+
+        {clinic &&
+          clinic.status === 'APPROVED' &&
+          !clinic.suspended &&
+          data && <ClinicTeam team={data.team} onChange={reload} />}
+        {clinic && clinic.status !== 'APPROVED' && (
+          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-900">
+            Os convites para a equipe ficam disponíveis depois que a clínica for
+            aprovada.
+          </p>
+        )}
+      </div>
+
+      <aside className="space-y-4">
+        {clinic && (
+          <div className={CARD}>
+            <h2 className={H2}>Publicação</h2>
+            {canSubmit ? (
+              <>
+                <label className="mt-3 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-coral-700"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  Confirmo que os dados são verdadeiros, que respondo por esta
+                  clínica e que eles podem ficar públicos no site.
+                </label>
+                <button
+                  type="button"
+                  className={`${PRIMARY} mt-4 w-full`}
+                  disabled={!consent || busy !== null}
+                  onClick={submit}
+                >
+                  {clinic.status === 'APPROVED'
+                    ? 'Colocar no ar'
+                    : 'Enviar para aprovação'}
+                </button>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-neutral-600">
+                {clinic.status === 'PENDING_REVIEW'
+                  ? 'Em análise.'
+                  : clinic.suspended
+                    ? 'Suspensa.'
+                    : 'Publicada.'}
+              </p>
+            )}
+            {clinic.published && clinic.status === 'APPROVED' && (
+              <button
+                type="button"
+                className={`${SECONDARY} mt-3 w-full`}
+                disabled={busy !== null}
+                onClick={unpublish}
+              >
+                Tirar do ar
+              </button>
+            )}
+            {clinic.visible && (
+              <>
+                <a
+                  href={clinic.clinicUrl}
+                  className={`${SECONDARY} mt-3 w-full`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ver página
+                </a>
+                <ShareProfileButton
+                  url={clinic.clinicUrl}
+                  title={`${clinic.name} · Fonoaudiologia`}
+                  className="mt-3 w-full"
+                />
+              </>
+            )}
+          </div>
+        )}
+        {clinic && (
+          <LogoCard
+            clinic={clinic}
+            busy={busy === 'logo'}
+            onUpload={uploadLogo}
+          />
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function LogoCard({
+  clinic,
+  busy,
+  onUpload,
+}: {
+  clinic: ClinicOwnerView;
+  busy: boolean;
+  onUpload: (file: File | null, csrf: string) => Promise<void>;
+}) {
+  const { csrfToken } = useCSRF();
+  const csrf = csrfToken ?? '';
+  return (
+    <div className={CARD}>
+      <h2 className={H2}>Logo</h2>
+      {clinic.logoUrl ? (
+        <img
+          src={clinic.logoUrl}
+          alt={`Logo da ${clinic.name}`}
+          width={96}
+          height={96}
+          className="mt-3 h-24 w-24 rounded-full object-cover"
+        />
+      ) : (
+        <p className="mt-2 text-sm text-neutral-600">
+          Sem logo. A página mostra a inicial do nome.
+        </p>
+      )}
+      <label className={`${SECONDARY} mt-3 w-full cursor-pointer`}>
+        {busy ? 'Enviando…' : clinic.logoUrl ? 'Trocar logo' : 'Enviar logo'}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onUpload(file, csrf);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      {clinic.logoUrl && (
+        <button
+          type="button"
+          className="mt-2 w-full text-sm font-medium text-neutral-600 hover:text-neutral-900"
+          disabled={busy}
+          onClick={() => void onUpload(null, csrf)}
+        >
+          Remover logo
+        </button>
+      )}
+      <p className="mt-2 text-xs text-neutral-500">
+        JPG, PNG ou WebP, até 5 MB.
+      </p>
+    </div>
+  );
+}
