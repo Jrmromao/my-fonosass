@@ -28,6 +28,7 @@ model User {
   createdResources       Resource[]
   dataExportRequests     DataExportRequest[]
   dataCorrectionRequests DataCorrectionRequest[]
+  publicProfile          PublicProfile?
 
   @@index([createdAt])
   @@index([role])
@@ -451,6 +452,7 @@ enum ConsentType {
   DATA_DELETION
   PROFILING
   AUTOMATED_DECISION_MAKING
+  PUBLIC_PROFILE
 }
 
 enum LegalBasis {
@@ -673,4 +675,66 @@ model FreeSampleSelection {
   @@unique([month, position])
   @@unique([month, activityId])
   @@map("free_sample_selections")
+}
+
+/// Public profile of a subscriber (docs/specs/perfil-publico). Professional
+/// data only, shown at /fono/<slug> when published and the subscription is
+/// active. Deleted with the user (LGPD erasure).
+model PublicProfile {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  /// Username chosen by the subscriber ("ana.souza"); the profile is at /@<slug>.
+  slug              String?            @unique
+  displayName       String
+  /// Normalized "<região>-<número>", e.g. "3-11387".
+  crfa              String
+  uf                String
+  /// IBGE municipality code (lib/geo/municipios.json).
+  cityIbgeCode      Int
+  neighborhood      String?
+  specialties       ProfileSpecialty[]
+  ageGroups         ProfileAgeGroup[]
+  modalities        ProfileModality[]
+  bio               String?
+  /// Digits only, DDD + number, without the 55 country code.
+  whatsapp          String
+  published         Boolean            @default(false)
+  publishedAt       DateTime?
+  /// Extra "Para a família" sheet offered for download in the panel.
+  includeFamilyPage Boolean            @default(true)
+  /// Set by an admin; the owner cannot publish while true.
+  moderationBlocked Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([uf, cityIbgeCode, published])
+  @@map("public_profiles")
+}
+
+enum ProfileSpecialty {
+  LINGUAGEM
+  FALA
+  MOTRICIDADE_OROFACIAL
+  VOZ
+  AUDIOLOGIA
+  DISFAGIA
+  FLUENCIA
+  APRENDIZAGEM
+  TEA
+  NEUROLOGIA
+}
+
+enum ProfileAgeGroup {
+  BEBES
+  CRIANCAS
+  ADOLESCENTES
+  ADULTOS
+  IDOSOS
+}
+
+enum ProfileModality {
+  PRESENCIAL
+  ONLINE
+  DOMICILIO
 }
