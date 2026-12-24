@@ -1,13 +1,36 @@
 # Requisitos — Perfil público da fonoaudióloga
 
-- Status: parked
-- Dono: João
-- Revisão clínica: Eliane (regras do CFFa sobre publicidade profissional)
-- Atualizado: 2026-12-23
+- Status: in progress
+- Dono: João (aprovou a implementação em 2026-12-24, como recurso para
+  assinantes fundadoras)
+- Revisão clínica: Eliane (regras do CFFa sobre publicidade profissional),
+  pendente antes de ligar a flag em produção
+- Atualizado: 2026-12-24
 - Spec: `docs/specs/perfil-publico/`
-- PR/issue: —
+- PR/issue: branch `feat/perfil-publico`
 
-## Motivo do adiamento
+## Decisões de 2026-12-24 (substituem o texto abaixo onde houver conflito)
+
+A spec foi adiada em 2026-12-23 (retorno baixo na escala atual, alternativas
+gratuitas, não resolve aquisição) e retomada no dia seguinte pelo dono com
+outro objetivo: um recurso para as primeiras assinantes ("fundadoras").
+
+- **Fase de fundadoras:** toda assinante ativa do plano atual (R$ 29) pode
+  criar e publicar o perfil e baixar a folha "Para a família". O plano
+  Profissional (R$ 49) fica para depois (design D7, adiado; D9).
+- **Folha "Para a família":** PDF separado, baixado no painel, não uma página
+  acrescentada a cada atividade (design D8, revisado). As atividades não são
+  alteradas.
+- **Páginas por cidade:** `/fonoaudiologia/<uf>/<cidade>` (neutro em gênero e
+  igual ao termo que os pais buscam), em vez de `/fonoaudiologas/...`.
+- **Respostas às questões abertas:** CRFa publicado direto e moderado depois;
+  mensagem do WhatsApp e orientação para os pais conforme
+  `lib/public-profile/options.ts`; lista de especialidades provisória até a
+  revisão da Eliane.
+- **Flag:** `NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED=true` liga painel, páginas
+  públicas, sitemap e rotas. Desligada, tudo responde 404.
+
+### Histórico: adiamento de 2026-12-23
 
 Adiada em 2026-12-23, antes de qualquer implementação.
 
@@ -91,8 +114,10 @@ painel para ter uma página pública.
 - QUANDO a assinante salvar, o sistema DEVE validar no servidor: CRFa no
   formato do conselho, cidade existente na UF escolhida, WhatsApp brasileiro
   válido, apresentação com no máximo 600 caracteres.
-- O sistema DEVE gerar um endereço único a partir do nome
-  (`/fono/<slug>`), sem acentos, e mantê-lo estável após a publicação.
+- A assinante DEVE escolher um nome de usuário único (`@ana.souza`); o perfil
+  fica em `/@<usuario>`. O sistema DEVE sugerir um a partir do nome, avisar
+  ao digitar se está disponível e recusar nomes inválidos, reservados ou em
+  uso (409).
 - O sistema NÃO DEVE aceitar campos fora da lista (Zod `.strict()`).
 
 ### R2 — Publicar e despublicar com consentimento
@@ -114,7 +139,7 @@ com ela.
 
 **Critérios (EARS):**
 
-- QUANDO alguém abrir `/fono/<slug>` de um perfil publicado e com assinatura
+- QUANDO alguém abrir `/@<usuario>` de um perfil publicado e com assinatura
   ativa, o sistema DEVE mostrar nome, CRFa, cidade/UF, bairro, especialidades,
   faixas etárias, modalidades e apresentação.
 - O sistema DEVE sempre exibir o nome e o CRFa juntos.
@@ -138,7 +163,7 @@ ela já usa.
 
 **Critérios (EARS):**
 
-- QUANDO alguém abrir `/fonoaudiologas/<uf>/<cidade>`, o sistema DEVE listar
+- QUANDO alguém abrir `/fonoaudiologia/<uf>/<cidade>`, o sistema DEVE listar
   os perfis publicados e ativos dessa cidade, com paginação no servidor.
 - QUANDO a URL tiver `?especialidade=` ou `?modalidade=`, a lista DEVE ser
   filtrada no servidor.
@@ -179,13 +204,13 @@ uma folha com meus dados junto com a atividade.
 
 **Critérios (EARS):**
 
-- QUANDO uma assinante do plano Profissional com a opção ligada baixar uma
-  atividade, o sistema DEVE acrescentar uma página no fim do PDF com nome,
-  CRFa, WhatsApp, QR code para o perfil público e uma orientação curta para
-  os pais.
-- O sistema NÃO DEVE alterar as páginas da atividade.
-- QUANDO a opção estiver desligada, ou a assinante não tiver perfil
-  publicado, o PDF DEVE ser o mesmo de hoje (sem QR code).
+- QUANDO a assinante com a opção ligada pedir a folha no painel, o sistema
+  DEVE gerar um PDF de uma página com nome, CRFa, cidade, WhatsApp, uma
+  orientação curta para os pais e, se o perfil estiver no ar, um QR code
+  para o perfil público.
+- O sistema NÃO DEVE alterar os PDFs das atividades.
+- QUANDO a opção estiver desligada ou o perfil não tiver sido salvo, a rota
+  DEVE responder 404.
 
 ## Requisitos não funcionais
 
@@ -232,13 +257,13 @@ uma folha com meus dados junto com a atividade.
 
 | Requisito | Evidência (teste/comando) |
 | --- | --- |
-| R1 | `__tests__/api/painel/perfil-publico.test.ts` (sucesso, 401, 403, 400) + `__tests__/lib/public-profile/schema.test.ts` |
-| R2 | `__tests__/api/painel/perfil-publico.test.ts` (publicar sem consentimento = 400; despublicar = 404 na página) |
-| R3 | `__tests__/app/fono/page.test.tsx` (publicado, despublicado, inexistente) |
-| R4 | `__tests__/lib/public-profile/whatsapp.test.ts` |
-| R5 | `__tests__/app/fonoaudiologas/page.test.tsx` + `yarn test:db` (query de cidade com filtros) |
-| R6 | `yarn test:db` (`__tests__/db/public-profile.db.test.ts`) |
-| R7 | `yarn test:db` (cascata na exclusão) + teste da exportação |
-| R8 | `__tests__/app/sitemap.test.ts` |
-| R9 | `__tests__/api/admin/perfil-publico.test.ts` |
-| R10 | `__tests__/lib/activities/family-page.test.ts` (página acrescentada no fim; conteúdo das páginas da atividade inalterado; sem página quando a opção está desligada) |
+| R1 | `__tests__/integration/api/public-profile.test.ts` (GET/PUT: sucesso, 401, 403, 400, 409 nome em uso, CSRF, flag desligada; verificação do nome de usuário) + `__tests__/unit/public-profile/{schema,crfa,whatsapp,handle,municipios}.test.ts` + `public-profile.docker.test.ts` (nome único, troca libera o antigo) |
+| R2 | `__tests__/integration/api/public-profile.test.ts` (publicar sem consentimento = 400) + `__tests__/integration/public-profile.docker.test.ts` (consentimento gravado e retirado, com auditoria) + `consent-withdraw.test.ts` (PUBLIC_PROFILE só sai despublicando) |
+| R3 | `public-profile.docker.test.ts` (visível, assinatura inativa/vencida/sem assinatura, bloqueado, slug pedido) + teste manual no `next dev` |
+| R4 | `__tests__/unit/public-profile/whatsapp.test.ts` |
+| R5 | `public-profile.docker.test.ts` (só visíveis da cidade, filtros, paginação, total da cidade) + teste manual (`noindex` com filtro e abaixo de 3 perfis) |
+| R6 | `public-profile.docker.test.ts` (some ao vencer, volta ao renovar) |
+| R7 | `user-erasure.docker.test.ts` + `public-profile.docker.test.ts` (cascata) + `__tests__/integration/api/user-data-export.test.ts` |
+| R8 | `public-profile.docker.test.ts` (sitemap: todos os perfis visíveis, cidades com 3 ou mais) |
+| R9 | `__tests__/integration/api/public-profile-admin.test.ts` + `public-profile.docker.test.ts` |
+| R10 | `__tests__/unit/public-profile/familyPage.test.ts` + `public-profile.test.ts` (rota da folha: PDF, 404 sem perfil ou desligada, 403) |

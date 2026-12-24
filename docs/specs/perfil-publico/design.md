@@ -1,6 +1,6 @@
 # Desenho — Perfil público da fonoaudióloga
 
-- Status: parked (ver motivo em [`requirements.md`](./requirements.md#motivo-do-adiamento))
+- Status: in progress
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Atualizado: 2026-12-23
 - Autor: João (rascunho preparado com o agente)
@@ -59,11 +59,20 @@
   CFFa nos campos estruturados.
 - **Alternativas:** texto livre (sem filtro, sem controle).
 
-### D6 — Slug estável
+### D6 — Nome de usuário escolhido pela assinante (revisado em 2026-12-24)
 
-- **Decisão:** slug gerado do nome de exibição na primeira publicação, com
-  sufixo numérico em caso de colisão; não muda depois.
-- **Motivo:** links compartilhados no Instagram não podem quebrar.
+- **Decisão:** como no Instagram, a assinante escolhe um nome de usuário
+  (`@ana.souza`) no formulário, guardado na coluna `slug`. Regras em
+  `lib/public-profile/handle.ts`: 3 a 30 caracteres, letras sem acento,
+  números, `.` e `_`, sem ponto no início/fim ou `..`, lista de nomes
+  reservados. Sugestão automática a partir do nome; verificação ao digitar
+  (`GET /api/painel/perfil-publico/usuario?nome=`); nome em uso = 409.
+- **Motivo:** pedido do dono; o link fica fácil de divulgar no Instagram e
+  no WhatsApp.
+- **Alternativas:** slug gerado do nome e fixo (versão anterior).
+- **Consequências:** a assinante pode trocar o nome de usuário; o link antigo
+  deixa de funcionar (o formulário avisa) e o nome fica livre para outra
+  pessoa. Sem migração: a coluna `slug` já era única e opcional.
 
 ### D7 — Dois planos pagos
 
@@ -77,19 +86,43 @@
 - **Consequências:** checkout, webhook do Stripe e página de planos precisam
   conhecer o novo plano; decidir se as assinantes atuais mantêm R$ 29.
 
-### D8 — Página "Para a família" como página extra do PDF
+### D8 — Folha "Para a família" como PDF separado (revisado em 2026-12-24)
 
-- **Decisão:** na hora do download, `pdf-lib` acrescenta uma página no fim do
-  PDF já existente. As páginas da atividade não são reabertas nem
-  redesenhadas.
-- **Motivo:** QR code ou dados sobre a atividade podem atrapalhar o
-  exercício; uma página separada também funciona como folha para entregar aos
-  pais.
-- **Alternativas:** QR code no canto da atividade (descartado: pode
-  danificar a atividade); texto no rodapé existente (opcional, fora da v1).
-- **Consequências:** o PDF deixa de ser igual para todas; gerar por
-  assinante com cache (chave: atividade + versão do perfil). O rodapé e a
-  marca d'água atuais do Almanaque continuam aplicados como hoje.
+- **Decisão:** a folha é um PDF de uma página gerado no download pelo painel
+  (`GET /api/painel/perfil-publico/folha-familia`, `pdf-lib` + `qrcode`). As
+  atividades não são tocadas.
+- **Motivo:** o download de atividade hoje é um link pré-assinado do S3 (uma
+  página) ou um zip (várias), e as páginas podem ser PNG/JPG. Acrescentar
+  uma página exigiria passar todos os bytes pelo servidor, mudar o hook do
+  cliente e a rota antiga `/api/files/[fileId]/download`. A folha separada
+  dá o mesmo resultado para a família sem esse risco.
+- **Alternativas:** página extra no fim de cada PDF (versão anterior desta
+  decisão); QR code sobre a atividade (descartado: pode danificar a
+  atividade).
+- **Consequências:** a assinante imprime a folha uma vez e entrega junto com
+  as atividades. O texto usa as fontes padrão do PDF (WinAnsi); caracteres
+  fora dela são trocados ou removidos em vez de falhar.
+
+### D9 — Fase de fundadoras: elegibilidade pelo plano atual
+
+- **Decisão:** `PROFILE_TIERS = ['PRO']` em
+  `lib/public-profile/visibility.ts`; as rotas exigem assinatura ativa (ou
+  admin) via `getEffectiveAccess`. D7 (plano Profissional) fica adiado.
+- **Motivo:** o dono quer o perfil como recurso para as primeiras assinantes,
+  sem mexer em Stripe, checkout e webhook agora.
+- **Consequências:** quando o plano Profissional existir, muda só a lista de
+  tiers e o guard das rotas.
+
+### D10 — Endereço das páginas por cidade
+
+- **Decisão:** `/fonoaudiologia/<uf>/<cidade>` com UF em minúsculas e slug
+  da cidade do IBGE; perfis em `/@<usuario>`. A página fica em
+  `app/fono/[slug]` (pastas com `@` são slots de rotas paralelas no App
+  Router); `next.config.js` reescreve `/@:handle` para ela e redireciona
+  `/fono/:handle` para `/@:handle` (308).
+- **Motivo:** neutro em gênero e igual ao termo buscado pelos pais.
+- **Consequências:** UF em maiúsculas ou cidade inexistente cai em "não
+  encontrado" (com `noindex`).
 
 ## Modelo de dados
 
@@ -97,7 +130,7 @@
 model PublicProfile {
   id                String              @id @default(cuid())
   userId            String              @unique
-  slug              String              @unique
+  slug              String?             @unique  // definido na primeira publicação
   displayName       String              // até 80
   crfa              String              // ex.: "3-11387"
   uf                String              // "SC"
@@ -177,7 +210,7 @@ enum ProfileModality {
 - `/fono/[slug]`: cartão com iniciais, nome, CRFa, cidade/UF, chips de
   especialidade, faixas etárias e modalidades, apresentação, botão "Falar no
   WhatsApp". Rodapé "Perfil no Almanaque da Fala".
-- `/fonoaudiologas/[uf]/[cidade]`: título "Fonoaudiólogas em <Cidade>/<UF>",
+- `/fonoaudiologia/[uf]/[cidade]`: título "Fonoaudiologia em <Cidade>/<UF>",
   filtros por especialidade e modalidade (parâmetros na URL), lista paginada
   no servidor, estado vazio.
 - Seguir `DESIGN_SYSTEM.md`; sem emojis; sem menção a IA.
@@ -218,6 +251,16 @@ enum ProfileModality {
   perfis, mas sem ligação com a assinatura e com dados não consentidos.
 - **Agendamento na v1:** valor maior, mas exige construir agenda e lidar com
   dados de pacientes; meses de trabalho.
+
+## Limitações conhecidas
+
+- **"Não encontrado" responde 200:** o `app/loading.tsx` da raiz faz o Next
+  começar o streaming antes de `notFound()`, então perfis ocultos e cidades
+  inexistentes respondem 200 com `<meta name="robots" content="noindex">`
+  (mesmo comportamento de outras páginas dinâmicas do site). O Google não
+  indexa essas páginas.
+- **Moderação sem tela:** a rota admin existe, mas não há lista de perfis no
+  painel de administração ainda (tarefa aberta).
 
 ## Questões abertas
 
