@@ -1,6 +1,6 @@
 # Requisitos — Clínicas no perfil público
 
-- Status: review
+- Status: in progress (aprovada pelo dono em 2026-12-24)
 - Dono: João
 - Revisão clínica: Eliane (regras do CFFa para publicidade de clínicas e
   responsável técnico)
@@ -347,8 +347,8 @@ como falar com ela.
   que passa a usar a vaga. Confirmar com o dono (e o jurídico, CDC).
 - Dados da clínica de teste: CNPJ, endereço, horário e e-mails das
   profissionais.
-- R4d: o lembrete de 3 dias exige um job diário (Vercel Cron). Aceitar esse
-  job ou ficar só com o e-mail do dia e a faixa no painel?
+- ~~R4d: job diário para o lembrete~~ Decidido (2026-12-24): job diário
+  aprovado (D4c).
 
 ## Verificação
 

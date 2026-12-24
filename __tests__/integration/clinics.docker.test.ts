@@ -1,0 +1,862 @@
+/**
+ * Clínicas against a real Postgres (yarn test:db), docs/specs/clinicas:
+ * shared /@ namespace (R1, D2), approval (R2), invitations and linking by
+ * confirmed e-mail (R3, D4), seats (R4a), access by seat (R4b), who pays and
+ * the grace period (R4c), the "quer continuar?" question and the daily job
+ * (R4d), public pages (R5, R7, R8) and erasure (R10).
+ */
+process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'true';
+process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
+
+jest.unmock('@prisma/client');
+jest.mock('server-only', () => ({}));
+jest.mock('@/services/S3Service', () => ({
+  __esModule: true,
+  default: {
+    getInstance: () => ({
+      uploadFile: async () => ({}),
+      deleteFile: async () => undefined,
+    }),
+  },
+}));
+const mockEmail = {
+  sendClinicInvite: jest.fn(async (_i: { inviteUrl: string }) => undefined),
+  sendClinicBillingRequest: jest.fn(async (_i: unknown) => undefined),
+  sendClinicContinuationQuestion: jest.fn(
+    async (_i: { kind: string; reason: string; canKeepOwn: boolean }) =>
+      undefined
+  ),
+  sendClinicAccessEnded: jest.fn(async (_i: unknown) => undefined),
+  sendClinicPaymentResumed: jest.fn(async (_i: unknown) => undefined),
+};
+jest.mock('@/services/emailService', () => ({ EmailService: mockEmail }));
+const mockStripeUpdate = jest.fn(
+  async (_id: string, _p: { cancel_at_period_end: boolean }) => ({})
+);
+const mockStripeRetrieve = jest.fn(async (_id: string) => ({
+  cancel_at_period_end: false,
+  cancel_at: null as number | null,
+}));
+jest.mock('@/lib/stripe', () => ({
+  stripe: {
+    subscriptions: {
+      update: (id: string, p: { cancel_at_period_end: boolean }) =>
+        mockStripeUpdate(id, p),
+      retrieve: (id: string) => mockStripeRetrieve(id),
+    },
+  },
+}));
+
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient({
+  datasources: { db: { url: process.env.DATABASE_URL } },
+});
+
+type Clinics = typeof import('@/lib/clinics/service');
+type Team = typeof import('@/lib/clinics/team');
+type Life = typeof import('@/lib/clinics/lifecycle');
+type Profiles = typeof import('@/lib/public-profile/service');
+let clinics: Clinics;
+let team: Team;
+let life: Life;
+let profiles: Profiles;
+let hasAccess: (id: string) => Promise<boolean>;
+
+const PREFIX = 'cl_docker_';
+const CONCORDIA = 4204301;
+const DAY = 86_400_000;
+
+let seq = 0;
+async function makeUser(
+  opts: {
+    sub?: {
+      status?: 'ACTIVE' | 'INACTIVE';
+      end?: Date | null;
+      paymentId?: string;
+    } | null;
+    email?: string;
+  } = {}
+) {
+  seq += 1;
+  const email = opts.email ?? `${PREFIX}${seq}_${Date.now()}@example.com`;
+  const user = await prisma.user.create({
+    data: {
+      clerkUserId: `${PREFIX}${seq}_${Date.now()}`,
+      email,
+      fullName: `Fono ${seq}`,
+    },
+  });
+  if (opts.sub !== null) {
+    const sub = opts.sub ?? {};
+    await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        tier: 'PRO',
+        status: sub.status ?? 'ACTIVE',
+        paymentId: sub.paymentId ?? null,
+        currentPeriodEnd:
+          sub.end === undefined ? new Date(Date.now() + 30 * DAY) : sub.end,
+      },
+    });
+  }
+  return { id: user.id, email };
+}
+
+function clinicInput(handle: string) {
+  return {
+    name: 'Clínica Teste',
+    handle,
+    cnpj: '11222333000181',
+    showCnpj: false,
+    cep: '89700000',
+    street: 'Rua Dr. Maruri',
+    number: '1200',
+    neighborhood: 'Centro',
+    uf: 'SC',
+    cityIbgeCode: CONCORDIA,
+    whatsapp: '49999991234',
+  } as Parameters<Clinics['saveClinic']>[1];
+}
+
+async function approvedClinic(handle = `clinica.${seq + 1}`) {
+  const owner = await makeUser();
+  const { clinic } = await clinics.saveClinic(owner.id, clinicInput(handle));
+  await clinics.submitClinic(owner.id);
+  await clinics.moderateClinic(clinic.id, { action: 'approve' });
+  return { owner, clinicId: clinic.id };
+}
+
+async function makeProfile(userId: string, username: string) {
+  const { profile } = await profiles.saveProfile(userId, {
+    username,
+    displayName: 'Ana Souza',
+    crfa: '3-11387',
+    uf: 'SC',
+    cityIbgeCode: CONCORDIA,
+    specialties: ['LINGUAGEM'],
+    ageGroups: ['CRIANCAS'],
+    modalities: ['PRESENCIAL'],
+    whatsapp: '49999990000',
+    includeFamilyPage: true,
+  } as Parameters<Profiles['saveProfile']>[1]);
+  await profiles.publishProfile(userId);
+  return profile;
+}
+
+/** Invite + accept as the professional (e-mail matches). */
+async function join(
+  ownerId: string,
+  pro: { id: string; email: string },
+  billing: 'CLINIC' | 'SELF' = 'CLINIC',
+  confirmOwnCancel = false
+) {
+  const { id } = await team.createInvite(ownerId, pro.email, billing);
+  await team.acceptInvite({
+    userId: pro.id,
+    verifiedEmail: pro.email,
+    memberId: id,
+    confirmOwnCancel,
+  });
+  return id;
+}
+
+async function cleanup() {
+  const users = await prisma.user.findMany({
+    where: { clerkUserId: { startsWith: PREFIX } },
+    select: { id: true },
+  });
+  const ids = users.map((u) => u.id);
+  await prisma.consentAuditLog.deleteMany({
+    where: { consentRecord: { userId: { in: ids } } },
+  });
+  await prisma.consentRecord.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.clinic.deleteMany({ where: { ownerId: { in: ids } } });
+  await prisma.subscription.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+}
+
+describe('clínicas (real DB)', () => {
+  beforeAll(async () => {
+    clinics = await import('@/lib/clinics/service');
+    team = await import('@/lib/clinics/team');
+    life = await import('@/lib/clinics/lifecycle');
+    profiles = await import('@/lib/public-profile/service');
+    hasAccess = (await import('@/lib/access')).hasActiveSubscription;
+  });
+  beforeEach(async () => {
+    await cleanup();
+    jest.clearAllMocks();
+  });
+  afterAll(async () => {
+    await cleanup();
+    await prisma.$disconnect();
+  });
+
+  describe('shared /@ namespace (R1, D2)', () => {
+    it('should refuse a clinic handle used by a profile and the reverse', async () => {
+      const pro = await makeUser();
+      await makeProfile(pro.id, 'ana.souza');
+      const owner = await makeUser();
+      await expect(
+        clinics.saveClinic(owner.id, clinicInput('ana.souza'))
+      ).rejects.toMatchObject({ status: 409 });
+
+      await clinics.saveClinic(owner.id, clinicInput('clinica.fala'));
+      const other = await makeUser();
+      await expect(makeProfile(other.id, 'clinica.fala')).rejects.toMatchObject(
+        {
+          status: 409,
+        }
+      );
+      expect(await profiles.isUsernameAvailable(other.id, 'clinica.fala')).toBe(
+        false
+      );
+      expect(
+        await clinics.isClinicHandleAvailable(owner.id, 'clinica.fala')
+      ).toBe(true);
+    });
+
+    it('should let only one of two parallel saves take the same handle', async () => {
+      const a = await makeUser();
+      const b = await makeUser();
+      const results = await Promise.allSettled([
+        clinics.saveClinic(a.id, clinicInput('mesmo.nome')),
+        makeProfile(b.id, 'mesmo.nome'),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(
+        await prisma.publicHandle.count({ where: { handle: 'mesmo.nome' } })
+      ).toBe(1);
+    });
+
+    it('should move the handle row on rename and free the old one', async () => {
+      const owner = await makeUser();
+      await clinics.saveClinic(owner.id, clinicInput('nome.antigo'));
+      const { previousHandle } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('nome.novo')
+      );
+      expect(previousHandle).toBe('nome.antigo');
+      expect(
+        await prisma.publicHandle.findUnique({
+          where: { handle: 'nome.antigo' },
+        })
+      ).toBeNull();
+      expect(
+        (
+          await prisma.publicHandle.findUnique({
+            where: { handle: 'nome.novo' },
+          })
+        )?.kind
+      ).toBe('CLINIC');
+    });
+
+    it('should refuse a handle row with no owner or two owners (CHECK)', async () => {
+      await expect(
+        prisma.publicHandle.create({
+          data: { handle: 'sem.dono', kind: 'PROFILE' },
+        })
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('approval (R2)', () => {
+    it('should go draft -> pending -> approved, flag sensitive edits and block a suspended resubmit', async () => {
+      const owner = await makeUser();
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.ok')
+      );
+      expect(clinic.status).toBe('DRAFT');
+      expect(await clinics.isClinicVisible(clinic.id)).toBe(false);
+
+      expect((await clinics.submitClinic(owner.id)).status).toBe(
+        'PENDING_REVIEW'
+      );
+      expect(
+        await prisma.consentRecord.count({
+          where: {
+            userId: owner.id,
+            consentType: 'CLINIC_PAGE',
+            granted: true,
+          },
+        })
+      ).toBe(1);
+      await expect(clinics.submitClinic(owner.id)).rejects.toMatchObject({
+        status: 409,
+      });
+
+      await clinics.moderateClinic(clinic.id, { action: 'approve' });
+      expect(await clinics.isClinicVisible(clinic.id)).toBe(true);
+
+      const hoursOnly = { ...clinicInput('clinica.ok'), hours: 'Seg. a sex.' };
+      expect(
+        (await clinics.saveClinic(owner.id, hoursOnly)).clinic.needsReview
+      ).toBe(false);
+      const renamed = { ...hoursOnly, name: 'Outro Nome' };
+      const { clinic: flagged } = await clinics.saveClinic(owner.id, renamed);
+      expect(flagged.needsReview).toBe(true);
+      expect(await clinics.isClinicVisible(clinic.id)).toBe(true); // stays live
+
+      await clinics.moderateClinic(clinic.id, { action: 'suspend' });
+      expect(await clinics.isClinicVisible(clinic.id)).toBe(false);
+      await expect(clinics.submitClinic(owner.id)).rejects.toMatchObject({
+        status: 403,
+      });
+    });
+
+    it('should keep the rejection reason and allow resubmitting', async () => {
+      const owner = await makeUser();
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.rej')
+      );
+      await clinics.submitClinic(owner.id);
+      const { clinic: rejected } = await clinics.moderateClinic(clinic.id, {
+        action: 'reject',
+        reason: 'CNPJ não confere',
+      });
+      expect(rejected).toMatchObject({
+        status: 'REJECTED',
+        rejectionReason: 'CNPJ não confere',
+      });
+      expect((await clinics.submitClinic(owner.id)).status).toBe(
+        'PENDING_REVIEW'
+      );
+    });
+
+    it('should hide the clinic when the owner subscription is no longer active', async () => {
+      const { owner, clinicId } = await approvedClinic('clinica.vencida');
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: { currentPeriodEnd: new Date(Date.now() - 1000) },
+      });
+      expect(await clinics.isClinicVisible(clinicId)).toBe(false);
+    });
+  });
+
+  describe('invitations and linking (R3, D4)', () => {
+    it('should refuse invitations before approval', async () => {
+      const owner = await makeUser();
+      await clinics.saveClinic(owner.id, clinicInput('clinica.rascunho'));
+      await expect(
+        team.createInvite(owner.id, 'x@example.com', 'CLINIC')
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
+    it('should link only when the confirmed e-mail matches, and clear the invited e-mail', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const intruder = await makeUser({ sub: null });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      expect(mockEmail.sendClinicInvite).toHaveBeenCalledTimes(1);
+
+      await expect(
+        team.acceptInvite({
+          userId: intruder.id,
+          verifiedEmail: intruder.email,
+          memberId: id,
+          confirmOwnCancel: false,
+        })
+      ).rejects.toMatchObject({ status: 404 });
+
+      const mine = await team.getMyClinics(pro.id, pro.email);
+      expect(mine.invites.map((i) => i.id)).toEqual([id]);
+
+      await team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+        confirmOwnCancel: false,
+      });
+      const row = await prisma.clinicMember.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(row).toMatchObject({
+        status: 'ACTIVE',
+        userId: pro.id,
+        invitedEmail: null,
+        tokenHash: null,
+      });
+    });
+
+    it('should find an invitation by its link token only while pending', async () => {
+      const { owner } = await approvedClinic();
+      await team.createInvite(owner.id, 'nova@example.com', 'SELF');
+      const url = mockEmail.sendClinicInvite.mock.calls[0][0].inviteUrl;
+      const token = url.split('/').pop()!;
+      expect(await team.findInviteByToken(token)).toMatchObject({
+        billing: 'SELF',
+        expired: false,
+      });
+      expect(await team.findInviteByToken('x'.repeat(43))).toBeNull();
+      expect(await team.findInviteByToken('../etc')).toBeNull();
+    });
+
+    it('should refuse a second pending invitation and expired acceptance (410)', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      await expect(
+        team.createInvite(owner.id, pro.email, 'CLINIC')
+      ).rejects.toMatchObject({ status: 409 });
+      await prisma.clinicMember.update({
+        where: { id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      await expect(
+        team.acceptInvite({
+          userId: pro.id,
+          verifiedEmail: pro.email,
+          memberId: id,
+          confirmOwnCancel: false,
+        })
+      ).rejects.toMatchObject({ status: 410 });
+    });
+
+    it('should limit invitations to 20 per hour per clinic (429)', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      await clinics.setSeatLimit(clinicId, 100);
+      for (let i = 0; i < 20; i += 1) {
+        await team.createInvite(owner.id, `lote${i}@example.com`, 'SELF');
+      }
+      await expect(
+        team.createInvite(owner.id, 'lote20@example.com', 'SELF')
+      ).rejects.toMatchObject({ status: 429 });
+    });
+  });
+
+  describe('seats (R4a)', () => {
+    it('should count "A clínica paga" only, refuse when full and free the seat on removal', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      await clinics.setSeatLimit(clinicId, 1);
+      const { id } = await team.createInvite(
+        owner.id,
+        'a@example.com',
+        'CLINIC'
+      );
+      await team.createInvite(owner.id, 'b@example.com', 'SELF'); // no seat
+      await expect(
+        team.createInvite(owner.id, 'c@example.com', 'CLINIC')
+      ).rejects.toMatchObject({ status: 422 });
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(1);
+      await expect(clinics.setSeatLimit(clinicId, 0)).rejects.toBeDefined();
+
+      await team.removeMember(owner.id, id);
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(0);
+      await team.createInvite(owner.id, 'c@example.com', 'CLINIC');
+    });
+
+    it('should give out the last seat only once when two invitations race', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      await clinics.setSeatLimit(clinicId, 1);
+      const results = await Promise.allSettled([
+        team.createInvite(owner.id, 'r1@example.com', 'CLINIC'),
+        team.createInvite(owner.id, 'r2@example.com', 'CLINIC'),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(1);
+    });
+
+    it('should allow only one paid seat per professional across clinics', async () => {
+      const a = await approvedClinic();
+      const b = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      await join(a.owner.id, pro, 'CLINIC');
+      const { id } = await team.createInvite(b.owner.id, pro.email, 'CLINIC');
+      await expect(
+        team.acceptInvite({
+          userId: pro.id,
+          verifiedEmail: pro.email,
+          memberId: id,
+          confirmOwnCancel: false,
+        })
+      ).rejects.toMatchObject({ status: 422 });
+      const self = await team.createInvite(b.owner.id, `x${pro.email}`, 'SELF');
+      expect(self.id).toBeDefined();
+    });
+  });
+
+  describe('access by seat (R4b) and who pays (R4c)', () => {
+    it('should give full access through a paid seat and none through "Só vincular"', async () => {
+      const { owner } = await approvedClinic();
+      const paid = await makeUser({ sub: null });
+      const linked = await makeUser({ sub: null });
+      expect(await hasAccess(paid.id)).toBe(false);
+      await join(owner.id, paid, 'CLINIC');
+      await join(owner.id, linked, 'SELF');
+      expect(await hasAccess(paid.id)).toBe(true);
+      expect(await hasAccess(linked.id)).toBe(false);
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should show a seat-paid profile publicly and on the clinic team', async () => {
+      const { owner } = await approvedClinic('clinica.equipe');
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      await makeProfile(pro.id, 'fono.da.vaga');
+      expect(
+        await profiles.getVisibleProfileBySlug('fono.da.vaga')
+      ).not.toBeNull();
+      const page = await clinics.getVisibleClinicByHandle('clinica.equipe');
+      expect(page?.team.map((t) => t.slug)).toEqual(['fono.da.vaga']);
+      expect(page?.cnpj).toBeNull(); // hidden unless showCnpj
+      expect(await clinics.listClinicsOfProfessional(pro.id)).toEqual([
+        { handle: 'clinica.equipe', name: 'Clínica Teste' },
+      ]);
+      expect(
+        (await clinics.listCityClinics('SC', CONCORDIA)).map((c) => c.handle)
+      ).toEqual(['clinica.equipe']);
+    });
+
+    it('should require explicit consent before cancelling an own Stripe subscription, then schedule it', async () => {
+      const { owner } = await approvedClinic();
+      const end = new Date(Date.now() + 20 * DAY);
+      const pro = await makeUser({ sub: { paymentId: 'sub_own_1', end } });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+
+      const mine = await team.getMyClinics(pro.id, pro.email);
+      expect(mine.invites[0].ownSubscriptionEndsAt).toBe(end.toISOString());
+
+      await expect(
+        team.acceptInvite({
+          userId: pro.id,
+          verifiedEmail: pro.email,
+          memberId: id,
+          confirmOwnCancel: false,
+        })
+      ).rejects.toMatchObject({ status: 400 });
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+
+      const result = await team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+        confirmOwnCancel: true,
+      });
+      expect(result.ownCancelScheduled).toBe(true);
+      expect(mockStripeUpdate).toHaveBeenCalledWith('sub_own_1', {
+        cancel_at_period_end: true,
+      });
+      expect(
+        (await prisma.clinicMember.findUniqueOrThrow({ where: { id } }))
+          .ownCancelScheduled
+      ).toBe(true);
+    });
+
+    it('should not touch Stripe for test subscriptions or already-cancelled ones', async () => {
+      const { owner } = await approvedClinic();
+      const testSub = await makeUser({ sub: {} }); // no paymentId
+      await join(owner.id, testSub, 'CLINIC');
+      mockStripeRetrieve.mockResolvedValueOnce({
+        cancel_at_period_end: true,
+        cancel_at: null,
+      });
+      const cancelled = await makeUser({ sub: { paymentId: 'sub_already' } });
+      await join(owner.id, cancelled, 'CLINIC');
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should leave nothing changed when Stripe fails, and undo Stripe when the database fails', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: { paymentId: 'sub_fail' } });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      mockStripeUpdate.mockRejectedValueOnce(new Error('stripe down'));
+      await expect(
+        team.acceptInvite({
+          userId: pro.id,
+          verifiedEmail: pro.email,
+          memberId: id,
+          confirmOwnCancel: true,
+        })
+      ).rejects.toMatchObject({ status: 502 });
+      expect(
+        (await prisma.clinicMember.findUniqueOrThrow({ where: { id } })).status
+      ).toBe('INVITED');
+
+      // Database failure after Stripe: the scheduled cancellation is undone.
+      const { prisma: appDb } = await import('@/app/db');
+      const tx = jest
+        .spyOn(appDb, '$transaction')
+        .mockRejectedValueOnce(new Error('db down'));
+      mockStripeUpdate.mockClear();
+      await expect(
+        team.acceptInvite({
+          userId: pro.id,
+          verifiedEmail: pro.email,
+          memberId: id,
+          confirmOwnCancel: true,
+        })
+      ).rejects.toThrow('db down');
+      tx.mockRestore();
+      expect(mockStripeUpdate.mock.calls.map((c) => c[1])).toEqual([
+        { cancel_at_period_end: true },
+        { cancel_at_period_end: false },
+      ]);
+      expect(
+        (await prisma.clinicMember.findUniqueOrThrow({ where: { id } })).status
+      ).toBe('INVITED');
+    });
+
+    it('should keep 14 days of access and ask the question when removed or moved to "Só vincular"', async () => {
+      const { owner } = await approvedClinic();
+      const a = await makeUser({ sub: null });
+      const b = await makeUser({ sub: null });
+      const aId = await join(owner.id, a, 'CLINIC');
+      const bId = await join(owner.id, b, 'CLINIC');
+
+      await team.removeMember(owner.id, aId);
+      await team.changeBilling(owner.id, bId, 'SELF');
+
+      for (const [id, pro] of [
+        [aId, a],
+        [bId, b],
+      ] as const) {
+        const row = await prisma.clinicMember.findUniqueOrThrow({
+          where: { id },
+        });
+        expect(row.accessUntil!.getTime()).toBeGreaterThan(
+          Date.now() + 13 * DAY
+        );
+        expect(row.continuationAskedAt).not.toBeNull();
+        expect(await hasAccess(pro.id)).toBe(true);
+      }
+      expect(
+        (await prisma.clinicMember.findUniqueOrThrow({ where: { id: aId } }))
+          .status
+      ).toBe('ENDED');
+      expect(mockEmail.sendClinicContinuationQuestion).toHaveBeenCalledTimes(2);
+
+      // After the grace period, access ends.
+      await prisma.clinicMember.updateMany({
+        where: { id: { in: [aId, bId] } },
+        data: { accessUntil: new Date(Date.now() - 1000) },
+      });
+      expect(await hasAccess(a.id)).toBe(false);
+      expect(await hasAccess(b.id)).toBe(false);
+    });
+
+    it('should ask before moving an active member from "Só vincular" to "A clínica paga"', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const id = await join(owner.id, pro, 'SELF');
+      await team.changeBilling(owner.id, id, 'CLINIC');
+      expect(mockEmail.sendClinicBillingRequest).toHaveBeenCalledTimes(1);
+      expect(await hasAccess(pro.id)).toBe(false); // nothing changes before she accepts
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(1); // seat held
+
+      const mine = await team.getMyClinics(pro.id, pro.email);
+      expect(mine.invites[0]).toMatchObject({
+        id,
+        billingChange: true,
+        billing: 'CLINIC',
+      });
+      await team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+        confirmOwnCancel: false,
+      });
+      expect(await hasAccess(pro.id)).toBe(true);
+    });
+
+    it('should offer to keep the own subscription after leaving, and undo the cancellation', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: { paymentId: 'sub_keep' } });
+      await join(owner.id, pro, 'CLINIC', true);
+      await team.leaveClinic(pro.id, clinicId);
+      const mine = await team.getMyClinics(pro.id, pro.email);
+      expect(mine.clinics[0]).toMatchObject({
+        status: 'ENDED',
+        canKeepOwn: true,
+      });
+      mockStripeUpdate.mockClear();
+      await team.keepOwnSubscription(pro.id, clinicId);
+      expect(mockStripeUpdate).toHaveBeenCalledWith('sub_keep', {
+        cancel_at_period_end: false,
+      });
+      await expect(
+        team.keepOwnSubscription(pro.id, clinicId)
+      ).rejects.toMatchObject({
+        status: 409,
+      });
+    });
+  });
+
+  describe('clinic stops paying (R4d)', () => {
+    it('should ask the paid team once when the owner schedules her cancellation, and clear it if she undoes it', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const linked = await makeUser({ sub: null });
+      const id = await join(owner.id, pro, 'CLINIC');
+      await join(owner.id, linked, 'SELF');
+
+      const periodEnd = new Date(Date.now() + 10 * DAY);
+      expect(await life.onOwnerStoppedPaying(owner.id, periodEnd)).toBe(1);
+      expect(await life.onOwnerStoppedPaying(owner.id, periodEnd)).toBe(0); // replayed webhook
+      expect(mockEmail.sendClinicContinuationQuestion).toHaveBeenCalledTimes(1);
+      const row = await prisma.clinicMember.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(row.accessUntil!.getTime()).toBe(periodEnd.getTime() + 14 * DAY);
+
+      expect(await life.onOwnerResumedPaying(owner.id)).toBe(1);
+      expect(mockEmail.sendClinicPaymentResumed).toHaveBeenCalledTimes(1);
+      expect(
+        (await prisma.clinicMember.findUniqueOrThrow({ where: { id } }))
+          .accessUntil
+      ).toBeNull();
+    });
+
+    it('should keep access for 14 days after the owner subscription ends, from the data alone', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      // As customer.subscription.deleted leaves it (also tier FREE).
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: { status: 'INACTIVE', tier: 'FREE' },
+      });
+      expect(await hasAccess(pro.id)).toBe(true);
+      await prisma.$executeRaw`UPDATE "public"."Subscription" SET "updatedAt" = now() - interval '15 days' WHERE "userId" = ${owner.id}`;
+      expect(await hasAccess(pro.id)).toBe(false);
+    });
+
+    it('should keep access for 14 days after a suspension and ask the team', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      await clinics.moderateClinic(clinicId, { action: 'suspend' });
+      expect(await life.onClinicSuspended(clinicId)).toBe(1);
+      expect(await hasAccess(pro.id)).toBe(true);
+      await prisma.clinic.update({
+        where: { id: clinicId },
+        data: { suspendedAt: new Date(Date.now() - 15 * DAY) },
+      });
+      await prisma.clinicMember.updateMany({
+        where: { clinicId },
+        data: { accessUntil: new Date(Date.now() - 1000) },
+      });
+      expect(await hasAccess(pro.id)).toBe(false);
+    });
+
+    it('should record "conta gratuita", keep everything, and stop the reminders', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      await makeProfile(pro.id, 'fono.gratuita');
+      await life.onOwnerStoppedPaying(
+        owner.id,
+        new Date(Date.now() - 12 * DAY)
+      );
+      await team.chooseFreeAccount(pro.id, clinicId);
+      await expect(
+        team.chooseFreeAccount(pro.id, 'outra')
+      ).rejects.toMatchObject({
+        status: 409,
+      });
+
+      const job = await life.runClinicAccessJob(new Date());
+      expect(job.reminders).toBe(0); // she already answered
+
+      // After the date: free use, profile offline, nothing deleted.
+      await life.runClinicAccessJob(new Date(Date.now() + 3 * DAY));
+      await prisma.clinicMember.updateMany({
+        where: { userId: pro.id },
+        data: { accessUntil: new Date(Date.now() - 1000) },
+      });
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: {
+          status: 'INACTIVE',
+          currentPeriodEnd: new Date(Date.now() - 30 * DAY),
+        },
+      });
+      await prisma.$executeRaw`UPDATE "public"."Subscription" SET "updatedAt" = now() - interval '30 days' WHERE "userId" = ${owner.id}`;
+      expect(await hasAccess(pro.id)).toBe(false);
+      expect(
+        await profiles.getVisibleProfileBySlug('fono.gratuita')
+      ).toBeNull();
+      expect(
+        await prisma.publicProfile.count({ where: { userId: pro.id } })
+      ).toBe(1);
+      expect(
+        await prisma.publicHandle.count({ where: { handle: 'fono.gratuita' } })
+      ).toBe(1);
+    });
+
+    it('should send one reminder 3 days before, one end notice, and delete expired invitations', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const id = await join(owner.id, pro, 'CLINIC');
+      const { id: stale } = await team.createInvite(
+        owner.id,
+        'velho@example.com',
+        'SELF'
+      );
+      await prisma.clinicMember.update({
+        where: { id: stale },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      const accessUntil = new Date(Date.now() + 2 * DAY);
+      await life.askToContinue([id], accessUntil, 'owner_cancelled');
+      mockEmail.sendClinicContinuationQuestion.mockClear();
+
+      const first = await life.runClinicAccessJob(new Date());
+      expect(first).toMatchObject({
+        reminders: 1,
+        endNotices: 0,
+        expiredInvites: 1,
+      });
+      expect(
+        mockEmail.sendClinicContinuationQuestion.mock.calls[0][0].kind
+      ).toBe('reminder');
+      expect((await life.runClinicAccessJob(new Date())).reminders).toBe(0);
+
+      const later = new Date(accessUntil.getTime() + 1000);
+      expect((await life.runClinicAccessJob(later)).endNotices).toBe(1);
+      expect((await life.runClinicAccessJob(later)).endNotices).toBe(0);
+      expect(mockEmail.sendClinicAccessEnded).toHaveBeenCalledTimes(1);
+    });
+
+    it('should switch to "Só vincular" when she subscribes on her own', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      const periodEnd = new Date(Date.now() + 5 * DAY);
+      await life.onOwnerStoppedPaying(owner.id, periodEnd);
+      expect(await team.pendingClinicAccessEnd(pro.id)).toEqual(
+        new Date(periodEnd.getTime() + 14 * DAY)
+      );
+      await team.onOwnSubscriptionStarted(pro.id);
+      const row = await prisma.clinicMember.findFirstOrThrow({
+        where: { userId: pro.id },
+      });
+      expect(row).toMatchObject({
+        billing: 'SELF',
+        continuationChoice: 'OWN_SUBSCRIPTION',
+      });
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(0);
+    });
+  });
+
+  describe('erasure (R10)', () => {
+    it('should delete the clinic, its handle and memberships with the owner, and memberships with a professional', async () => {
+      const { owner, clinicId } = await approvedClinic('clinica.apagar');
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      await prisma.subscription.deleteMany({ where: { userId: owner.id } });
+      await prisma.consentAuditLog.deleteMany({
+        where: { consentRecord: { userId: owner.id } },
+      });
+      await prisma.consentRecord.deleteMany({ where: { userId: owner.id } });
+      await prisma.user.delete({ where: { id: owner.id } });
+      expect(await prisma.clinic.count({ where: { id: clinicId } })).toBe(0);
+      expect(await prisma.clinicMember.count({ where: { clinicId } })).toBe(0);
+      expect(
+        await prisma.publicHandle.count({ where: { handle: 'clinica.apagar' } })
+      ).toBe(0);
+    });
+  });
+});

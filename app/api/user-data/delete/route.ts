@@ -1,6 +1,7 @@
 import { prisma } from '@/app/db';
 import { apiError, apiOk } from '@/lib/api/response';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
+import { deleteLogoForErasure } from '@/lib/clinics/service';
 import { deletePhotoForErasure } from '@/lib/public-profile/service';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { stripe } from '@/lib/stripe';
@@ -44,6 +45,16 @@ export async function POST(request: NextRequest) {
         role: true,
         subscriptions: { select: { paymentId: true } },
         publicProfile: { select: { photoKey: true } },
+        clinic: {
+          select: {
+            name: true,
+            logoKey: true,
+            members: {
+              where: { status: 'ACTIVE', userId: { not: null } },
+              select: { user: { select: { email: true, fullName: true } } },
+            },
+          },
+        },
         _count: {
           select: {
             createdActivities: true,
@@ -123,6 +134,10 @@ export async function POST(request: NextRequest) {
       prisma.subscription.deleteMany({ where: { userId: user.id } }),
       // Also cascades with the user; explicit so the list stays complete.
       prisma.publicProfile.deleteMany({ where: { userId: user.id } }),
+      // Clinics (docs/specs/clinicas, R10): her clinic (cascades to its team
+      // and handle) and her memberships in other clinics.
+      prisma.clinic.deleteMany({ where: { ownerId: user.id } }),
+      prisma.clinicMember.deleteMany({ where: { userId: user.id } }),
       prisma.user.delete({ where: { id: user.id } }),
       // Anonymous proof of the deletion (no id, email or name).
       prisma.accountDeletion.create({
@@ -136,6 +151,22 @@ export async function POST(request: NextRequest) {
     // pointed at it is gone, so the object is never served again.
     const photoKey = user.publicProfile?.photoKey;
     if (photoKey) await deletePhotoForErasure(photoKey);
+
+    // Clinic logo and a notice to the team (R10). Best effort.
+    if (user.clinic) {
+      if (user.clinic.logoKey) await deleteLogoForErasure(user.clinic.logoKey);
+      const clinicName = user.clinic.name;
+      const { EmailService } = await import('@/services/emailService');
+      for (const member of user.clinic.members) {
+        if (!member.user) continue;
+        await EmailService.sendClinicDeleted({
+          to: member.user.email,
+          userName: member.user.fullName,
+          clinicName,
+          accessUntil: null,
+        });
+      }
+    }
 
     // 4. Last step: the login. Data is already gone if this fails; the flag
     //    stops it from being recreated until support finishes the deletion.

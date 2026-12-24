@@ -29,6 +29,9 @@ model User {
   dataExportRequests     DataExportRequest[]
   dataCorrectionRequests DataCorrectionRequest[]
   publicProfile          PublicProfile?
+  /// Clínica de que a usuária é responsável (no máximo uma na v1).
+  clinic                 Clinic?
+  clinicMemberships      ClinicMember[]
 
   @@index([createdAt])
   @@index([role])
@@ -453,6 +456,7 @@ enum ConsentType {
   PROFILING
   AUTOMATED_DECISION_MAKING
   PUBLIC_PROFILE
+  CLINIC_PAGE
 }
 
 enum LegalBasis {
@@ -713,6 +717,7 @@ model PublicProfile {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicHandle      PublicHandle?
 
   @@index([uf, cityIbgeCode, published])
   @@map("public_profiles")
@@ -743,4 +748,133 @@ enum ProfileModality {
   PRESENCIAL
   ONLINE
   DOMICILIO
+}
+
+/// Clínica com página pública em /@<handle> (docs/specs/clinicas).
+model Clinic {
+  id              String         @id @default(cuid())
+  ownerId         String         @unique
+  /// Mesmo espaço de nomes dos perfis; garantido por PublicHandle.
+  handle          String         @unique
+  name            String
+  /// Só dígitos, validado (dígitos verificadores).
+  cnpj            String
+  showCnpj        Boolean        @default(false)
+  cep             String
+  street          String
+  number          String
+  complement      String?
+  neighborhood    String
+  uf              String
+  cityIbgeCode    Int
+  /// Só dígitos, DDD + número, sem o 55.
+  whatsapp        String
+  phone           String?
+  hours           String?
+  instagram       String?
+  website         String?
+  bio             String?
+  /// S3: clinics/<clinicId>/<uuid>.webp
+  logoKey         String?
+  status          ClinicStatus   @default(DRAFT)
+  rejectionReason String?
+  /// Clínica aprovada mudou nome, CNPJ ou endereço: admin revisa sem tirar do ar.
+  needsReview     Boolean        @default(false)
+  suspended       Boolean        @default(false)
+  suspendedAt     DateTime?
+  /// false = a responsável tirou do ar.
+  published       Boolean        @default(false)
+  submittedAt     DateTime?
+  approvedAt      DateTime?
+  /// Vagas pagas pela clínica, definidas pelo admin.
+  seatLimit       Int            @default(5)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members         ClinicMember[]
+  publicHandle    PublicHandle?
+
+  @@index([uf, cityIbgeCode, status])
+  @@index([status, needsReview])
+  @@map("clinics")
+}
+
+/// Convite ou vínculo de uma profissional com uma clínica.
+model ClinicMember {
+  id                  String              @id @default(cuid())
+  clinicId            String
+  /// Vazio até o vínculo pelo e-mail confirmado.
+  userId              String?
+  /// Minúsculas; apagado quando o convite vira vínculo ou expira.
+  invitedEmail        String?
+  /// SHA-256 (hex) do token do link do convite.
+  tokenHash           String?             @unique
+  status              ClinicMemberStatus  @default(INVITED)
+  billing             ClinicBilling       @default(CLINIC)
+  /// "Só vincular" -> "A clínica paga" aguardando o aceite da profissional.
+  pendingBilling      ClinicBilling?
+  /// O aceite agendou cancel_at_period_end na assinatura própria.
+  ownCancelScheduled  Boolean             @default(false)
+  invitedAt           DateTime            @default(now())
+  expiresAt           DateTime
+  acceptedAt          DateTime?
+  endedAt             DateTime?
+  /// Fim do acesso pago pela clínica, já com a carência de 14 dias.
+  accessUntil         DateTime?
+  continuationAskedAt DateTime?
+  continuationChoice  ContinuationChoice?
+  reminderSentAt      DateTime?
+  endNoticeSentAt     DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  clinic              Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user                User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, userId])
+  @@unique([clinicId, invitedEmail])
+  @@index([userId, status])
+  @@index([invitedEmail])
+  @@map("clinic_members")
+}
+
+/// Todo @ público (perfil ou clínica) tem uma linha; a chave primária impede
+/// que dois donos tenham o mesmo nome.
+model PublicHandle {
+  handle    String         @id
+  kind      HandleKind
+  profileId String?        @unique
+  clinicId  String?        @unique
+  createdAt DateTime       @default(now())
+  profile   PublicProfile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  clinic    Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@map("public_handles")
+}
+
+enum ClinicStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ClinicMemberStatus {
+  INVITED
+  ACTIVE
+  ENDED
+}
+
+enum ClinicBilling {
+  CLINIC
+  SELF
+}
+
+enum ContinuationChoice {
+  OWN_SUBSCRIPTION
+  FREE_ACCOUNT
+}
+
+enum HandleKind {
+  PROFILE
+  CLINIC
 }

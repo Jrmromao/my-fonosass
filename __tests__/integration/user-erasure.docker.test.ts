@@ -41,6 +41,11 @@ jest.mock('@/lib/stripe', () => ({
   stripe: { subscriptions: { cancel: (id: string) => mockStripeCancel(id) } },
 }));
 
+const mockClinicDeleted = jest.fn(async (_i: unknown) => undefined);
+jest.mock('@/services/emailService', () => ({
+  EmailService: { sendClinicDeleted: (i: unknown) => mockClinicDeleted(i) },
+}));
+
 // Rate limit / CSRF / auth gate are covered elsewhere; this file is about data.
 jest.mock('@/lib/security/securityMiddleware', () => ({
   SecurityMiddleware: { apply: async () => ({ success: true }) },
@@ -152,7 +157,67 @@ async function seedFullUser() {
       published: true,
     },
   });
-
+  // Clinics (docs/specs/clinicas, R10): her own clinic with a team member,
+  // and her membership in someone else's clinic.
+  const other = await prisma.user.create({
+    data: {
+      clerkUserId: `${CLERK_ID}_other`,
+      email: 'erasure-other@example.com',
+      fullName: 'Outra Fono',
+    },
+  });
+  const clinic = await prisma.clinic.create({
+    data: {
+      ownerId: userId,
+      handle: 'clinica.apagada',
+      name: 'Clínica Apagada',
+      cnpj: '11222333000181',
+      cep: '89700000',
+      street: 'Rua',
+      number: '1',
+      neighborhood: 'Centro',
+      uf: 'SC',
+      cityIbgeCode: 4204301,
+      whatsapp: '49999991234',
+      logoKey: 'clinics/erasure/logo.webp',
+      status: 'APPROVED',
+    },
+  });
+  await prisma.publicHandle.create({
+    data: { handle: 'clinica.apagada', kind: 'CLINIC', clinicId: clinic.id },
+  });
+  await prisma.clinicMember.create({
+    data: {
+      clinicId: clinic.id,
+      userId: other.id,
+      status: 'ACTIVE',
+      expiresAt: new Date(),
+    },
+  });
+  const otherClinic = await prisma.clinic.create({
+    data: {
+      ownerId: other.id,
+      handle: 'clinica.outra',
+      name: 'Clínica Outra',
+      cnpj: '11222333000181',
+      cep: '89700000',
+      street: 'Rua',
+      number: '2',
+      neighborhood: 'Centro',
+      uf: 'SC',
+      cityIbgeCode: 4204301,
+      whatsapp: '49999991234',
+    },
+  });
+  await prisma.clinicMember.create({
+    data: {
+      clinicId: otherClinic.id,
+      userId,
+      status: 'ACTIVE',
+      billing: 'SELF',
+      expiresAt: new Date(),
+    },
+  });
   // Not theirs: an anonymous view must survive.
   await prisma.resourceView.create({
     data: { resourceId: resource.id, userId: null },
@@ -166,10 +231,21 @@ describe('LGPD erasure (real DB)', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     // A failed earlier run must not leave a user that blocks the next one.
-    await prisma.user.deleteMany({ where: { clerkUserId: CLERK_ID } });
+    await prisma.clinic.deleteMany({
+      where: { owner: { clerkUserId: { startsWith: CLERK_ID } } },
+    });
+    await prisma.user.deleteMany({
+      where: { clerkUserId: { startsWith: CLERK_ID } },
+    });
   });
 
   afterAll(async () => {
+    await prisma.clinic.deleteMany({
+      where: { owner: { clerkUserId: { startsWith: CLERK_ID } } },
+    });
+    await prisma.user.deleteMany({
+      where: { clerkUserId: { startsWith: CLERK_ID } },
+    });
     // Other test files reset the seed with activity/user deleteMany: leave no
     // rows behind that would block them.
     await prisma.resource.deleteMany({
@@ -200,8 +276,29 @@ describe('LGPD erasure (real DB)', () => {
       prisma.dataExportRequest.count({ where: { userId } }),
       prisma.dataCorrectionRequest.count({ where: { userId } }),
       prisma.publicProfile.count({ where: { userId } }),
+      prisma.clinic.count({ where: { ownerId: userId } }),
+      prisma.clinicMember.count({ where: { userId } }),
+      prisma.clinicMember.count({
+        where: { clinic: { handle: 'clinica.apagada' } },
+      }),
+      prisma.publicHandle.count({ where: { handle: 'clinica.apagada' } }),
     ]);
     expect(left).toEqual(Array(left.length).fill(0));
+    // The other professional and her own clinic stay.
+    expect(
+      await prisma.clinic.count({ where: { handle: 'clinica.outra' } })
+    ).toBe(1);
+    // Logo deleted and the team told (R10).
+    expect(mockDeletePhoto).toHaveBeenCalledWith(
+      expect.anything(),
+      'clinics/erasure/logo.webp'
+    );
+    expect(mockClinicDeleted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'erasure-other@example.com',
+        clinicName: 'Clínica Apagada',
+      })
+    );
 
     // Anonymous proof of deletion: a row, with no id/email/name of the user.
     expect(await prisma.accountDeletion.count()).toBe(deletionsBefore + 1);

@@ -1,6 +1,6 @@
 # Desenho — Clínicas no perfil público
 
-- Status: review
+- Status: in progress (aprovada pelo dono em 2026-12-24)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Atualizado: 2026-12-24
 - Autor: João (rascunho preparado com o agente)
@@ -168,8 +168,10 @@
   `/api/cron/clinic-access` (protegido por `CRON_SECRET`) manda o lembrete
   a quem tem `accessUntil` em até 3 dias e `continuationChoice` vazio, e o
   aviso "seu acesso pela clínica terminou" a quem passou da data. Marca
-  `reminderSentAt` / `endNoticeSentAt` para não repetir. Questão aberta: sem
-  o cron, ficam só o e-mail do dia e a faixa.
+  `reminderSentAt` / `endNoticeSentAt` para não repetir. Aprovado pelo
+  dono (2026-12-24). O Vercel só roda crons em produção: no UAT a rota é
+  chamada à mão por `scripts/run-clinic-cron.mjs` (envia o
+  `Authorization: Bearer $CRON_SECRET`).
 - **Responsável desfaz o cancelamento:** o webhook detecta a volta de
   `cancel_at_period_end` para falso, limpa `accessUntil`,
   `continuationAskedAt` e a escolha dos vínculos ainda `CLINIC`, e avisa as

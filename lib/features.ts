@@ -7,3 +7,11 @@
 export function isPublicProfileEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED === 'true';
 }
+
+/** Clinics with a team on the public profile (docs/specs/clinicas). Needs the public profile too. */
+export function isClinicsEnabled(): boolean {
+  return (
+    isPublicProfileEnabled() &&
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED === 'true'
+  );
+}

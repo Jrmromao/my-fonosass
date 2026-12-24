@@ -28,6 +28,11 @@ export async function GET(request: NextRequest) {
         subscriptions: true,
         consentRecords: true,
         publicProfile: true,
+        clinic: true,
+        clinicMemberships: {
+          where: { status: { in: ['ACTIVE', 'ENDED'] } },
+          include: { clinic: { select: { name: true, handle: true } } },
+        },
         downloadHistory: {
           include: { activity: { select: { id: true, name: true } } },
           orderBy: { downloadedAt: 'desc' },
@@ -112,6 +117,43 @@ export async function GET(request: NextRequest) {
             updatedAt: user.publicProfile.updatedAt,
           }
         : null,
+      // Clinics (docs/specs/clinicas, R10): her clinic and her memberships.
+      clinic: user.clinic
+        ? {
+            handle: user.clinic.handle,
+            name: user.clinic.name,
+            cnpj: user.clinic.cnpj,
+            showCnpj: user.clinic.showCnpj,
+            cep: user.clinic.cep,
+            street: user.clinic.street,
+            number: user.clinic.number,
+            complement: user.clinic.complement,
+            neighborhood: user.clinic.neighborhood,
+            uf: user.clinic.uf,
+            cityIbgeCode: user.clinic.cityIbgeCode,
+            whatsapp: user.clinic.whatsapp,
+            phone: user.clinic.phone,
+            hours: user.clinic.hours,
+            instagram: user.clinic.instagram,
+            website: user.clinic.website,
+            bio: user.clinic.bio,
+            status: user.clinic.status,
+            published: user.clinic.published,
+            hasLogo: !!user.clinic.logoKey,
+            createdAt: user.clinic.createdAt,
+            updatedAt: user.clinic.updatedAt,
+          }
+        : null,
+      clinicMemberships: user.clinicMemberships.map((m) => ({
+        clinicName: m.clinic.name,
+        clinicHandle: m.clinic.handle,
+        status: m.status,
+        billing: m.billing,
+        acceptedAt: m.acceptedAt,
+        endedAt: m.endedAt,
+        accessUntil: m.accessUntil,
+        continuationChoice: m.continuationChoice,
+      })),
       downloads: user.downloadHistory.map((d) => ({
         activityId: d.activity.id,
         activityName: d.activity.name,

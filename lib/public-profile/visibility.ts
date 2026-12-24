@@ -1,4 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import { seatAccessWhere } from '@/lib/clinics/access';
+import { isClinicsEnabled } from '@/lib/features';
 
 /**
  * Subscription tiers whose profiles can be public. Early-adopter phase
@@ -16,18 +18,28 @@ export const PROFILE_TIERS = ['PRO'] as const;
 export function visibleProfileWhere(
   now: Date = new Date()
 ): Prisma.PublicProfileWhereInput {
+  const ownSubscription: Prisma.UserWhereInput = {
+    subscriptions: {
+      is: {
+        status: 'ACTIVE',
+        tier: { in: [...PROFILE_TIERS] },
+        OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
+      },
+    },
+  };
   return {
     published: true,
     moderationBlocked: false,
     slug: { not: null },
-    user: {
-      subscriptions: {
-        is: {
-          status: 'ACTIVE',
-          tier: { in: [...PROFILE_TIERS] },
-          OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
-        },
-      },
-    },
+    // Nested under `user` so callers can still add their own top-level OR.
+    user: isClinicsEnabled()
+      ? {
+          OR: [
+            ownSubscription,
+            // Access paid by a clinic seat (docs/specs/clinicas, D4a).
+            { clinicMemberships: { some: seatAccessWhere(now) } },
+          ],
+        }
+      : ownSubscription,
   };
 }

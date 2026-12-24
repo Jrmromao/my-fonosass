@@ -337,6 +337,47 @@ export class ConsentService {
   }
 
   /**
+   * Record consent to publish the clinic page (clínicas, R2), given by the
+   * clinic owner when submitting it for approval.
+   */
+  static async recordClinicConsent(userId: string): Promise<void> {
+    const now = new Date();
+    const data = {
+      granted: true,
+      grantedAt: now,
+      withdrawnAt: null,
+      expiresAt: null,
+      consentMethod: ConsentMethod.EXPLICIT,
+      dataCategories: ['clinic_profile', 'contact_info', 'address'],
+      thirdParties: [],
+      retentionPeriod: null,
+    };
+    const existing = await prisma.consentRecord.findFirst({
+      where: { userId, consentType: ConsentType.CLINIC_PAGE },
+      select: { id: true },
+    });
+    const record = existing
+      ? await prisma.consentRecord.update({ where: { id: existing.id }, data })
+      : await prisma.consentRecord.create({
+          data: {
+            ...data,
+            userId,
+            consentType: ConsentType.CLINIC_PAGE,
+            purpose:
+              'Publicação da página da clínica para que pais e responsáveis encontrem a clínica e a equipe',
+            legalBasis: LegalBasis.CONSENT,
+          },
+        });
+    await this.createAuditLog({
+      consentRecordId: record.id,
+      action: ConsentAction.GRANTED,
+      newValue: { granted: true, grantedAt: now },
+      reason: 'Página da clínica enviada para publicação',
+      performedBy: userId,
+    });
+  }
+
+  /**
    * Get consent audit trail for a user
    */
   static async getConsentAuditTrail(userId: string): Promise<any[]> {

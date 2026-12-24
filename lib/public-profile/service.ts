@@ -2,6 +2,11 @@ import 'server-only';
 import { prisma } from '@/app/db';
 import { findCityByCode } from '@/lib/geo/municipios';
 import { logger } from '@/lib/logger';
+import {
+  claimHandle,
+  HandleTakenError,
+  isHandleFree,
+} from '@/lib/public-handle';
 import { ConsentService } from '@/lib/services/consentService';
 import S3Service from '@/services/S3Service';
 import { Prisma, type PublicProfile } from '@prisma/client';
@@ -105,21 +110,29 @@ export async function saveProfile(
     select: { slug: true },
   });
   try {
-    const profile = await prisma.publicProfile.upsert({
-      where: { userId },
-      create: { userId, ...data },
-      update: data,
+    const profile = await prisma.$transaction(async (tx) => {
+      const saved = await tx.publicProfile.upsert({
+        where: { userId },
+        create: { userId, ...data },
+        update: data,
+      });
+      // Shared /@ namespace with clinics (docs/specs/clinicas, D2).
+      await claimHandle(tx, input.username, {
+        kind: 'PROFILE',
+        profileId: saved.id,
+      });
+      return saved;
     });
     return { profile, previousSlug: before?.slug ?? null };
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (isUniqueViolation(error) || error instanceof HandleTakenError) {
       throw new PublicProfileError(409, USERNAME_TAKEN);
     }
     throw error;
   }
 }
 
-/** Whether a username is free (or already the owner's). */
+/** Whether a username is free (or already the owner's), across profiles and clinics. */
 export async function isUsernameAvailable(
   userId: string,
   username: string
@@ -128,7 +141,16 @@ export async function isUsernameAvailable(
     where: { slug: username },
     select: { userId: true },
   });
-  return !owner || owner.userId === userId;
+  if (owner && owner.userId !== userId) return false;
+  const mine = await prisma.publicProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  return isHandleFree(
+    prisma,
+    username,
+    mine ? { kind: 'PROFILE', profileId: mine.id } : null
+  );
 }
 
 function isUniqueViolation(error: unknown): boolean {

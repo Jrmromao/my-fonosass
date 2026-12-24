@@ -1,4 +1,6 @@
 import { prisma } from '@/app/db';
+import { seatAccessWhere } from '@/lib/clinics/access';
+import { isClinicsEnabled } from '@/lib/features';
 import { monthBucket } from '@/lib/stats/downloadStats';
 import type { ActivityType } from '@prisma/client';
 import { cache } from 'react';
@@ -135,7 +137,10 @@ export async function isFreeSample(activityId: string): Promise<boolean> {
   return samples.some((s) => s.id === activityId);
 }
 
-/** Active PRO subscription whose period has not ended. */
+/**
+ * Full access: an active PRO subscription whose period has not ended, or a
+ * clinic seat / grace period (docs/specs/clinicas, D4a/D4b).
+ */
 export async function hasActiveSubscription(
   dbUserId: string
 ): Promise<boolean> {
@@ -143,6 +148,19 @@ export async function hasActiveSubscription(
     where: { userId: dbUserId },
     select: { status: true, tier: true, currentPeriodEnd: true },
   });
-  if (!sub || sub.status !== 'ACTIVE' || sub.tier !== 'PRO') return false;
-  return !sub.currentPeriodEnd || sub.currentPeriodEnd > new Date();
+  const now = new Date();
+  if (
+    sub &&
+    sub.status === 'ACTIVE' &&
+    sub.tier === 'PRO' &&
+    (!sub.currentPeriodEnd || sub.currentPeriodEnd > now)
+  ) {
+    return true;
+  }
+  if (!isClinicsEnabled()) return false;
+  const seat = await prisma.clinicMember.findFirst({
+    where: { userId: dbUserId, ...seatAccessWhere(now) },
+    select: { id: true },
+  });
+  return !!seat;
 }

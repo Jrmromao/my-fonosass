@@ -57,6 +57,8 @@ const baseUser = {
   subscriptions: null,
   consentRecords: [],
   downloadHistory: [],
+  clinic: null,
+  clinicMemberships: [],
 };
 
 describe('GET /api/user-data/export', () => {
@@ -108,6 +110,59 @@ describe('GET /api/user-data/export', () => {
     mockFindUser.mockResolvedValue({ ...baseUser, publicProfile: null });
     const data = JSON.parse(await (await exportRequest()).text());
     expect(data.publicProfile).toBeNull();
+  });
+
+  it('should include her clinic and clinic memberships, without storage keys', async () => {
+    const at = new Date('2026-12-01T00:00:00Z');
+    mockFindUser.mockResolvedValue({
+      ...baseUser,
+      publicProfile: null,
+      clinic: {
+        handle: 'clinica.fala',
+        name: 'Clínica Fala',
+        cnpj: '11222333000181',
+        showCnpj: false,
+        cep: '89700000',
+        street: 'Rua',
+        number: '1',
+        complement: null,
+        neighborhood: 'Centro',
+        uf: 'SC',
+        cityIbgeCode: 4204301,
+        whatsapp: '49999991234',
+        phone: null,
+        hours: null,
+        instagram: null,
+        website: null,
+        bio: null,
+        status: 'APPROVED',
+        published: true,
+        logoKey: 'clinics/c1/x.webp',
+        createdAt: at,
+        updatedAt: at,
+      },
+      clinicMemberships: [
+        {
+          clinic: { name: 'Outra Clínica', handle: 'outra' },
+          status: 'ACTIVE',
+          billing: 'CLINIC',
+          acceptedAt: at,
+          endedAt: null,
+          accessUntil: null,
+          continuationChoice: null,
+        },
+      ],
+    });
+    const data = JSON.parse(await (await exportRequest()).text());
+    expect(data.clinic).toMatchObject({
+      handle: 'clinica.fala',
+      cnpj: '11222333000181',
+      hasLogo: true,
+    });
+    expect(JSON.stringify(data)).not.toContain('clinics/c1/x.webp');
+    expect(data.clinicMemberships).toEqual([
+      expect.objectContaining({ clinicHandle: 'outra', billing: 'CLINIC' }),
+    ]);
   });
 
   it('should return 401 when the user is not authenticated', async () => {

@@ -41,6 +41,18 @@ export const AuditAction = {
   USER_REMOVE: 'admin.user.remove',
   AUDIT_READ: 'admin.audit.read',
   PUBLIC_PROFILE_MODERATE: 'admin.public_profile.moderate',
+  CLINIC_APPROVE: 'admin.clinic.approve',
+  CLINIC_REJECT: 'admin.clinic.reject',
+  CLINIC_SUSPEND: 'admin.clinic.suspend',
+  CLINIC_UNSUSPEND: 'admin.clinic.unsuspend',
+  CLINIC_REVIEWED: 'admin.clinic.reviewed',
+  CLINIC_SEATS: 'admin.clinic.seats',
+  // Clinic team (actor = the professional or the clinic owner)
+  CLINIC_MEMBER_ACCEPT: 'clinic.member.accept',
+  CLINIC_MEMBER_BILLING_CHANGE: 'clinic.member.billing_change',
+  CLINIC_MEMBER_END: 'clinic.member.end',
+  CLINIC_MEMBER_KEEP_OWN: 'clinic.member.keep_own_subscription',
+  CLINIC_MEMBER_CONTINUATION: 'clinic.member.continuation',
   // Security events
   ADMIN_DENIED: 'security.admin_denied',
   APPROVAL_TOKEN_INVALID: 'security.approval_token_invalid',

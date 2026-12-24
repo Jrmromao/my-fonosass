@@ -95,7 +95,7 @@ async function seed() {
         currentPeriodEnd: new Date(Date.now() + sub.days * 86_400_000),
       },
     });
-    await prisma.publicProfile.create({
+    const profile = await prisma.publicProfile.create({
       data: {
         userId: user.id,
         slug: p.username,
@@ -113,6 +113,10 @@ async function seed() {
         publishedAt: state !== 'unpublished' ? new Date(Date.now() - n * 60_000) : null,
         moderationBlocked: state === 'blocked',
       },
+    });
+    // Shared /@ namespace (docs/specs/clinicas, D2).
+    await prisma.publicHandle.create({
+      data: { handle: p.username, kind: 'PROFILE', profileId: profile.id },
     });
   }
   return { removed, created: n };
