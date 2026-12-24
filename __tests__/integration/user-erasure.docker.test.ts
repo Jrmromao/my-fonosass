@@ -126,6 +126,21 @@ async function seedFullUser() {
   await prisma.dataCorrectionRequest.create({
     data: { userId, description: 'corrigir nome' },
   });
+  await prisma.publicProfile.create({
+    data: {
+      userId,
+      displayName: 'Pessoa Apagada',
+      crfa: '3-11387',
+      uf: 'SC',
+      cityIbgeCode: 4205407,
+      specialties: ['LINGUAGEM'],
+      ageGroups: ['CRIANCAS'],
+      modalities: ['PRESENCIAL'],
+      whatsapp: '48991927516',
+      slug: 'pessoa-apagada',
+      published: true,
+    },
+  });
 
   // Not theirs: an anonymous view must survive.
   await prisma.resourceView.create({
@@ -173,6 +188,7 @@ describe('LGPD erasure (real DB)', () => {
       prisma.resourceRating.count({ where: { userId } }),
       prisma.dataExportRequest.count({ where: { userId } }),
       prisma.dataCorrectionRequest.count({ where: { userId } }),
+      prisma.publicProfile.count({ where: { userId } }),
     ]);
     expect(left).toEqual(Array(left.length).fill(0));
 
