@@ -1,6 +1,9 @@
 import { prisma } from '@/app/db';
 import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
+import { isPublicProfileEnabled } from '@/lib/features';
+import { cityPath, profilePath } from '@/lib/public-profile/options';
+import { sitemapEntries as publicProfileSitemap } from '@/lib/public-profile/service';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
@@ -57,6 +60,31 @@ async function getResourceEntries(): Promise<SitemapEntry[]> {
   }
 }
 
+// Public profiles and city pages with enough profiles (perfil público, R8).
+async function getPublicProfileEntries(): Promise<SitemapEntry[]> {
+  if (!isPublicProfileEnabled()) return [];
+  try {
+    const { profiles, cities } = await publicProfileSitemap();
+    return [
+      ...cities.map((c) => ({
+        url: `${BASE_URL}${cityPath(c.uf, c.citySlug)}`,
+        lastModified: c.lastModified.toISOString(),
+      })),
+      ...profiles.map((p) => ({
+        url: `${BASE_URL}${profilePath(p.slug)}`,
+        lastModified: p.updatedAt.toISOString(),
+      })),
+    ];
+  } catch (error) {
+    logger.error(
+      'sitemap-xml',
+      'Sitemap: could not load public profiles',
+      error
+    );
+    return [];
+  }
+}
+
 // Topic pages appear once they have activities; refresh hourly so new ones
 // show up without a deploy.
 export const revalidate = 3600;
@@ -106,6 +134,7 @@ export async function GET() {
     })),
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
+    ...(await getPublicProfileEntries()),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

@@ -10,12 +10,14 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useUserRole } from '@/hooks/useUserRole';
+import { isPublicProfileEnabled } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
   ClipboardList,
+  Contact,
   FolderCog,
   HelpCircle,
   LogOut,
@@ -40,6 +42,11 @@ const tabs: NavItem[] = [
   { title: 'Biblioteca', href: '/painel/biblioteca', icon: BookOpen },
   { title: 'Perfil', href: '/painel/perfil', icon: UserRound },
 ];
+
+// In "Mais" for everyone (behind its feature flag).
+const moreItems: NavItem[] = isPublicProfileEnabled()
+  ? [{ title: 'Perfil público', href: '/painel/perfil-publico', icon: Contact }]
+  : [];
 
 const adminItems: NavItem[] = [
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
@@ -83,7 +90,9 @@ export function MobileTabBar() {
 
   const isAdmin = role === 'ADMIN';
   // "Mais" is the current tab on pages that only it links to.
-  const onMorePage = adminItems.some((item) => isActive(pathname, item.href));
+  const onMorePage = [...moreItems, ...adminItems].some((item) =>
+    isActive(pathname, item.href)
+  );
 
   useEffect(() => {
     setMoreOpen(false);
@@ -215,6 +224,26 @@ export function MobileTabBar() {
               <div className="mx-2 my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
             </>
           )}
+
+          {moreItems.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  rowClass,
+                  active
+                    ? 'bg-sun-300 text-violet-950'
+                    : 'text-neutral-700 hover:bg-violet-50 dark:text-neutral-300 dark:hover:bg-violet-950/40'
+                )}
+              >
+                <item.icon className="h-5 w-5" aria-hidden />
+                {item.title}
+              </Link>
+            );
+          })}
 
           <Link
             href="/contato"
