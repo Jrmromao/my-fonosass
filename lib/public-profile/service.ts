@@ -340,6 +340,46 @@ export async function deletePhotoForErasure(key: string): Promise<void> {
   await deletePhotoObject(key);
 }
 
+export interface CityWithProfiles {
+  uf: string;
+  code: number;
+  name: string;
+  slug: string;
+  count: number;
+}
+
+/**
+ * Cities that have visible profiles, with counts, sorted by state and name.
+ * Optionally only one state. Grouped in the database.
+ */
+export async function listCitiesWithProfiles(
+  uf?: string
+): Promise<CityWithProfiles[]> {
+  const rows = await prisma.publicProfile.groupBy({
+    by: ['uf', 'cityIbgeCode'],
+    where: { ...visibleProfileWhere(), ...(uf ? { uf } : {}) },
+    _count: { _all: true },
+  });
+  const collator = new Intl.Collator('pt-BR');
+  return rows
+    .map((r) => {
+      const city = findCityByCode(r.uf, r.cityIbgeCode);
+      return city
+        ? {
+            uf: r.uf,
+            code: city.code,
+            name: city.name,
+            slug: city.slug,
+            count: r._count._all,
+          }
+        : null;
+    })
+    .filter((c): c is CityWithProfiles => c !== null)
+    .sort(
+      (a, b) => a.uf.localeCompare(b.uf) || collator.compare(a.name, b.name)
+    );
+}
+
 export interface SitemapProfile {
   slug: string;
   updatedAt: Date;

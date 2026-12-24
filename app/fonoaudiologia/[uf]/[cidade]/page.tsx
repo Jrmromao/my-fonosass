@@ -1,5 +1,6 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
+import { CitySearch } from '@/components/public-profile/CitySearch';
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
@@ -159,6 +160,9 @@ export default async function CityPage({ params, searchParams }: PageProps) {
                 especialidade ou forma de atendimento e fale direto pelo
                 WhatsApp.
               </p>
+              <div className="mt-6">
+                <CitySearch initialUf={data.uf} initialCityCode={city.code} />
+              </div>
             </div>
           </header>
 

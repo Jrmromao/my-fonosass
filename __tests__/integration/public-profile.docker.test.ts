@@ -369,6 +369,33 @@ describe('perfil público (real DB)', () => {
       expect(page2).toMatchObject({ page: 2, totalPages: 2 });
     });
 
+    it('should list cities with visible profiles, with counts, optionally for one state', async () => {
+      for (const [name, city, publish] of [
+        ['Fono F1', FLORIPA, true],
+        ['Fono F2', FLORIPA, true],
+        ['Fono F3', FLORIPA, false],
+        ['Fono J1', JOINVILLE, true],
+      ] as const) {
+        const userId = await makeUser({});
+        await makeProfile(userId, { displayName: name, cityIbgeCode: city });
+        if (publish) await svc.publishProfile(userId);
+      }
+      const hidden = await makeUser({ sub: { status: 'INACTIVE' } });
+      await makeProfile(hidden, {
+        displayName: 'Fono Oculta J',
+        cityIbgeCode: JOINVILLE,
+      });
+      await svc.publishProfile(hidden);
+
+      const all = await svc.listCitiesWithProfiles();
+      expect(all.map((c) => [c.uf, c.slug, c.count])).toEqual([
+        ['SC', 'florianopolis', 2],
+        ['SC', 'joinville', 1],
+      ]);
+      expect(await svc.listCitiesWithProfiles('SC')).toHaveLength(2);
+      expect(await svc.listCitiesWithProfiles('SP')).toEqual([]);
+    });
+
     it('should list in the sitemap every visible profile and only cities with 3 or more', async () => {
       for (const name of ['Fono 1', 'Fono 2', 'Fono 3']) {
         const userId = await makeUser({});

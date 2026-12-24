@@ -2,7 +2,11 @@ import { prisma } from '@/app/db';
 import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
 import { isPublicProfileEnabled } from '@/lib/features';
-import { cityPath, profilePath } from '@/lib/public-profile/options';
+import {
+  CITY_PAGES_PATH,
+  cityPath,
+  profilePath,
+} from '@/lib/public-profile/options';
 import { sitemapEntries as publicProfileSitemap } from '@/lib/public-profile/service';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
@@ -65,7 +69,12 @@ async function getPublicProfileEntries(): Promise<SitemapEntry[]> {
   if (!isPublicProfileEnabled()) return [];
   try {
     const { profiles, cities } = await publicProfileSitemap();
+    const states = [...new Set(cities.map((c) => c.uf))];
     return [
+      { url: `${BASE_URL}${CITY_PAGES_PATH}` },
+      ...states.map((uf) => ({
+        url: `${BASE_URL}${CITY_PAGES_PATH}/${uf.toLowerCase()}`,
+      })),
       ...cities.map((c) => ({
         url: `${BASE_URL}${cityPath(c.uf, c.citySlug)}`,
         lastModified: c.lastModified.toISOString(),
