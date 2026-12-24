@@ -43,6 +43,13 @@ module.exports = {
           900: 'hsl(var(--coral-900))',
           DEFAULT: 'hsl(var(--coral-500))',
         },
+        // WhatsApp brand green, only for links that open a WhatsApp chat
+        // (DESIGN_SYSTEM.md, "WhatsApp button"). 700 = #075E54: white text
+        // 7.7:1 (AA); the lighter brand greens fail AA with white text.
+        whatsapp: {
+          700: '#075E54',
+          800: '#054A42',
+        },
         // Logo colors: surfaces only, never text (see DESIGN_SYSTEM.md).
         sun: {
           50: 'hsl(var(--sun-50))',

@@ -1,5 +1,6 @@
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
+import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { isPublicProfileEnabled } from '@/lib/features';
@@ -144,14 +145,21 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
       <main id="main-content" className="pb-16 pt-28 md:pb-20 md:pt-32">
         <div className="mx-auto max-w-5xl px-6">
-          <header>
-            <h1 className="font-display text-3xl font-bold md:text-4xl">
-              Fonoaudiologia em {place}
-            </h1>
-            <p className="mt-2 max-w-2xl text-base text-neutral-600">
-              Profissionais que atendem em {city.name}. Escolha pela
-              especialidade ou forma de atendimento e fale direto pelo WhatsApp.
-            </p>
+          <header className="relative overflow-hidden rounded-3xl bg-sun-300 px-6 py-8 sm:px-10 sm:py-10">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/35"
+            />
+            <div className="relative">
+              <h1 className="font-display text-3xl font-bold text-violet-950 md:text-4xl">
+                Fonoaudiologia em {place}
+              </h1>
+              <p className="mt-2 max-w-2xl text-base text-violet-950">
+                Profissionais que atendem em {city.name}. Escolha pela
+                especialidade ou forma de atendimento e fale direto pelo
+                WhatsApp.
+              </p>
+            </div>
           </header>
 
           <div className="mt-8 space-y-3">
@@ -212,18 +220,32 @@ export default async function CityPage({ params, searchParams }: PageProps) {
                   key={p.slug}
                   className="flex flex-col rounded-3xl border border-neutral-200 p-6"
                 >
-                  <h2 className="font-display text-xl font-bold">
-                    <Link
-                      href={profilePath(p.slug)}
-                      className={`rounded-sm hover:underline ${focusRing}`}
-                    >
-                      {p.displayName}
-                    </Link>
-                  </h2>
-                  <p className="mt-1 text-sm text-neutral-600">
-                    @{p.slug} · CRFa {p.crfa}
-                    {p.neighborhood ? ` · ${p.neighborhood}` : ''}
-                  </p>
+                  <div className="flex items-center gap-4">
+                    <ProfileAvatar
+                      name={p.displayName}
+                      photoUrl={p.photoUrl}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="font-display text-xl font-bold">
+                        <Link
+                          href={profilePath(p.slug)}
+                          className={`rounded-sm hover:underline ${focusRing}`}
+                        >
+                          {p.displayName}
+                        </Link>
+                      </h2>
+                      <p className="text-sm text-neutral-600">
+                        @{p.slug} ·{' '}
+                        <span className="whitespace-nowrap">CRFa {p.crfa}</span>
+                      </p>
+                      {p.neighborhood && (
+                        <p className="text-sm text-neutral-600">
+                          {p.neighborhood}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                   <div className="mt-4 flex-1">
                     <ProfileChips
                       specialties={p.specialties}

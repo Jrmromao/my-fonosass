@@ -15,7 +15,9 @@ import {
   SPECIALTIES,
 } from '@/lib/public-profile/options';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProfileAvatar } from './ProfileAvatar';
+import { ShareProfileButton } from './ShareProfileButton';
 
 /**
  * Subscriber form of the public profile (docs/specs/perfil-publico, R1, R2,
@@ -40,6 +42,7 @@ interface OwnerView {
   moderationBlocked: boolean;
   visible: boolean;
   profileUrl: string | null;
+  photoUrl: string | null;
 }
 
 type ApiBody<T> =
@@ -178,9 +181,11 @@ export function PublicProfileForm() {
     tone: 'ok' | 'error';
     text: string;
   } | null>(null);
-  const [busy, setBusy] = useState<'save' | 'publish' | 'unpublish' | null>(
-    null
-  );
+  const [busy, setBusy] = useState<
+    'save' | 'publish' | 'unpublish' | 'photo' | null
+  >(null);
+  const [photoMessage, setPhotoMessage] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [consent, setConsent] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<{
     tone: 'ok' | 'error';
@@ -342,6 +347,43 @@ export function PublicProfileForm() {
     } else if (!body.success) {
       setMessage({ tone: 'error', text: body.error });
     }
+  };
+
+  const uploadPhoto = async (file: File) => {
+    setBusy('photo');
+    setPhotoMessage(null);
+    const body = new FormData();
+    body.append('foto', file);
+    const res = await fetch('/api/painel/perfil-publico/foto', {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken ?? '' },
+      body,
+    }).catch(() => null);
+    const json = (await res
+      ?.json()
+      .catch(() => null)) as ApiBody<OwnerView> | null;
+    setBusy(null);
+    if (fileInput.current) fileInput.current.value = '';
+    if (json?.success && json.data) setView(json.data);
+    else
+      setPhotoMessage(
+        json && !json.success ? json.error : 'Não foi possível enviar a foto.'
+      );
+  };
+
+  const deletePhoto = async () => {
+    setBusy('photo');
+    setPhotoMessage(null);
+    const res = await fetch('/api/painel/perfil-publico/foto', {
+      method: 'DELETE',
+      headers: { 'X-CSRF-Token': csrfToken ?? '' },
+    }).catch(() => null);
+    const json = (await res
+      ?.json()
+      .catch(() => null)) as ApiBody<OwnerView> | null;
+    setBusy(null);
+    if (json?.success && json.data) setView(json.data);
+    else setPhotoMessage('Não foi possível remover a foto.');
   };
 
   const status = useMemo(() => {
@@ -623,6 +665,65 @@ export function PublicProfileForm() {
       </form>
 
       <aside className="space-y-4">
+        <div className="rounded-3xl bg-white p-6 dark:bg-neutral-900">
+          <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-neutral-100">
+            Foto
+          </h2>
+          {view ? (
+            <div className="mt-4 flex items-center gap-4">
+              <ProfileAvatar
+                name={view.displayName}
+                photoUrl={view.photoUrl}
+                size="md"
+              />
+              <div className="flex flex-col gap-2">
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  id="photo-input"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploadPhoto(file);
+                  }}
+                />
+                <label
+                  htmlFor="photo-input"
+                  className={`${SECONDARY} h-9 cursor-pointer px-4 ${busy === 'photo' ? 'pointer-events-none opacity-60' : ''}`}
+                >
+                  {busy === 'photo'
+                    ? 'Enviando…'
+                    : view.photoUrl
+                      ? 'Trocar foto'
+                      : 'Enviar foto'}
+                </label>
+                {view.photoUrl && (
+                  <button
+                    type="button"
+                    className={`text-left text-sm text-neutral-600 underline ${focusRing}`}
+                    disabled={busy !== null}
+                    onClick={deletePhoto}
+                  >
+                    Remover foto
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+              Salve o perfil para enviar uma foto.
+            </p>
+          )}
+          <p className="mt-3 text-xs text-neutral-500">
+            Uma foto de rosto, de frente, passa mais confiança. JPG, PNG ou
+            WebP, até 5 MB.
+          </p>
+          {photoMessage && (
+            <p className="mt-2 text-sm text-coral-800">{photoMessage}</p>
+          )}
+        </div>
+
         <div className="rounded-3xl bg-white p-6 dark:bg-neutral-900">
           <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-neutral-100">
             Publicação

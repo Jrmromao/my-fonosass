@@ -6,6 +6,17 @@
  */
 jest.unmock('@prisma/client');
 jest.mock('server-only', () => ({}));
+const mockUpload = jest.fn(async (..._a: unknown[]) => ({}));
+const mockDelete = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('@/services/S3Service', () => ({
+  __esModule: true,
+  default: {
+    getInstance: () => ({
+      uploadFile: (...a: unknown[]) => mockUpload(...a),
+      deleteFile: (...a: unknown[]) => mockDelete(...a),
+    }),
+  },
+}));
 
 import { PrismaClient } from '@prisma/client';
 
@@ -381,6 +392,66 @@ describe('perfil público (real DB)', () => {
       expect(cities).toEqual([
         expect.objectContaining({ uf: 'SC', citySlug: 'florianopolis' }),
       ]);
+    });
+  });
+
+  describe('photo', () => {
+    const png = () =>
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('sharp')({
+        create: {
+          width: 64,
+          height: 64,
+          channels: 3,
+          background: { r: 9, g: 9, b: 9 },
+        },
+      })
+        .png()
+        .toBuffer() as Promise<Buffer>;
+
+    it('should store a re-encoded photo, replace the old object and expose only a URL without the user id', async () => {
+      const userId = await makeUser({});
+      await makeProfile(userId);
+      await expect(
+        svc.setPhoto(await makeUser({}), await png())
+      ).rejects.toMatchObject({ status: 404 });
+
+      const first = await svc.setPhoto(userId, await png());
+      expect(first.photoKey).toMatch(
+        new RegExp(`^public-profiles/${userId}/.+\\.webp$`)
+      );
+      expect(mockUpload).toHaveBeenCalledWith(
+        first.photoKey,
+        expect.any(Buffer),
+        'image/webp'
+      );
+
+      const second = await svc.setPhoto(userId, await png());
+      expect(second.photoKey).not.toBe(first.photoKey);
+      expect(mockDelete).toHaveBeenCalledWith(
+        expect.anything(),
+        first.photoKey
+      );
+
+      const { slug } = await svc.publishProfile(userId);
+      const view = (await svc.getVisibleProfileBySlug(slug!)) as Record<
+        string,
+        unknown
+      >;
+      expect(view.photoKey).toBeUndefined();
+      expect(view.photoUrl).toMatch(/^\/api\/perfil-publico\/foto\//);
+      expect(String(view.photoUrl)).not.toContain(userId);
+      expect(await svc.getVisiblePhotoKey(slug!)).toBe(second.photoKey);
+
+      await svc.unpublishProfile(userId);
+      expect(await svc.getVisiblePhotoKey(slug!)).toBeNull();
+
+      const removed = await svc.removePhoto(userId);
+      expect(removed?.photoKey).toBeNull();
+      expect(mockDelete).toHaveBeenCalledWith(
+        expect.anything(),
+        second.photoKey
+      );
     });
   });
 

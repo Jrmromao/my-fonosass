@@ -27,6 +27,16 @@ jest.mock('@clerk/nextjs/server', () => ({
 }));
 
 const mockStripeCancel = jest.fn(async (_id: string) => ({}));
+const mockDeletePhoto = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('@/services/S3Service', () => ({
+  __esModule: true,
+  default: {
+    getInstance: () => ({
+      deleteFile: (...a: unknown[]) => mockDeletePhoto(...a),
+    }),
+  },
+}));
+
 jest.mock('@/lib/stripe', () => ({
   stripe: { subscriptions: { cancel: (id: string) => mockStripeCancel(id) } },
 }));
@@ -137,7 +147,8 @@ async function seedFullUser() {
       ageGroups: ['CRIANCAS'],
       modalities: ['PRESENCIAL'],
       whatsapp: '48991927516',
-      slug: 'pessoa-apagada',
+      slug: 'pessoa.apagada',
+      photoKey: 'public-profiles/erasure/photo.webp',
       published: true,
     },
   });
@@ -200,6 +211,11 @@ describe('LGPD erasure (real DB)', () => {
     ).toBe(1);
 
     expect(mockStripeCancel).toHaveBeenCalledWith('sub_erasure');
+    // The profile photo object in S3 is deleted too.
+    expect(mockDeletePhoto).toHaveBeenCalledWith(
+      expect.anything(),
+      'public-profiles/erasure/photo.webp'
+    );
     expect(mockDeleteClerkUser).toHaveBeenCalledWith(CLERK_ID);
   });
 

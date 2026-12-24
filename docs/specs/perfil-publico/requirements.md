@@ -225,7 +225,6 @@ uma folha com meus dados junto com a atividade.
 
 - Agendamento online (exige agenda, disponibilidade e dados de pacientes).
 - Avaliações e depoimentos (ver questões abertas sobre o CFFa).
-- Foto de perfil (v1 usa iniciais; foto entra depois, com S3 já existente).
 - Preços de consulta.
 - Verificação automática do CRFa junto ao conselho.
 - Versão em espanhol.

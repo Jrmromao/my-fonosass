@@ -16,7 +16,10 @@ type Guarded = { user: DbUser } | { response: NextResponse | Response };
  */
 export async function guardProfileOwner(
   request: NextRequest,
-  { mutation }: { mutation: boolean }
+  {
+    mutation,
+    rateLimitType = 'general',
+  }: { mutation: boolean; rateLimitType?: 'general' | 'fileUpload' }
 ): Promise<Guarded> {
   if (!isPublicProfileEnabled()) {
     return { response: apiError('Não encontrado.', 404, { noStore: true }) };
@@ -25,7 +28,7 @@ export async function guardProfileOwner(
   const security = await SecurityMiddleware.apply(request, {
     requireAuth: true,
     requireCSRF: mutation,
-    rateLimitType: 'general',
+    rateLimitType,
   });
   if (!security.success) return { response: security.response! };
 
