@@ -9,7 +9,14 @@ import { formatBRL } from '@/lib/pricing';
 import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID } from './emailLogo';
 import { logger } from '@/lib/logger';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first send: without RESEND_API_KEY (e.g. a preview) the
+// constructor throws, which must fail that one e-mail (logged below), not
+// every route or job that imports this module.
+let resendClient: Resend | null = null;
+function resend(): Resend {
+  resendClient ??= new Resend(process.env.RESEND_API_KEY);
+  return resendClient;
+}
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL || 'https://www.almanaquedafala.com.br';
 
@@ -49,7 +56,7 @@ async function sendFromEliane(
   options: { throwOnError?: boolean } = {}
 ) {
   try {
-    const { error } = await resend.emails.send({
+    const { error } = await resend().emails.send({
       from: WELCOME_FROM,
       ...(REPLY_TO ? { replyTo: REPLY_TO } : {}),
       attachments: LOGO_ATTACHMENTS,
