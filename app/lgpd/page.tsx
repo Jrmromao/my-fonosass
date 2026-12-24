@@ -1,4 +1,5 @@
 import { LegalPage, MailLink, Section } from '@/components/legal/LegalPage';
+import { isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -117,6 +118,13 @@ export default function LGPDPage() {
             Apagamos seus dados de conta, assinatura, downloads e
             consentimentos, e removemos seu login.
           </li>
+          {isPublicProfileEnabled() && (
+            <li>
+              Seu perfil público e a foto também são apagados. Para só tirar o
+              perfil do ar sem excluir a conta, use &ldquo;Despublicar&rdquo; em
+              Perfil público.
+            </li>
+          )}
           <li>
             Ficam só dados que não identificam você: contagens mensais de
             downloads por atividade e o registro de que uma conta foi excluída.

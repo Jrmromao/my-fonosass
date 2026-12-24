@@ -4,6 +4,7 @@ import {
   MailLink,
   Section,
 } from '@/components/legal/LegalPage';
+import { isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
     'Quais dados o Almanaque da Fala coleta, por que, com quem compartilha e como você exerce seus direitos pela LGPD.',
   alternates: { canonical: '/privacidade' },
 };
+
+// Public profile (docs/specs/perfil-publico): described only while the
+// feature is enabled, so the policy matches what the site does.
+const PUBLIC_PROFILE = isPublicProfileEnabled();
 
 const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   {
@@ -39,7 +44,9 @@ const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   },
   {
     name: 'Supabase',
-    purpose: 'Banco de dados (conta, assinatura, downloads, consentimentos).',
+    purpose: PUBLIC_PROFILE
+      ? 'Banco de dados (conta, assinatura, downloads, consentimentos e perfil público).'
+      : 'Banco de dados (conta, assinatura, downloads, consentimentos).',
     where: 'Irlanda (União Europeia)',
   },
   {
@@ -50,8 +57,9 @@ const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   },
   {
     name: 'Amazon Web Services (S3)',
-    purpose:
-      'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
+    purpose: PUBLIC_PROFILE
+      ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos e das inscrições na lista de espera.'
+      : 'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
     where: 'Estados Unidos',
   },
   {
@@ -116,6 +124,19 @@ export default function PrivacyPolicyPage() {
             <strong>Uso da biblioteca:</strong> quais atividades você baixou e
             quando.
           </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              <strong>Perfil público (opcional, para assinantes):</strong> nome
+              de exibição, nome de usuário, número no CRFa, estado, cidade,
+              bairro, especialidades, faixas etárias e formas de atendimento,
+              apresentação, WhatsApp de contato e, se você enviar, uma foto. A
+              foto é convertida para um formato padrão e os dados escondidos do
+              arquivo (como localização e modelo da câmera) são removidos.
+              Quando você publica o perfil, esses dados ficam visíveis para
+              qualquer pessoa na internet, inclusive buscadores como o Google.
+              Enquanto o perfil não é publicado, só você vê os dados.
+            </li>
+          )}
           <li>
             <strong>Suas escolhas de privacidade:</strong> os consentimentos que
             você deu ou retirou, com data, endereço IP e navegador, para
@@ -163,6 +184,16 @@ export default function PrivacyPolicyPage() {
           dados de crianças. Não envie dados de pacientes por nenhum canal do
           serviço.
         </p>
+        {PUBLIC_PROFILE && (
+          <p>
+            <strong>Visitantes dos perfis públicos:</strong> quem visita um
+            perfil ou uma página de cidade não precisa de conta, e não guardamos
+            quem visitou nem quem clicou para conversar. O botão &ldquo;Falar no
+            WhatsApp&rdquo; abre o WhatsApp, um serviço da Meta, e a conversa
+            acontece direto entre o visitante e a profissional, fora do{' '}
+            {COMPANY.brandName}.
+          </p>
+        )}
       </Section>
 
       <Section
@@ -201,6 +232,15 @@ export default function PrivacyPolicyPage() {
             somente com o seu consentimento (art. 7º, I), que você pode retirar
             a qualquer momento.
           </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              <strong>Publicar o seu perfil público</strong> para que pais e
+              responsáveis encontrem você: consentimento (art. 7º, I), dado
+              quando você marca a confirmação e publica. Você retira o
+              consentimento a qualquer momento despublicando o perfil, e ele sai
+              do site na hora.
+            </li>
+          )}
           <li>
             <strong>Relatórios de erros dos nossos servidores</strong>, sem
             dados pessoais, para manter o site estável e seguro: legítimo
@@ -277,6 +317,16 @@ export default function PrivacyPolicyPage() {
             Os seus pedidos de privacidade ficam guardados enquanto a sua conta
             existir e são apagados com ela.
           </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              O perfil público fica guardado enquanto a sua conta existir. Se
+              você despublicar, ou se a assinatura terminar, ele sai do site na
+              hora, mas os dados continuam salvos para você publicar de novo.
+              Quando você exclui a conta, o perfil e a foto são apagados.
+              Buscadores como o Google podem levar alguns dias para retirar a
+              página dos resultados.
+            </li>
+          )}
           <li>
             Os registros de auditoria (apenas identificadores, sem dados
             pessoais diretos) ficam guardados por 6 meses.

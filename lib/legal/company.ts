@@ -28,7 +28,12 @@ export const COMPANY = {
 } as const;
 
 /** Date of the current version of the legal pages. Update on every change. */
-export const LEGAL_LAST_UPDATED = '8 de dezembro de 2026';
+// The public profile sections (privacidade, termos, lgpd) appear only with
+// the feature flag on; the date follows what is published.
+export const LEGAL_LAST_UPDATED =
+  process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED === 'true'
+    ? '24 de dezembro de 2026'
+    : '8 de dezembro de 2026';
 
 /** True when all identification fields are filled in. */
 export function isCompanyInfoComplete(): boolean {

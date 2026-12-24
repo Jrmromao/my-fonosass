@@ -15,6 +15,19 @@ export const PRO_PLAN = {
   ],
 } as const;
 
+/**
+ * Features shown on the pricing card and the subscription panel. The public
+ * profile is listed only while its feature flag is on.
+ */
+export function planFeatures(): string[] {
+  return [
+    ...PRO_PLAN.features,
+    ...(process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED === 'true'
+      ? ['Perfil público com link para o WhatsApp, para pais encontrarem você']
+      : []),
+  ];
+}
+
 export function formatBRL(value: number): string {
   return value.toLocaleString('pt-BR', {
     style: 'currency',
