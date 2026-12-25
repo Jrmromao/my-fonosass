@@ -17,12 +17,17 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
+  // Never run destructive/db scripts against a real environment by accident.
+  if (process.env.ALLOW_DB_SCRIPT !== 'true') {
+    console.error('Refusing to run: set ALLOW_DB_SCRIPT=true for the target database.');
+    process.exit(1);
+  }
   console.log('🚀 Initializing Enhanced Consent Management System...\n');
 
   try {
     // Step 1: Run database migration
     console.log('📊 Running database migration...');
-    execSync('npx prisma db push', { stdio: 'inherit' });
+    execSync('npx prisma migrate deploy', { stdio: 'inherit' });
     console.log('✅ Database migration completed\n');
 
     // Step 2: Initialize data retention policies
