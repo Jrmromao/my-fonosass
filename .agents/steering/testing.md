@@ -52,7 +52,7 @@ mounted, so four screens never showed a message.
 
 ## End to end on UAT
 
-`yarn test:e2e:uat` (`playwright.uat.config.ts`) runs the main flows against
+`yarn test:e2e` (`playwright.uat.config.ts`) runs the main flows against
 the deployed UAT site: sign in, save and publish a profile, the clinic page,
 the team popup, the short link. Run it after a UAT deploy that touches those
 flows. It needs `.env` (preview database, Clerk test instance) and refuses
