@@ -86,6 +86,55 @@ jobs:
       - name: Production build
         run: npx next build
 
+  # Main flows in a browser against the deployed UAT site. Only for pushes to
+  # uat, after the other checks. No artifacts are uploaded: the repository is
+  # public and traces would carry the test session.
+  e2e-uat:
+    name: End to end (UAT)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/uat'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      statuses: read # to wait for the Vercel deployment of this commit
+    env:
+      # Preview database and Clerk test instance, never production
+      # (__tests__/e2e-uat/env.ts refuses it).
+      DATABASE_URL: ${{ secrets.UAT_DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.UAT_DATABASE_URL }}
+      CLERK_SECRET_KEY: ${{ secrets.UAT_CLERK_SECRET_KEY }}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.UAT_CLERK_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+      - run: npx prisma generate
+      - run: npx playwright install --with-deps chromium
+
+      - name: Wait for the Vercel deployment of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context == "Vercel") | .state][0] // "pending"')
+            case "$state" in
+              success) sleep 20; exit 0 ;;
+              failure|error) echo "::error::Vercel deployment failed"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Vercel deployment did not finish in time"
+          exit 1
+
+      - run: yarn test:e2e
+
   dependencies:
     name: Dependency audit
     runs-on: ubuntu-latest
