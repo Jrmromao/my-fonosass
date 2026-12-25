@@ -22,6 +22,7 @@ import { Check, Clock, MapPin, Navigation, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { ClinicPhotoCarousel } from './ClinicPhotoCarousel';
 import { ClinicSectionNav, type ClinicSection } from './ClinicSectionNav';
+import { ExpandableText } from './ExpandableText';
 
 // Colors come from the clinic theme (CSS variables set on the page wrapper,
 // lib/clinics/themes.ts). The WhatsApp button keeps the WhatsApp green.
@@ -283,9 +284,13 @@ export function ClinicPublicPage({
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
               <div className="py-6 sm:py-8">
                 <h2 className="sr-only">Apresentação</h2>
-                <p className="max-w-3xl whitespace-pre-line text-xl leading-relaxed text-neutral-800">
-                  {clinic.bio}
-                </p>
+                <div className="max-w-3xl">
+                  <ExpandableText
+                    text={clinic.bio}
+                    lines={3}
+                    className="text-lg leading-relaxed text-neutral-800"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -488,9 +493,10 @@ export function ClinicPublicPage({
 }
 
 /**
- * Body of "Sobre a clínica": with photos, the carousel on the left and the
- * story and facts on the right; without photos, the facts in one row above
- * the story (no empty column next to a short text).
+ * Body of "Sobre a clínica". Row 1: photos and the short facts side by side
+ * (similar heights, so no empty column). Row 2: the story across the width,
+ * clamped to a few lines with "Ler mais" (a long story used to stretch the
+ * row and leave white space under the photos).
  */
 function AboutBody({
   clinic,
@@ -502,9 +508,10 @@ function AboutBody({
   const hasFacts =
     !!clinic.foundedYear || !!clinic.techLead || amenities.length > 0;
   const withPhotos = clinic.photos.length > 0;
+  const besidePhotos = withPhotos && hasFacts;
   const facts = hasFacts && (
     <dl
-      className={`grid gap-x-8 gap-y-4 rounded-3xl bg-[color:var(--clinic-soft)] p-5 text-[color:var(--clinic-on-soft)] sm:p-6 ${withPhotos ? 'sm:grid-cols-2' : 'sm:grid-cols-[auto_auto_minmax(0,1fr)]'}`}
+      className={`grid content-center gap-x-8 gap-y-5 rounded-3xl bg-[color:var(--clinic-soft)] p-5 text-[color:var(--clinic-on-soft)] sm:p-6 ${besidePhotos ? 'h-full sm:grid-cols-2' : 'sm:grid-cols-[auto_auto_minmax(0,1fr)]'}`}
     >
       {clinic.foundedYear && (
         <div>
@@ -528,7 +535,7 @@ function AboutBody({
         </div>
       )}
       {amenities.length > 0 && (
-        <div className={withPhotos ? 'sm:col-span-2' : ''}>
+        <div className={besidePhotos ? 'sm:col-span-2' : ''}>
           <dt className="text-sm font-semibold opacity-80">Estrutura</dt>
           <dd>
             <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -544,35 +551,36 @@ function AboutBody({
       )}
     </dl>
   );
-  const story = clinic.story && (
-    <div>
-      <h3 className="text-lg font-semibold text-neutral-900">Nossa história</h3>
-      <p className="mt-2 max-w-3xl whitespace-pre-line text-base leading-relaxed text-neutral-800">
-        {clinic.story}
-      </p>
+  const photos = withPhotos && (
+    <div className={besidePhotos ? '' : 'max-w-3xl'}>
+      <h3 className="sr-only">Nosso espaço</h3>
+      <ClinicPhotoCarousel photos={clinic.photos} clinicName={clinic.name} />
     </div>
   );
-  if (!withPhotos) {
-    // No photos: facts in one row above the story (no empty column).
-    return (
-      <div className="mt-5 space-y-6">
-        {facts}
-        {story}
-      </div>
-    );
-  }
-  // Photos on the left; on the right the short facts first (what families
-  // scan for), then the story, which can be long.
   return (
-    <div className="mt-5 grid items-start gap-8 lg:grid-cols-2">
-      <div>
-        <h3 className="sr-only">Nosso espaço</h3>
-        <ClinicPhotoCarousel photos={clinic.photos} clinicName={clinic.name} />
-      </div>
-      {(story || facts) && (
-        <div className="space-y-6">
+    <div className="mt-5 space-y-8">
+      {besidePhotos ? (
+        <div className="grid items-stretch gap-6 lg:grid-cols-2">
+          {photos}
           {facts}
-          {story}
+        </div>
+      ) : (
+        <>
+          {facts}
+          {photos}
+        </>
+      )}
+      {clinic.story && (
+        <div className="max-w-3xl">
+          <h3 className="text-lg font-semibold text-neutral-900">
+            Nossa história
+          </h3>
+          <ExpandableText
+            text={clinic.story}
+            lines={4}
+            moreLabel="Ler a história completa"
+            className="mt-2 text-base leading-relaxed text-neutral-800"
+          />
         </div>
       )}
     </div>
