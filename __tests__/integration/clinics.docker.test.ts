@@ -336,6 +336,74 @@ describe('clínicas (real DB)', () => {
     });
   });
 
+  describe('appearance (docs/specs/clinica-site)', () => {
+    it('should start existing clinics with the default look', async () => {
+      const owner = await makeUser();
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.padrao')
+      );
+      expect(clinic).toMatchObject({
+        theme: 'PADRAO',
+        services: [],
+        coverKey: null,
+      });
+    });
+
+    it('should save theme and services without asking for review again', async () => {
+      const { owner, clinicId } = await approvedClinic('clinica.tema');
+      const { clinic } = await clinics.saveClinic(owner.id, {
+        ...clinicInput('clinica.tema'),
+        theme: 'OCEANO',
+        services: ['TEA', 'FALA'],
+      });
+      expect(clinic).toMatchObject({
+        theme: 'OCEANO',
+        services: ['FALA', 'TEA'], // catalogue order
+        needsReview: false,
+        status: 'APPROVED',
+      });
+      const page = await clinics.getVisibleClinicByHandle('clinica.tema');
+      expect(page).toMatchObject({
+        theme: 'OCEANO',
+        services: ['FALA', 'TEA'],
+      });
+      // Name changes still go to review.
+      const { clinic: renamed } = await clinics.saveClinic(owner.id, {
+        ...clinicInput('clinica.tema'),
+        name: 'Outro Nome',
+      });
+      expect(renamed.needsReview).toBe(true);
+      expect(await clinics.isClinicVisible(clinicId)).toBe(true);
+    });
+
+    it('should serve the cover only while the clinic is visible, and replace it on upload', async () => {
+      const sharp = (await import('sharp')).default;
+      const image = await sharp({
+        create: { width: 800, height: 400, channels: 3, background: '#224466' },
+      })
+        .png()
+        .toBuffer();
+      const { owner, clinicId } = await approvedClinic('clinica.capa');
+      const first = await clinics.setCover(owner.id, image);
+      expect(first.coverKey).toMatch(/^clinics\/.+\/cover-.+\.webp$/);
+      expect(await clinics.getVisibleCoverKey('clinica.capa')).toBe(
+        first.coverKey
+      );
+      const second = await clinics.setCover(owner.id, image);
+      expect(second.coverKey).not.toBe(first.coverKey);
+      expect(
+        (await clinics.getVisibleClinicByHandle('clinica.capa'))?.coverUrl
+      ).toMatch(/^\/api\/clinicas\/capa\/clinica\.capa\?v=/);
+
+      await clinics.moderateClinic(clinicId, { action: 'suspend' });
+      expect(await clinics.getVisibleCoverKey('clinica.capa')).toBeNull();
+      await clinics.moderateClinic(clinicId, { action: 'unsuspend' });
+      expect((await clinics.removeCover(owner.id))?.coverKey).toBeNull();
+      expect(await clinics.getVisibleCoverKey('clinica.capa')).toBeNull();
+    });
+  });
+
   describe('invitations and linking (R3, D4)', () => {
     it('should refuse invitations before approval', async () => {
       const owner = await makeUser();

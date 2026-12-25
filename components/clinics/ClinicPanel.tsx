@@ -4,6 +4,12 @@ import { ShareProfileButton } from '@/components/public-profile/ShareProfileButt
 import { useCSRF } from '@/hooks/useCSRF';
 import type { ClinicOwnerView } from '@/lib/clinics/ownerView';
 import { CLINIC_LIMITS } from '@/lib/clinics/options';
+import { CLINIC_SERVICES } from '@/lib/clinics/services';
+import {
+  CLINIC_THEMES,
+  THEMES,
+  type ClinicThemeId,
+} from '@/lib/clinics/themes';
 import type { TeamView } from '@/lib/clinics/team';
 import { UFS } from '@/lib/geo/ufs';
 import { handleProblem, normalizeHandle } from '@/lib/public-profile/handle';
@@ -45,6 +51,8 @@ interface FormState {
   instagram: string;
   website: string;
   bio: string;
+  theme: ClinicThemeId;
+  services: string[];
 }
 
 const EMPTY: FormState = {
@@ -65,6 +73,8 @@ const EMPTY: FormState = {
   instagram: '',
   website: '',
   bio: '',
+  theme: 'PADRAO',
+  services: [],
 };
 
 function toForm(c: ClinicOwnerView): FormState {
@@ -86,6 +96,8 @@ function toForm(c: ClinicOwnerView): FormState {
     instagram: c.instagram,
     website: c.website,
     bio: c.bio,
+    theme: c.theme,
+    services: c.services,
   };
 }
 
@@ -138,7 +150,7 @@ export function ClinicPanel() {
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState<
-    'save' | 'submit' | 'unpublish' | 'logo' | null
+    'save' | 'submit' | 'unpublish' | 'logo' | 'cover' | null
   >(null);
   const [consent, setConsent] = useState(false);
   const [handleStatus, setHandleStatus] = useState<{
@@ -281,16 +293,23 @@ export function ClinicPanel() {
     if (body.success) await reload();
   };
 
-  const uploadLogo = async (file: File | null, csrf: string) => {
-    setBusy('logo');
+  const uploadImage = async (
+    kind: 'logo' | 'cover',
+    file: File | null,
+    csrf: string
+  ) => {
+    setBusy(kind);
     setMessage(null);
     const formData = new FormData();
-    if (file) formData.append('logo', file);
-    const res = await fetch('/api/painel/clinica/logo', {
-      method: file ? 'POST' : 'DELETE',
-      headers: { 'X-CSRF-Token': csrf },
-      body: file ? formData : undefined,
-    }).catch(() => null);
+    if (file) formData.append(kind, file);
+    const res = await fetch(
+      `/api/painel/clinica/${kind === 'logo' ? 'logo' : 'capa'}`,
+      {
+        method: file ? 'POST' : 'DELETE',
+        headers: { 'X-CSRF-Token': csrf },
+        body: file ? formData : undefined,
+      }
+    ).catch(() => null);
     const body = (await res?.json().catch(() => null)) as {
       success: boolean;
       error?: string;
@@ -300,7 +319,11 @@ export function ClinicPanel() {
     else
       setMessage({
         tone: 'error',
-        text: body?.error ?? 'Não foi possível salvar a logo.',
+        text:
+          body?.error ??
+          (kind === 'logo'
+            ? 'Não foi possível salvar a logo.'
+            : 'Não foi possível salvar a capa.'),
       });
   };
 
@@ -490,6 +513,96 @@ export function ClinicPanel() {
             </div>
           </section>
 
+          <section className="space-y-5" aria-labelledby="aparencia">
+            <h2 id="aparencia" className={H2}>
+              Aparência
+            </h2>
+            <fieldset>
+              <legend className={LABEL}>Tema da página</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {CLINIC_THEMES.map((id) => {
+                  const t = THEMES[id];
+                  const checked = form.theme === id;
+                  return (
+                    <label
+                      key={id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100 ${
+                        checked
+                          ? 'border-neutral-900 dark:border-white'
+                          : 'border-neutral-200 dark:border-neutral-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="theme"
+                        value={id}
+                        checked={checked}
+                        onChange={() => set('theme', id)}
+                        className="h-4 w-4 accent-neutral-900"
+                      />
+                      <span
+                        aria-hidden
+                        className="flex h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-neutral-200"
+                      >
+                        <span
+                          className="h-full w-1/2"
+                          style={{ background: t.primary }}
+                        />
+                        <span
+                          className="h-full w-1/2"
+                          style={{ background: t.soft }}
+                        />
+                      </span>
+                      {t.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <FieldError messages={fields.theme} />
+            </fieldset>
+            <fieldset>
+              <legend className={LABEL}>Atendimentos</legend>
+              <p className="mt-1 text-xs text-neutral-500">
+                Aparecem na página da clínica. Sem nenhum marcado, a seção não
+                aparece.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {CLINIC_SERVICES.map((svc) => {
+                  const checked = form.services.includes(svc.id);
+                  return (
+                    <label
+                      key={svc.id}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                        checked
+                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-coral-700"
+                        checked={checked}
+                        onChange={(e) =>
+                          set(
+                            'services',
+                            e.target.checked
+                              ? [...form.services, svc.id]
+                              : form.services.filter((x) => x !== svc.id)
+                          )
+                        }
+                      />
+                      {svc.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <FieldError messages={fields.services} />
+            </fieldset>
+            <p className="text-xs text-neutral-500">
+              Tema, atendimentos, logo e capa não passam por nova aprovação.
+            </p>
+          </section>
+
           <section className="space-y-2">
             <h2 className={H2}>Sobre</h2>
             <label htmlFor="clinic-bio" className="sr-only">
@@ -608,7 +721,14 @@ export function ClinicPanel() {
           <LogoCard
             clinic={clinic}
             busy={busy === 'logo'}
-            onUpload={uploadLogo}
+            onUpload={(file, csrf) => uploadImage('logo', file, csrf)}
+          />
+        )}
+        {clinic && (
+          <CoverCard
+            clinic={clinic}
+            busy={busy === 'cover'}
+            onUpload={(file, csrf) => uploadImage('cover', file, csrf)}
           />
         )}
       </aside>
@@ -669,6 +789,64 @@ function LogoCard({
       )}
       <p className="mt-2 text-xs text-neutral-500">
         JPG, PNG ou WebP, até 5 MB.
+      </p>
+    </div>
+  );
+}
+
+function CoverCard({
+  clinic,
+  busy,
+  onUpload,
+}: {
+  clinic: ClinicOwnerView;
+  busy: boolean;
+  onUpload: (file: File | null, csrf: string) => Promise<void>;
+}) {
+  const { csrfToken } = useCSRF();
+  const csrf = csrfToken ?? '';
+  return (
+    <div className={CARD}>
+      <h2 className={H2}>Imagem de capa</h2>
+      {clinic.coverUrl ? (
+        <img
+          src={clinic.coverUrl}
+          alt="Capa atual da página da clínica"
+          width={320}
+          height={120}
+          className="mt-3 aspect-[8/3] w-full rounded-xl object-cover"
+        />
+      ) : (
+        <p className="mt-2 text-sm text-neutral-600">
+          Sem capa. A página começa direto pelo nome da clínica.
+        </p>
+      )}
+      <label className={`${SECONDARY} mt-3 w-full cursor-pointer`}>
+        {busy ? 'Enviando…' : clinic.coverUrl ? 'Trocar capa' : 'Enviar capa'}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onUpload(file, csrf);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      {clinic.coverUrl && (
+        <button
+          type="button"
+          className="mt-2 w-full text-sm font-medium text-neutral-600 hover:text-neutral-900"
+          disabled={busy}
+          onClick={() => void onUpload(null, csrf)}
+        >
+          Remover capa
+        </button>
+      )}
+      <p className="mt-2 text-xs text-neutral-500">
+        Imagem horizontal, por exemplo 1600 x 600. JPG, PNG ou WebP, até 5 MB.
       </p>
     </div>
   );

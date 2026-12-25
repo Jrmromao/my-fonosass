@@ -84,6 +84,34 @@ describe('clinicInputSchema', () => {
       fieldErrors({ ...valid, website: 'javascript:alert(1)' }).website
     ).toBeDefined();
   });
+
+  it('should default the appearance for clients that do not send it', () => {
+    expect(clinicInputSchema.parse(valid)).toMatchObject({
+      theme: 'PADRAO',
+      services: [],
+    });
+  });
+
+  it('should accept a theme and services from the closed lists only', () => {
+    expect(
+      clinicInputSchema.parse({
+        ...valid,
+        theme: 'OCEANO',
+        services: ['FALA', 'TEA'],
+      })
+    ).toMatchObject({ theme: 'OCEANO', services: ['FALA', 'TEA'] });
+    expect(fieldErrors({ ...valid, theme: 'ROSA' }).theme).toBeDefined();
+    expect(fieldErrors({ ...valid, theme: '#ff0000' }).theme).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, services: ['Terapia milagrosa'] }).services
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, services: ['FALA', 'FALA'] }).services
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, services: Array(11).fill('FALA') }).services
+    ).toBeDefined();
+  });
 });
 
 describe('other clinic schemas', () => {

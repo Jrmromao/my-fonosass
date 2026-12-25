@@ -5,6 +5,8 @@ import { cityPath, profilePath } from '@/lib/public-profile/options';
 import { SITE_URL } from '@/lib/public-profile/ownerView';
 import type { Clinic } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
+import { coverVersion } from './cover';
+import { knownServices } from './services';
 
 /** What the owner's panel receives about her clinic. */
 export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
@@ -27,6 +29,8 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     instagram: clinic.instagram ?? '',
     website: clinic.website ?? '',
     bio: clinic.bio ?? '',
+    theme: clinic.theme,
+    services: knownServices(clinic.services),
     status: clinic.status,
     rejectionReason: clinic.rejectionReason,
     needsReview: clinic.needsReview,
@@ -38,6 +42,10 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     clinicUrl: `${SITE_URL}${profilePath(clinic.handle)}`,
     logoUrl: clinic.logoKey
       ? `/api/painel/clinica/logo?v=${clinic.logoKey.split('/').pop()!.slice(0, 12)}`
+      : null,
+    /** Panel preview of the cover (works before publishing too). */
+    coverUrl: clinic.coverKey
+      ? `/api/painel/clinica/capa?v=${coverVersion(clinic.coverKey)}`
       : null,
   };
 }

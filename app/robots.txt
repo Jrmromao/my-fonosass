@@ -12,6 +12,7 @@ Allow: /api/free-preview/
 Allow: /api/perfil-publico/foto/
 # Clinic logos (/@clinica), same reason.
 Allow: /api/clinicas/logo/
+Allow: /api/clinicas/capa/
 Disallow: /convite-clinica/
 Disallow: /admin/
 Disallow: /consent-dashboard/

@@ -1,6 +1,6 @@
 # Desenho — Site da clínica (personalização da página /@<handle>)
 
-- Status: approved (aprovada pelo dono em 2026-12-25)
+- Status: in progress (aprovada pelo dono em 2026-12-25)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Atualizado: 2026-12-25
 - Autor: OpenCode (rascunho preparado com o agente, para revisão do João)

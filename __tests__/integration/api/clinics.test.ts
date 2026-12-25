@@ -159,6 +159,9 @@ const clinicRow = {
   submittedAt: null,
   approvedAt: null,
   seatLimit: 5,
+  theme: 'PADRAO',
+  services: [] as string[],
+  coverKey: null as string | null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -193,6 +196,14 @@ const mockService = {
     total: 0,
     totalPages: 1,
   })),
+  setCover: jest.fn(async (_o: string, _b: Buffer) => ({
+    ...clinicRow,
+    coverKey: 'clinics/c1/cover-11111111-2222-3333-4444-555555555555.webp',
+  })),
+  removeCover: jest.fn(
+    async (_o: string) => clinicRow as typeof clinicRow | null
+  ),
+  getVisibleCoverKey: jest.fn(async (_h: string) => null as string | null),
 };
 jest.mock('@/lib/clinics/service', () => ({
   getOwnClinic: (o: string) => mockService.getOwnClinic(o),
@@ -205,6 +216,15 @@ jest.mock('@/lib/clinics/service', () => ({
   moderateClinic: (id: string, i: unknown) => mockService.moderateClinic(id, i),
   setSeatLimit: (id: string, n: number) => mockService.setSeatLimit(id, n),
   listClinicsForAdmin: () => mockService.listClinicsForAdmin(),
+  setCover: (o: string, b: Buffer) => mockService.setCover(o, b),
+  removeCover: (o: string) => mockService.removeCover(o),
+  getVisibleCoverKey: (h: string) => mockService.getVisibleCoverKey(h),
+}));
+const mockS3Send = jest.fn(async (_c: unknown) => ({
+  Body: { transformToByteArray: async () => new Uint8Array([82, 73, 70, 70]) },
+}));
+jest.mock('@/lib/files/s3Client', () => ({
+  createS3Client: () => ({ send: (c: unknown) => mockS3Send(c) }),
 }));
 
 const mockTeam = {
@@ -846,5 +866,111 @@ describe('cron /api/cron/clinic-access', () => {
       { skipped: true }
     );
     expect(mockLife.runClinicAccessJob).not.toHaveBeenCalled();
+  });
+});
+
+describe('cover image (docs/specs/clinica-site, R2)', () => {
+  const png = async () => {
+    const sharp = (await import('sharp')).default;
+    return sharp({
+      create: { width: 40, height: 20, channels: 3, background: '#336699' },
+    })
+      .png()
+      .toBuffer();
+  };
+  const upload = async (file: Blob | null) => {
+    const { POST } = await import('@/app/api/painel/clinica/capa/route');
+    const form = new FormData();
+    if (file) form.append('cover', file, 'capa.png');
+    return POST(
+      new Request('http://localhost/api/painel/clinica/capa', {
+        method: 'POST',
+        headers: {
+          'user-agent': 'jest',
+          accept: '*/*',
+          'accept-language': 'pt-BR',
+        },
+        body: form,
+      }) as never
+    );
+  };
+
+  it('should save a valid image and return the panel preview URL', async () => {
+    const res = await upload(new Blob([await png()], { type: 'image/png' }));
+    expect(res.status).toBe(200);
+    expect(mockService.setCover).toHaveBeenCalledWith(
+      'db-user-1',
+      expect.any(Buffer)
+    );
+    expect((await res.json()).data.clinic.coverUrl).toMatch(
+      /^\/api\/painel\/clinica\/capa\?v=/
+    );
+  });
+
+  it('should return 400 without a file, for a non-image or a fake image', async () => {
+    expect((await upload(null)).status).toBe(400);
+    expect(
+      (await upload(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))).status
+    ).toBe(400);
+    expect(
+      (await upload(new Blob(['not png'], { type: 'image/png' }))).status
+    ).toBe(400);
+    expect(mockService.setCover).not.toHaveBeenCalled();
+  });
+
+  it('should return 401 when not signed in and 403 for non-subscribers', async () => {
+    mockAuth.mockResolvedValue({ userId: null });
+    expect(
+      (await upload(new Blob([await png()], { type: 'image/png' }))).status
+    ).toBe(401);
+    mockAuth.mockResolvedValue({ userId: 'user_1' });
+    mockAccess.mockResolvedValue({
+      isAdmin: false,
+      subscribed: false,
+      viewAs: null,
+    });
+    expect(
+      (await upload(new Blob([await png()], { type: 'image/png' }))).status
+    ).toBe(403);
+  });
+
+  it('should remove the cover', async () => {
+    const res = await call('painel/clinica/capa', 'DELETE');
+    expect(res.status).toBe(200);
+    expect(mockService.removeCover).toHaveBeenCalledWith('db-user-1');
+  });
+
+  it('should serve the public cover only for a visible clinic with the flag on', async () => {
+    const get = (handle = 'clinica.fala') =>
+      call('clinicas/capa/[handle]', 'GET', { params: { handle } });
+    expect((await get()).status).toBe(404); // not visible or no cover
+    mockService.getVisibleCoverKey.mockResolvedValueOnce(
+      'clinics/c1/cover-x.webp'
+    );
+    const ok = await get();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/webp');
+    expect(ok.headers.get('cache-control')).toContain('public');
+    expect((await get('../x')).status).toBe(404);
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'false';
+    expect((await get()).status).toBe(404);
+  });
+
+  it('should save theme and services through the existing PUT', async () => {
+    const res = await call('painel/clinica', 'PUT', {
+      body: { ...validClinic, theme: 'ESMERALDA', services: ['FALA'] },
+    });
+    expect(res.status).toBe(200);
+    expect(mockService.saveClinic).toHaveBeenCalledWith(
+      'db-user-1',
+      expect.objectContaining({ theme: 'ESMERALDA', services: ['FALA'] })
+    );
+    expect(
+      (
+        await call('painel/clinica', 'PUT', {
+          body: { ...validClinic, theme: 'NEON' },
+        })
+      ).status
+    ).toBe(400);
   });
 });

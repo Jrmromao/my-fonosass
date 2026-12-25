@@ -788,6 +788,12 @@ model Clinic {
   approvedAt      DateTime?
   /// Vagas pagas pela clínica, definidas pelo admin.
   seatLimit       Int            @default(5)
+  /// Tema visual da página (lista fechada, lib/clinics/themes.ts).
+  theme           ClinicTheme    @default(PADRAO)
+  /// Ids do catálogo CLINIC_SERVICES (lib/clinics/services.ts).
+  services        String[]       @default([])
+  /// S3: clinics/<clinicId>/cover-<uuid>.webp
+  coverKey        String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -877,4 +883,13 @@ enum ContinuationChoice {
 enum HandleKind {
   PROFILE
   CLINIC
+}
+
+enum ClinicTheme {
+  PADRAO
+  OCEANO
+  ESMERALDA
+  AMETISTA
+  TERRA
+  GRAFITE
 }

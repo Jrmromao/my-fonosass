@@ -15,6 +15,9 @@ import S3Service from '@/services/S3Service';
 import { Prisma, type Clinic } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { visibleClinicWhere } from './access';
+import { coverPath, newCoverKey, processCover } from './cover';
+import { knownServices } from './services';
+import type { ClinicThemeId } from './themes';
 import { CLINIC_NOT_FOUND, ClinicError, HANDLE_TAKEN } from './errors';
 import type { ClinicInput, ModerateClinicInput } from './schema';
 
@@ -67,6 +70,8 @@ export async function saveClinic(
     instagram: input.instagram ?? null,
     website: input.website ?? null,
     bio: input.bio ?? null,
+    theme: input.theme ?? 'PADRAO',
+    services: knownServices(input.services),
   };
   const before = await getOwnClinic(ownerId);
   const sensitiveChanged =
@@ -373,6 +378,46 @@ export async function deleteLogoForErasure(key: string): Promise<void> {
   await deleteLogoObject(key);
 }
 
+// --------------------------------------------- cover (clinica-site, D2)
+
+export async function setCover(
+  ownerId: string,
+  bytes: Buffer
+): Promise<Clinic> {
+  const clinic = await requireOwnClinic(ownerId);
+  const image = await processCover(bytes);
+  const key = newCoverKey(clinic.id);
+  await S3Service.getInstance().uploadFile(key, image, 'image/webp');
+  const updated = await prisma.clinic.update({
+    where: { id: clinic.id },
+    data: { coverKey: key },
+  });
+  if (clinic.coverKey) await deleteLogoObject(clinic.coverKey);
+  return updated;
+}
+
+export async function removeCover(ownerId: string): Promise<Clinic | null> {
+  const clinic = await getOwnClinic(ownerId);
+  if (!clinic?.coverKey) return clinic;
+  const updated = await prisma.clinic.update({
+    where: { id: clinic.id },
+    data: { coverKey: null },
+  });
+  await deleteLogoObject(clinic.coverKey);
+  return updated;
+}
+
+/** S3 key of a visible clinic's cover. */
+export async function getVisibleCoverKey(
+  handle: string
+): Promise<string | null> {
+  const row = await prisma.clinic.findFirst({
+    where: { ...visibleClinicWhere(new Date()), handle },
+    select: { coverKey: true },
+  });
+  return row?.coverKey ?? null;
+}
+
 /** S3 key of a visible clinic's logo. */
 export async function getVisibleLogoKey(
   handle: string
@@ -423,6 +468,10 @@ export interface PublicClinicView {
   website: string | null;
   bio: string | null;
   logoUrl: string | null;
+  /** Appearance (docs/specs/clinica-site). */
+  theme: ClinicThemeId;
+  services: string[];
+  coverUrl: string | null;
   updatedAt: Date;
   team: ClinicTeamMember[];
 }
@@ -447,6 +496,9 @@ const PUBLIC_CLINIC_SELECT = {
   website: true,
   bio: true,
   logoKey: true,
+  theme: true,
+  services: true,
+  coverKey: true,
   updatedAt: true,
 } satisfies Prisma.ClinicSelect;
 
@@ -480,6 +532,9 @@ function toPublicClinic(
     website: row.website,
     bio: row.bio,
     logoUrl: row.logoKey ? logoPath(row.handle, row.logoKey) : null,
+    theme: row.theme,
+    services: knownServices(row.services),
+    coverUrl: row.coverKey ? coverPath(row.handle, row.coverKey) : null,
     updatedAt: row.updatedAt,
     team,
   };

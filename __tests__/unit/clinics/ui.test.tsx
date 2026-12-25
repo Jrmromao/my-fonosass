@@ -54,6 +54,9 @@ const clinic: PublicClinicView = {
   website: 'https://falabem.com.br',
   bio: 'Atendimento infantil.',
   logoUrl: null,
+  theme: 'PADRAO',
+  services: [],
+  coverUrl: null,
   updatedAt: new Date(),
   team: [
     {
@@ -101,6 +104,81 @@ describe('ClinicPublicPage', () => {
     expect(json).not.toContain('sameAs');
     expect(json).not.toContain('instagram');
     expect(json).not.toContain('falabem');
+  });
+
+  describe('appearance (docs/specs/clinica-site)', () => {
+    it('should apply the chosen theme as CSS variables on the page wrapper', () => {
+      const { container } = render(
+        <ClinicPublicPage clinic={{ ...clinic, theme: 'OCEANO' }} />
+      );
+      const wrapper = container.firstElementChild as HTMLElement;
+      expect(wrapper.style.getPropertyValue('--clinic-primary')).toBe(
+        '#0369a1'
+      );
+      expect(wrapper.style.getPropertyValue('--clinic-soft')).toBe('#e0f2fe');
+    });
+
+    it('should keep the WhatsApp button in the WhatsApp green in every theme', () => {
+      render(<ClinicPublicPage clinic={{ ...clinic, theme: 'AMETISTA' }} />);
+      for (const link of screen.getAllByRole('link', {
+        name: /Falar no WhatsApp/,
+      })) {
+        expect(link.className).toContain('bg-whatsapp-700');
+      }
+    });
+
+    it('should show the cover as a decorative image, and nothing without one', () => {
+      const { container, rerender } = render(
+        <ClinicPublicPage clinic={clinic} />
+      );
+      expect(
+        container.querySelector('img[src*="/api/clinicas/capa/"]')
+      ).toBeNull();
+      rerender(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            coverUrl: '/api/clinicas/capa/clinica.fala?v=abc',
+          }}
+        />
+      );
+      const cover = container.querySelector('img[src*="/api/clinicas/capa/"]');
+      expect(cover).not.toBeNull();
+      expect(cover!.getAttribute('alt')).toBe('');
+    });
+
+    it('should list "Atendimentos" with pt-BR labels, and hide the section when empty', () => {
+      const { rerender } = render(<ClinicPublicPage clinic={clinic} />);
+      expect(
+        screen.queryByRole('heading', { name: 'Atendimentos' })
+      ).toBeNull();
+      rerender(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            services: ['MOTRICIDADE_OROFACIAL', 'FLUENCIA'],
+          }}
+        />
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Atendimentos' })
+      ).toBeTruthy();
+      expect(screen.getByText('Motricidade orofacial')).toBeTruthy();
+      expect(screen.getByText('Fluência')).toBeTruthy();
+    });
+
+    it('should leave the JSON-LD unchanged by theme, cover and services', () => {
+      const plain = JSON.stringify(clinicJsonLd(clinic));
+      const custom = JSON.stringify(
+        clinicJsonLd({
+          ...clinic,
+          theme: 'TERRA',
+          services: ['FALA'],
+          coverUrl: '/api/clinicas/capa/clinica.fala?v=abc',
+        })
+      );
+      expect(custom).toBe(plain);
+    });
   });
 });
 

@@ -140,6 +140,9 @@ export async function GET(request: NextRequest) {
             status: user.clinic.status,
             published: user.clinic.published,
             hasLogo: !!user.clinic.logoKey,
+            hasCover: !!user.clinic.coverKey,
+            theme: user.clinic.theme,
+            services: user.clinic.services,
             createdAt: user.clinic.createdAt,
             updatedAt: user.clinic.updatedAt,
           }

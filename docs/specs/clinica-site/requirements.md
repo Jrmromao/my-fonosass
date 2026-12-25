@@ -1,6 +1,6 @@
 # Requisitos — Site da clínica (personalização da página /@<handle>)
 
-- Status: approved (aprovada pelo dono em 2026-12-25)
+- Status: in progress (aprovada pelo dono em 2026-12-25)
 - Dono: João
 - Revisão clínica: Eliane (rótulos de "Atendimentos" e publicidade conforme o CFFa)
 - Atualizado: 2026-12-25
@@ -202,8 +202,8 @@ acessível e bem indexada.
 
 | Requisito | Evidência (teste/comando) |
 | --- | --- |
-| R1 | `__tests__/unit/clinics/themes.test.ts` (contraste AA e lista fechada); `__tests__/unit/components/ClinicPublicPage.test.tsx` (tokens do tema) |
-| R2 | `__tests__/integration/api/clinic-cover.test.ts`; `__tests__/unit/public-profile/photo.test.ts` (capa WebP); `ClinicPublicPage.test.tsx` (com e sem capa) |
-| R3 | `__tests__/unit/clinics/schema.test.ts` (lista, máximo, repetidos); `ClinicPublicPage.test.tsx` (seção e estado vazio) |
-| R4 | `__tests__/integration/api/clinic-appearance.test.ts` (PUT, `needsReview` intacto, revalidação); `__tests__/unit/components/ClinicPanel.test.tsx` (seção Aparência) |
-| R5 | `ClinicPublicPage.test.tsx` e `ClinicPanel.test.tsx` (a11y); testes de SEO de `clinicas` seguem verdes |
+| R1 | `__tests__/unit/clinics/themes.test.ts` (contraste AA, lista fechada igual ao enum do banco); `__tests__/unit/clinics/ui.test.tsx` (variáveis do tema, WhatsApp verde) |
+| R2 | `__tests__/integration/api/clinics.test.ts` (rotas da capa); `__tests__/unit/clinics/cover.test.ts` (WebP 1600x600 sem metadados); `ui.test.tsx` (com e sem capa); `clinics.docker.test.ts` (capa só com clínica visível) |
+| R3 | `__tests__/unit/clinics/schema.test.ts` (lista, máximo, repetidos); `ui.test.tsx` (seção e estado vazio) |
+| R4 | `clinics.docker.test.ts` (tema/atendimentos sem `needsReview`; nome continua indo para revisão) + `clinics.test.ts` (PUT) |
+| R5 | `themes.test.ts` (contraste); `ui.test.tsx` (capa decorativa, JSON-LD inalterado); testes de SEO de `clinicas` seguem verdes |

@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { normalizeCep } from './address';
 import { normalizeCnpj } from './cnpj';
 import { CLINIC_LIMITS, INVITE_LIMITS } from './options';
+import { CLINIC_SERVICE_IDS, MAX_CLINIC_SERVICES } from './services';
+import { CLINIC_THEMES } from './themes';
 
 const requiredText = (max: number, empty: string, label: string) =>
   z
@@ -144,6 +146,20 @@ export const clinicInputSchema = z
         return result.url;
       }),
     bio: optionalText(CLINIC_LIMITS.bio, 'A apresentação'),
+    // Appearance (docs/specs/clinica-site). Defaults keep older clients valid.
+    theme: z
+      .enum(CLINIC_THEMES, { error: 'Escolha um tema da lista.' })
+      .default('PADRAO'),
+    services: z
+      .array(z.enum(CLINIC_SERVICE_IDS, { error: 'Atendimento inválido.' }))
+      .max(
+        MAX_CLINIC_SERVICES,
+        `Escolha no máximo ${MAX_CLINIC_SERVICES} atendimentos.`
+      )
+      .refine((list) => new Set(list).size === list.length, {
+        message: 'Há atendimentos repetidos.',
+      })
+      .default([]),
   })
   .strict()
   .superRefine((data, ctx) => {
