@@ -86,25 +86,47 @@ jobs:
       - name: Production build
         run: npx next build
 
-  # Main flows in a browser against the deployed UAT site. Only for pushes to
-  # uat, after the other checks. No artifacts are uploaded: the repository is
-  # public and traces would carry the test session.
-  e2e-uat:
-    name: End to end (UAT)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/uat'
+  # Main flows in a browser: a production build of this commit, started on
+  # localhost, against a throwaway Postgres. Only Clerk (login) is external.
+  # Skipped where secrets are not available (forks, Dependabot). No artifacts
+  # are uploaded: the repository is public and traces would carry the session.
+  e2e:
+    name: End to end
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      statuses: read # to wait for the Vercel deployment of this commit
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: e2e
+          POSTGRES_PASSWORD: e2e
+          POSTGRES_DB: e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      # Preview database and Clerk test instance, never production
-      # (__tests__/e2e-uat/env.ts refuses it).
-      DATABASE_URL: ${{ secrets.UAT_DATABASE_URL }}
-      DIRECT_URL: ${{ secrets.UAT_DATABASE_URL }}
+      DATABASE_URL: postgresql://e2e:e2e@localhost:5432/e2e?schema=public
+      DIRECT_URL: postgresql://e2e:e2e@localhost:5432/e2e?schema=public
+      E2E_BASE_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # 127.0.0.1 plays the short link domain.
+      NEXT_PUBLIC_SHORT_DOMAIN: 127.0.0.1
+      NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED: 'true'
+      NEXT_PUBLIC_CLINICS_ENABLED: 'true'
       CLERK_SECRET_KEY: ${{ secrets.UAT_CLERK_SECRET_KEY }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.UAT_CLERK_PUBLISHABLE_KEY }}
+      # Dummy values: present and well-formed is enough.
+      CSRF_SECRET_KEY: ci-only-csrf-secret-not-used-anywhere-else
+      STRIPE_SECRET_KEY: sk_test_ci_dummy
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v7
 
@@ -115,24 +137,9 @@ jobs:
 
       - run: yarn install --frozen-lockfile
       - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx next build
       - run: npx playwright install --with-deps chromium
-
-      - name: Wait for the Vercel deployment of this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in $(seq 1 40); do
-            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
-              --jq '[.statuses[] | select(.context == "Vercel") | .state][0] // "pending"')
-            case "$state" in
-              success) sleep 20; exit 0 ;;
-              failure|error) echo "::error::Vercel deployment failed"; exit 1 ;;
-            esac
-            sleep 15
-          done
-          echo "::error::Vercel deployment did not finish in time"
-          exit 1
-
       - run: yarn test:e2e
 
   dependencies:

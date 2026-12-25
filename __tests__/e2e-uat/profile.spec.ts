@@ -4,7 +4,10 @@
  */
 import { clerk } from '@clerk/testing/playwright';
 import { expect, test } from '@playwright/test';
-import { BASE_URL, TEST_EMAIL, TEST_HANDLE } from './env';
+import { BASE_URL, IS_LOCAL, TEST_EMAIL, TEST_HANDLE } from './env';
+
+// Writes data: only against the local app and its throwaway database.
+test.skip(!IS_LOCAL, 'só no ambiente local (CI)');
 
 test('sign in, save, publish and unpublish the public profile', async ({
   page,

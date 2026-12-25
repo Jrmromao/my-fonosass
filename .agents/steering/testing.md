@@ -50,13 +50,14 @@ toaster, dialogs, `notify` or `use-toast`: render `<AppToaster />` and assert
 what is on the screen. A mocked `use-toast` once hid that no toaster was
 mounted, so four screens never showed a message.
 
-## End to end on UAT
+## End to end
 
-`yarn test:e2e` (`playwright.uat.config.ts`) runs the main flows against
-the deployed UAT site: sign in, save and publish a profile, the clinic page,
-the team popup, the short link. Run it after a UAT deploy that touches those
-flows. It needs `.env` (preview database, Clerk test instance) and refuses
-production.
+`__tests__/e2e-uat/` (`playwright.uat.config.ts`, `yarn test:e2e`). CI runs
+all of it on a production build against a throwaway Postgres: sign in, save
+and publish a profile, the clinic page, the team popup, the short link. New
+flows seed their data in `global-setup.ts`, never rely on UAT data. Run by
+hand with no variables, it checks the clinic page and short link on UAT,
+read-only.
 
 ## Where things go
 
