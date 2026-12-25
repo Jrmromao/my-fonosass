@@ -1,6 +1,6 @@
 # Tarefas — Link curto do perfil público e da clínica
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Desenho: [`./design.md`](./design.md)
 - Atualizado: 2026-12-25
@@ -14,11 +14,11 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
   definir `NEXT_PUBLIC_SHORT_DOMAIN` por ambiente (`almq.link` em produção,
   host próprio em UAT); confirmar que o branch de trabalho tem a base de
   clínicas do `uat` (`PublicHandle`, `visibleClinicWhere`,
-  `isClinicsEnabled`); se o link for para anúncios, avaliar a verificação do
-  domínio no Gerenciador de Negócios da Meta — requisito: R2, R6 — evidência:
-  domínio verificado na Vercel (não bloqueia T1–T12)
-- [ ] T0a — Confirmar Q2 (QR da folha) e Q3 (janela de 30 dias) com o dono —
-  evidência: decisão registrada nesta spec
+  `isClinicsEnabled`); ligar os domínios de UAT ao branch `uat` (Git Branch =
+  `uat`) — requisito: R2, R6 — evidência: domínio verificado na Vercel (não
+  bloqueia T1–T12)
+- [x] T0a — Q2 (QR da folha com link curto) e Q3 (30 dias) decididos pelo
+  dono em 2026-12-25 — evidência: requisitos e desenho atualizados
 
 ## Fase 1 — dados
 
@@ -48,10 +48,12 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
   com query + `Cache-Control: no-store` + `X-Robots-Tag`; `404`/`405`; `HEAD`
   sem contagem — requisito: R1, R2 — evidência:
   `__tests__/integration/short-link.test.ts` (perfil e clínica)
-- [ ] T5 — Serviço de contagem (`recordHandleClick`): exclui bots e `HEAD`,
-  normaliza a origem, dia em `America/Sao_Paulo`, upsert atômico por `handle`
-  com retry em `P2002`, falha não bloqueia o redirect e loga sem dados
-  pessoais — requisito: R3 — evidência:
+- [ ] T5 — Serviço de contagem (`recordHandleClick`, chamado em `after()`):
+  exclui `HEAD` e robôs de prévia por nome, conta o navegador do Instagram,
+  origem por `utm_source` → Referer normalizado → direto, limite de 30 por IP
+  + handle em 10 minutos só para a contagem, dia em `America/Sao_Paulo`,
+  upsert atômico por `handle` com retry em `P2002`, falha não bloqueia o
+  redirect e loga sem dados pessoais — requisito: R3 — evidência:
   `__tests__/integration/short-link.test.ts` + `yarn test:db` (cascade)
 - [ ] T6 — Serviço de agregação (`getHandleClickStats`) +
   `GET /api/painel/perfil-publico/cliques` com `guardProfileOwner` (30 dias,
@@ -94,7 +96,10 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
   `PublicLinkClickDaily` na troca de handle e na exclusão de perfil, clínica
   e conta; exportação/exclusão de conta — requisito: R3 — evidência:
   `user-erasure.docker.test.ts`, `user-data-delete.test.ts`,
-  `clinicas.docker.test.ts`, `yarn test:db`
+  `clinics.docker.test.ts`, `yarn test:db`
+- [ ] T12b — Aviso no painel (perfil e clínica) antes de salvar troca de
+  handle: o link curto antigo para de funcionar e a contagem recomeça —
+  requisito: R8 — evidência: testes dos componentes do painel
 
 ## Fase 4 — entrega
 

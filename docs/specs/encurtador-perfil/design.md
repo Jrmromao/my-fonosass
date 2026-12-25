@@ -1,6 +1,6 @@
 # Desenho — Link curto do perfil público e da clínica
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Atualizado: 2026-12-25
 - Autor: OpenCode (rascunho preparado com o agente, para revisão do João)
@@ -72,8 +72,11 @@
 
 ### D2 — Roteamento pelo `Host` no middleware para um route handler Node
 
-- **Decisão:** em `middleware.ts`, antes de qualquer chamada ao Clerk, se o
-  `Host` (normalizado) for `NEXT_PUBLIC_SHORT_DOMAIN`:
+- **Decisão:** `middleware.ts` passa a exportar um wrapper
+  `(req, ev) => isShortDomainHost(host) ? shortDomainResponse(req) : clerk(req, ev)`,
+  em que `clerk` é o `clerkMiddleware(...)` atual. A verificação não pode
+  ficar dentro do callback do Clerk: ali o Clerk já rodou (sessão, cookies).
+  Se o `Host` (normalizado) for `NEXT_PUBLIC_SHORT_DOMAIN`:
   - `GET`/`HEAD /@<segmento>` (um único segmento, sem barra extra) →
     `NextResponse.rewrite('/s/<segmento>')` (rota interna
     `app/s/[slug]/route.ts`, runtime Node);
@@ -150,11 +153,22 @@
   - `source` é sempre não vazio: `''` = direto/desconhecido; senão o host do
     `Referer` normalizado (minúsculo, sem `www.`);
   - único em `(handle, day, source)`;
-  - incremento por upsert (`update: { count: { increment: 1 } }`). Em `P2002`
-    de corrida, repetir o update uma vez; se ainda falhar, `logger` sem dados
-    pessoais e o redirect segue;
-  - `HEAD` e user-agents de bots/preview conhecidos (WhatsApp, Telegram,
-    Facebook/Meta, Google, Slack, Discord, Twitter/X etc.) não contam;
+  - `source` vem de `utm_source` (sanitizado, até 40 caracteres) quando a
+    query tiver; senão do host do `Referer`, com `l.instagram.com` →
+    `instagram.com` e `lm.facebook.com` → `facebook.com`; senão `''`;
+  - incremento por upsert (`update: { count: { increment: 1 } }`) executado
+    com `after()` de `next/server`, depois de a resposta `302` sair: o clique
+    não atrasa o visitante e uma falha não afeta o redirect. Em `P2002` de
+    corrida, repetir o update uma vez; se ainda falhar, `logger` sem dados
+    pessoais;
+  - não contam: `HEAD` e os robôs de prévia por nome (`facebookexternalhit`,
+    `Facebot`, `WhatsApp`, `TelegramBot`, `Slackbot`, `Discordbot`,
+    `Twitterbot`, `LinkedInBot`, `Googlebot`, `bingbot`, `Applebot`).
+    Contam os navegadores embutidos do Instagram/Facebook (`Instagram`,
+    `FBAN`, `FBAV`), que são pessoas — teste obrigatório;
+  - limite de contagem de 30 por IP + handle em 10 minutos (rate limiter
+    existente, chave própria); acima disso o redirect continua e o clique não
+    conta;
   - a exibição usa janela fixa de 30 dias.
 - **Motivo:** responde "a divulgação está funcionando?" para perfil e clínica
   com poucas linhas e zero dado pessoal. `source` não nulo evita a armadilha
@@ -167,8 +181,10 @@
   (sem tendência nem origem; descartado).
 - **Consequências:** sem visitantes únicos, dispositivo ou geografia na v1;
   cliques excluídos em cascata com `PublicHandle` (troca de handle apaga o
-  histórico do handle antigo, coerente com o link mudar), com a clínica e com
-  a conta; não há série histórica anterior ao lançamento.
+  histórico do handle antigo, coerente com o link mudar; o painel avisa antes
+  de salvar a troca, R8), com a clínica e com a conta; não há série histórica
+  anterior ao lançamento. `utm_source` permite separar bio, WhatsApp e
+  campanhas sem guardar mais nada da query.
 
 ### D6 — Painéis e folha reutilizam o mesmo construtor de URL curta
 
@@ -200,7 +216,10 @@
   redirect exige `isPublicProfileEnabled()` e, para `CLINIC`,
   `isClinicsEnabled()`. Definir em produção (`almq.link`) e UAT (ex.:
   `uat.almq.link`); previews ficam sem a variável. Adicionar o domínio ao
-  projeto Vercel existente.
+  projeto Vercel existente. Os dois domínios de UAT
+  (`uat.almanaquedafala.com.br` e o host curto de UAT) DEVEM ficar ligados ao
+  branch `uat` em Settings → Domains (Git Branch = `uat`), senão continuam
+  servindo um build antigo depois de cada push.
 - **Motivo:** ligar/desligar sem deploy de código; previews não colidem.
 - **Alternativas:** flag booleana separada (mais uma variável para o mesmo
   efeito); domínio hardcoded (quebra UAT).
@@ -339,9 +358,8 @@ migração de `PublicHandle`, que já existe no branch `uat`.
   DNS, definir `NEXT_PUBLIC_SHORT_DOMAIN` em produção (`almq.link`) e UAT
   (host próprio); (3) smoke manual no UAT (publicar/despublicar perfil,
   aprovar/despublicar clínica, bot de preview, copiar link, QR, estatística);
-  (4) ligar em produção. Se o link for usado em anúncios da Meta, avaliar a
-  verificação do domínio no Gerenciador de Negócios (não bloqueia bio nem o
-  redirecionamento).
+  (4) ligar em produção. Anúncios pagos da Meta ficam para quando houver
+  campanha (decisão do dono, 2026-12-25).
 - Reverter: remover `NEXT_PUBLIC_SHORT_DOMAIN` (novo build) desliga o domínio
   curto, o link nos painéis e o QR curto; a tabela aditiva pode permanecer,
   sem cleanup destrutivo.
@@ -352,7 +370,7 @@ migração de `PublicHandle`, que já existe no branch `uat`.
 | --- | --- |
 | Unitário | `lib/public-profile/shortLink.ts` (host, URL `/@<handle>`, Referer, bots, dia SP); `familyPage.test.ts` e `businessCard.test.ts` (QR/ texto com e sem domínio); componentes compartilhados do painel (copiar, QR, estatísticas, estado vazio) e `ShareProfileButton`/landing com link curto |
 | Integração (rotas) | `__tests__/integration/short-link.test.ts`: `302` + `Location` + query para perfil e para clínica, `404` (perfil não publicado, bloqueado, assinatura vencida; clínica não aprovada, suspensa, despublicada, responsável sem assinatura; flag do tipo desligada; handle inválido/inexistente; `/<handle>` sem `@`), `405`, `HEAD` sem clique, headers `no-store`/`X-Robots-Tag`, host errado `404`, bot de preview não conta, falha de contagem não bloqueia; `__tests__/integration/middleware-auth.test.ts`: rewrite só no host curto e só para `/@<handle>`, Clerk não chamado no domínio curto, `/robots.txt`, `/sitemap.xml` e rotas do site no domínio principal seguem iguais; `__tests__/integration/api/public-profile-clicks.test.ts`: `401`, `403`, flag off `404`, estado vazio, recorte de 30 dias, isolamento entre perfis e entre perfil/clínica; `__tests__/integration/api/clinic-clicks.test.ts`: mesmos casos para `guardClinicRoute`; testes de `public-profile` e `clinicas` com `shortUrl` |
-| Banco real (`test:db`) | Migração do zero + drift check; cascade de `PublicLinkClickDaily` na troca de handle e na exclusão de perfil, clínica e conta (`public-profile.docker.test.ts`, `clinicas.docker.test.ts`, `user-erasure.docker.test.ts`) |
+| Banco real (`test:db`) | Migração do zero + drift check; cascade de `PublicLinkClickDaily` na troca de handle e na exclusão de perfil, clínica e conta (`public-profile.docker.test.ts`, `clinics.docker.test.ts`, `user-erasure.docker.test.ts`) |
 | E2E | Manual no UAT (T13); opcional em `__tests__/e2e`: painel → copiar link → abrir `/@<handle>` no domínio curto → página de perfil/clínica |
 
 ## Alternativas consideradas
@@ -378,7 +396,5 @@ migração de `PublicHandle`, que já existe no branch `uat`.
 
 ## Questões abertas
 
-- **Q2:** QR da folha "Para a família" passa a usar o link curto quando
-  configurado? (recomendado: sim, com fallback).
-- **Q3:** janela fixa de 30 dias para as estatísticas na v1? (recomendado:
-  sim).
+- Nenhuma. Q2 (QR da folha com link curto e fallback) e Q3 (30 dias) foram
+  decididas pelo dono em 2026-12-25.

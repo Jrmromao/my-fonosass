@@ -1,6 +1,6 @@
 # Requisitos — Link curto do perfil público e da clínica
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Dono: João
 - Revisão clínica: não se aplica
 - Atualizado: 2026-12-25
@@ -114,13 +114,23 @@ divulgação funciona.
   do handle (perfil ou clínica) naquele dia e origem.
 - O sistema NÃO DEVE armazenar IP, user-agent, cookies, identificador de
   visitante, URL completa de origem ou query string.
-- O sistema DEVE guardar a origem apenas como host do cabeçalho `Referer`
-  normalizado (sem `www.`), ou como origem direta quando o cabeçalho estiver
-  ausente ou inválido.
+- O sistema DEVE guardar como origem, nesta ordem: o valor de `utm_source`
+  da query (minúsculo, só `a-z0-9._-`, até 40 caracteres), quando presente; senão
+  o host do cabeçalho `Referer` normalizado (sem `www.`; `l.instagram.com` e
+  `lm.facebook.com` viram `instagram.com` e `facebook.com`); senão origem
+  direta. Nenhum outro parâmetro da query é guardado.
 - O sistema DEVE classificar o dia no fuso `America/Sao_Paulo`.
-- O sistema DEVE ignorar requisições `HEAD` e user-agents de bots/preview
-  conhecidos (ex.: WhatsApp, Telegram, Facebook, Google, Slack, Discord,
-  Twitter/X), avaliando o user-agent em memória e sem persisti-lo.
+- O sistema DEVE ignorar requisições `HEAD` e user-agents de robôs que montam
+  prévia de link, por nome: `facebookexternalhit`, `Facebot`, `WhatsApp`,
+  `TelegramBot`, `Slackbot`, `Discordbot`, `Twitterbot`, `LinkedInBot`,
+  `Googlebot`, `bingbot` e `Applebot`, avaliando o user-agent em memória e sem
+  persisti-lo.
+- O sistema DEVE contar os navegadores embutidos do Instagram e do Facebook
+  (user-agent com `Instagram`, `FBAN` ou `FBAV`): são pessoas abrindo o link da
+  bio, o principal uso da feature.
+- O sistema DEVE limitar a contagem a 30 cliques por IP e handle a cada 10
+  minutos, sem guardar o IP além da janela do limitador; o redirecionamento
+  NUNCA é bloqueado pelo limite, só a contagem.
 - QUANDO o registro do clique falhar, o redirecionamento DEVE acontecer mesmo
   assim; a falha DEVE ser registrada em log sem dados pessoais.
 - QUANDO o perfil, a clínica ou a conta for excluído, ou o handle for trocado,
@@ -223,6 +233,9 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
 - O cartão de visita em PDF do perfil DEVE usar o link curto no QR code e no
   texto impresso do link; sem domínio configurado, DEVE manter o link
   completo (como a folha "Para a família", R4).
+- QUANDO a assinante ou a clínica trocar o handle, o painel DEVE avisar antes
+  de salvar que o link curto antigo para de funcionar e que a contagem de
+  cliques recomeça.
 - A seção de perfil público da landing page DEVE mostrar
   `almq.link/@seu.nome` como exemplo de link quando o domínio curto estiver
   configurado, mantendo o texto atual quando não estiver.
@@ -255,6 +268,10 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
   A/B test ou redirecionamento configurável pelo usuário.
 - Construtor de UTM/campanha, pixel da Meta ou integração com o Gerenciador
   de Anúncios (o link preserva os parâmetros que a assinante anexar).
+- Anúncios pagos da Meta com o link curto: decidido pelo dono (2026-12-25)
+  tratar quando houver campanha. A v1 mira bio, WhatsApp, QR e impressos; as
+  regras da Meta para domínios de redirecionamento serão conferidas antes de
+  usar `almq.link` em anúncios.
 - Visitantes únicos, geografia, dispositivo ou relatório detalhado de UTM.
 - Tela de estatísticas para admin, exportação CSV.
 - Personalização visual do QR (logo, cor) e reimpressão de folhas antigas.
@@ -271,11 +288,10 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
   adicioná-lo ao projeto Vercel existente (produção e UAT), configurar DNS e
   `NEXT_PUBLIC_SHORT_DOMAIN`. Bloqueia só o rollout (T0), não o
   desenvolvimento; testes locais simulam o `Host`.
-- **Instagram/Meta Ads:** o link precisa abrir sem login; o crawler da Meta
-  segue o `302` e lê as metatags OG do perfil/clínica de destino, e não conta
-  clique (R3). A Meta pode pedir a verificação do domínio `almq.link` no
-  Gerenciador de Negócios para alguns formatos de anúncio; UTMs da campanha
-  são repassadas (R1).
+- **Instagram:** o link precisa abrir sem login; o crawler da Meta
+  (`facebookexternalhit`) segue o `302`, lê as metatags OG do destino e não
+  conta clique, mas o navegador embutido do Instagram conta (R3). Anúncios
+  pagos ficam para quando houver campanha (fora de âmbito).
 - **Bots de preview:** WhatsApp/Telegram/Facebook/etc. buscam o link ao montar
   o card da mensagem; se contassem, inflariam os cliques. Mitigação: filtro
   por User-Agent em memória (R3), testado.
@@ -296,10 +312,9 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
 
 ## Questões abertas
 
-- **Q2:** confirmar que o QR da folha "Para a família" passa a usar o link
-  curto quando configurado (recomendado, com fallback para o link completo).
-- **Q3:** confirmar a janela fixa de 30 dias na v1 para as estatísticas
-  (recomendado; alternativa: 7 ou 90 dias, ou seletor de período).
+- ~~Q2~~ Decidido (2026-12-25): o QR da folha "Para a família" usa o link
+  curto quando configurado, com fallback para o link completo.
+- ~~Q3~~ Decidido (2026-12-25): janela fixa de 30 dias na v1.
 
 ## Verificação
 
@@ -308,8 +323,8 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
 | R1 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/short-link.test.ts` (perfil e clínica) |
 | R2 | `__tests__/integration/middleware-auth.test.ts`; `__tests__/integration/short-link.test.ts` |
 | R3 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/short-link.test.ts`; `yarn test:db` (cascade) |
-| R4 | `__tests__/unit/components/public-profile-link.test.tsx`; `__tests__/unit/public-profile/familyPage.test.ts` |
-| R5 | `__tests__/integration/api/public-profile-clicks.test.ts`; `__tests__/unit/components/public-profile-stats.test.tsx` |
+| R4 | `__tests__/unit/components/public-profile-link.test.tsx` (novo); `__tests__/unit/public-profile/familyPage.test.ts` |
+| R5 | `__tests__/integration/api/public-profile-clicks.test.ts` (novo); `__tests__/unit/components/public-profile-stats.test.tsx` (novo) |
 | R6 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/middleware-auth.test.ts`; smoke manual no UAT |
 | R7 | `__tests__/integration/api/clinic-clicks.test.ts`; `__tests__/unit/components/public-profile-link.test.tsx` (componente compartilhado) |
 | R8 | `__tests__/unit/public-profile/businessCard.test.ts`; `__tests__/unit/public-profile/familyPage.test.ts`; testes de `ShareProfileButton`/páginas públicas e da landing |

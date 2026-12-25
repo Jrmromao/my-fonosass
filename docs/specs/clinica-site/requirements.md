@@ -1,13 +1,13 @@
 # Requisitos — Site da clínica (personalização da página /@<handle>)
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Dono: João
 - Revisão clínica: Eliane (rótulos de "Atendimentos" e publicidade conforme o CFFa)
 - Atualizado: 2026-12-25
 - Spec: `docs/specs/clinica-site/`
-- Depende de: [`clinicas`](../clinicas/requirements.md),
-  [`encurtador-perfil`](../encurtador-perfil/requirements.md) (link curto, QR e
-  cliques)
+- Depende de: [`clinicas`](../clinicas/requirements.md). Usa o link curto de
+  [`encurtador-perfil`](../encurtador-perfil/requirements.md) quando existir,
+  mas não depende dele: as duas specs podem ser feitas em qualquer ordem.
 - PR/issue: —
 
 ## Contexto
@@ -135,8 +135,8 @@ acessível e bem indexada.
   emojis.
 - O seletor de tema no painel DEVE ser um grupo de rádio acessível
   (`fieldset`/`legend`) cujas opções têm nome textual (não dependem só da cor).
-- O JSON-LD `MedicalClinic`, o título, a descrição, o canonical, o sitemap e o
-  `noindex` fora de produção DEVEM continuar como em `clinicas`.
+- O JSON-LD `MedicalClinic`, o título, a descrição, o canonical e o sitemap
+  DEVEM continuar como em `clinicas`.
 - O sistema NÃO DEVE carregar biblioteca nova para tema ou capa (`sharp` e
   `qrcode` já existem).
 
@@ -190,12 +190,13 @@ acessível e bem indexada.
 
 ## Questões abertas
 
-- **Q1:** confirmar nomes e paletas dos temas (proposta D1: `PADRAO`,
-  `OCEANO`, `ESMERALDA`, `AMETISTA`, `TERRA`, `GRAFITE`).
-- **Q2:** "Atendimentos" fica na lista fechada de áreas (recomendado) ou deve
-  aceitar texto livre em uma versão futura?
-- **Q3:** a capa precisa de moderação prévia ou basta a suspensão posterior
-  na v1? (recomendado: suspensão posterior).
+- ~~Q1~~ Decidido (2026-12-25): os 6 temas de D1 (`PADRAO`, `OCEANO`,
+  `ESMERALDA`, `AMETISTA`, `TERRA`, `GRAFITE`).
+- ~~Q2~~ Decidido (2026-12-25): "Atendimentos" em lista fechada, marcada pela
+  responsável. Texto livre fica para depois.
+- ~~Q3~~ Decidido (2026-12-25): sem moderação prévia da capa na v1; vale a
+  suspensão posterior pelo admin.
+- Pendente com a Eliane: rótulos de "Atendimentos" (CFFa), antes da produção.
 
 ## Verificação
 

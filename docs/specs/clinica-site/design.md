@@ -1,6 +1,6 @@
 # Desenho — Site da clínica (personalização da página /@<handle>)
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Atualizado: 2026-12-25
 - Autor: OpenCode (rascunho preparado com o agente, para revisão do João)
@@ -111,9 +111,9 @@
 ### D4 — Persistência pela rota existente do painel
 
 - **Decisão:** `clinicInputSchema` (`.strict()`) ganha `theme:
-  z.nativeEnum(ClinicTheme).default('PADRAO')` e `services` (acima, default
-  `[]`); o `PUT /api/painel/clinica` existente grava os dois via
-  `updateClinic`; `toClinicOwnerView` e `PublicClinicView` passam a expor
+  z.enum(CLINIC_THEMES).default('PADRAO')` (Zod 4: `nativeEnum` está
+  obsoleto) e `services` (acima, default `[]`); o `PUT /api/painel/clinica`
+  existente grava os dois via `saveClinic`; `toClinicOwnerView` e `PublicClinicView` passam a expor
   `theme`, `services` e `coverUrl`. Capa fica nas rotas próprias (D2) e
   atualiza `coverUrl` na visão do dono (como a logo).
 - **Motivo:** um único save de formulário para os campos de texto + tema +
@@ -146,7 +146,7 @@
 - **Decisão:** `clinicJsonLd` continua usando a logo como `logo`; a capa não
   entra no JSON-LD e é renderizada como elemento decorativo (`alt=""`,
   `aria-hidden` no contêiner quando for só fundo). Título, descrição,
-  canonical, sitemap e `noindex` fora de produção seguem os de `clinicas`.
+  canonical e sitemap seguem os de `clinicas`.
 - **Motivo:** evita mudar indexação que já funciona e não mistura marca com
   conteúdo estruturado.
 - **Consequências:** nenhum teste de SEO precisa mudar além de passar a
@@ -308,8 +308,5 @@ qualquer prática.
 
 ## Questões abertas
 
-- **Q1:** confirmar nomes e paletas dos temas (D1).
-- **Q2:** "Atendimentos" fica na lista fechada de áreas (recomendado) ou aceita
-  texto livre no futuro?
-- **Q3:** moderação prévia de capa vs. suspensão posterior (recomendado:
-  suspensão posterior na v1).
+- Nenhuma de desenho. Q1–Q3 decididas pelo dono em 2026-12-25 (ver
+  requisitos). Rótulos de "Atendimentos" ainda passam pela Eliane.

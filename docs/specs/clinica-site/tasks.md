@@ -1,6 +1,6 @@
 # Tarefas — Site da clínica (personalização da página /@<handle>)
 
-- Status: draft
+- Status: approved (aprovada pelo dono em 2026-12-25)
 - Requisitos: [`./requirements.md`](./requirements.md)
 - Desenho: [`./design.md`](./design.md)
 - Atualizado: 2026-12-25
@@ -9,10 +9,11 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
 
 ## Fase 0 — preparação
 
-- [ ] T0 — Confirmar Q1 (nomes e paletas dos temas), Q2 (Atendimentos em lista
-  fechada) e Q3 (moderação de capa) com o dono; confirmar rótulos de
-  "Atendimentos" com Eliane (CFFa) — requisito: R1, R3 — evidência: decisão
-  registrada nesta spec (não bloqueia T1–T2)
+- [x] T0 — Q1 (6 temas), Q2 (lista fechada) e Q3 (suspensão posterior)
+  decididos pelo dono em 2026-12-25 — requisito: R1, R3 — evidência:
+  requisitos atualizados
+- [ ] T0b — Rótulos de "Atendimentos" revisados pela Eliane (CFFa) antes da
+  produção — requisito: R3
 
 ## Fase 1 — dados e domínio
 
@@ -29,7 +30,7 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
 
 - [ ] T3 — `lib/clinics/services.ts` (`CLINIC_SERVICES`, ids e rótulos) +
   `clinicInputSchema` com `theme` (enum, default `PADRAO`) e
-  `services` (ids do catálogo, máx. 10, sem repetidos); `updateClinic` grava os dois;
+  `services` (ids do catálogo, máx. 10, sem repetidos); `saveClinic` grava os dois;
   `toClinicOwnerView` e `PublicClinicView` expõem `theme`, `services` e
   `coverUrl` — requisito: R1, R3, R4 — evidência:
   `__tests__/unit/clinics/schema.test.ts` + `public-profile`/`clinics`
