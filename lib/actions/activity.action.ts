@@ -4,7 +4,6 @@ import { prisma } from '@/app/db';
 import { requireAdmin } from '@/lib/activities/approval';
 import PDFService from '@/services/PDFService';
 import S3Service from '@/services/S3Service';
-import { auth } from '@clerk/nextjs/server';
 import { findCategory } from '@/lib/activityCategories';
 import { isWatermarkableImage, watermarkImage } from '@/lib/images/watermark';
 import { PHONEMES } from '@/lib/phonemes';
@@ -14,6 +13,17 @@ import { z } from 'zod';
 import ActivityType = $Enums.ActivityType;
 
 const s3Service = S3Service.getInstance();
+
+/**
+ * Public-safe projection of an activity file. Never exposes `s3Key`/`s3Url`
+ * (private bucket keys) or uploader ids (OWASP 2026-12-25, H3).
+ */
+const PUBLIC_FILE_SELECT = {
+  id: true,
+  name: true,
+  fileType: true,
+  sizeInBytes: true,
+} as const;
 const pdfService = PDFService.getInstance();
 
 // Validation schemas
@@ -305,8 +315,8 @@ export async function getActivities({
   searchTerm?: string;
 }) {
   try {
-    // Build filter conditions
-    const where: any = { isPublic: true };
+    // Build filter conditions: only published, public activities.
+    const where: any = { isPublic: true, status: 'PUBLISHED' };
 
     if (type) where.type = type;
     if (searchTerm) {
@@ -326,7 +336,7 @@ export async function getActivities({
     const activities = await prisma.activity.findMany({
       where,
       include: {
-        files: { take: 1 }, // Just get first file for thumbnail
+        files: { take: 1, select: PUBLIC_FILE_SELECT }, // first file for thumbnail
         categories: true,
         createdBy: { select: { fullName: true } },
       },
@@ -459,15 +469,12 @@ export interface GetActivitiesByPhonemeParams {
 
 export async function getActivitiesByPhoneme({
   phoneme,
-  includePrivate = false,
   limit = 10,
   cursor,
   categoryIds = [],
   types = [],
 }: GetActivitiesByPhonemeParams) {
   try {
-    const { userId } = await auth();
-
     if (!phoneme) {
       return {
         items: [],
@@ -475,18 +482,8 @@ export async function getActivitiesByPhoneme({
       };
     }
 
-    // Build where conditions
-    const where: any = {
-      phoneme,
-      // If includePrivate is true and user is authenticated, include their private activities
-      // Otherwise only include public activities
-      OR: [
-        { isPublic: true },
-        ...(includePrivate && userId
-          ? [{ createdById: userId, isPublic: false }]
-          : []),
-      ],
-    };
+    // Published, public activities only (OWASP 2026-12-25, H3).
+    const where: any = { phoneme, status: 'PUBLISHED', isPublic: true };
 
     // Add optional filters
     if (categoryIds.length > 0) {
@@ -520,7 +517,7 @@ export async function getActivitiesByPhoneme({
         createdAt: 'desc',
       },
       include: {
-        files: true,
+        files: { select: PUBLIC_FILE_SELECT },
       },
     });
 
@@ -547,15 +544,12 @@ export async function getActivitiesByPhoneme({
 
 export async function getActivitiesByType({
   type,
-  includePrivate = false,
   limit = 10,
   cursor,
   categoryIds = [],
   types = [],
 }: GetActivitiesByPhonemeParams) {
   try {
-    const { userId } = await auth();
-
     if (!type) {
       return {
         items: [],
@@ -563,17 +557,11 @@ export async function getActivitiesByType({
       };
     }
 
-    // Build where conditions
+    // Published, public activities only (OWASP 2026-12-25, H3).
     const where: any = {
       type: type as ActivityType,
-      // If includePrivate is true and user is authenticated, include their private activities
-      // Otherwise only include public activities
-      OR: [
-        { isPublic: true },
-        ...(includePrivate && userId
-          ? [{ createdById: userId, isPublic: false }]
-          : []),
-      ],
+      status: 'PUBLISHED',
+      isPublic: true,
     };
 
     // Add optional filters
@@ -608,7 +596,7 @@ export async function getActivitiesByType({
         createdAt: 'desc',
       },
       include: {
-        files: true,
+        files: { select: PUBLIC_FILE_SELECT },
       },
     });
 
