@@ -64,6 +64,7 @@ const clinic: PublicClinicView = {
       displayName: 'Ana Souza',
       crfa: '3-11387',
       photoUrl: null,
+      specialties: ['Linguagem', 'TEA'],
     },
   ],
 };
@@ -76,9 +77,14 @@ describe('ClinicPublicPage', () => {
     );
     expect(outbound.length).toBeGreaterThanOrEqual(3); // maps, whatsapp, instagram, site
     for (const a of outbound) expect(a.getAttribute('rel')).toBe(OUTBOUND_REL);
-    expect(
-      screen.getByRole('link', { name: /Como chegar/ }).getAttribute('href')
-    ).toContain('google.com/maps/search/?api=1&query=');
+    const directions = screen.getAllByRole('link', { name: /Como chegar/ });
+    expect(directions.length).toBeGreaterThanOrEqual(1);
+    for (const link of directions) {
+      expect(link.getAttribute('href')).toContain(
+        'google.com/maps/search/?api=1&query='
+      );
+      expect(link.getAttribute('rel')).toBe(OUTBOUND_REL);
+    }
     expect(container.textContent).toContain(
       'Rua Dr. Maruri, 1200, Sala 3 - Centro, Concórdia - SC, 89700-000'
     );
@@ -104,6 +110,62 @@ describe('ClinicPublicPage', () => {
     expect(json).not.toContain('sameAs');
     expect(json).not.toContain('instagram');
     expect(json).not.toContain('falabem');
+  });
+
+  describe('site layout (docs/specs/clinica-site, D8)', () => {
+    it("should use the clinic's own header, not the Almanaque menu", () => {
+      render(<ClinicPublicPage clinic={clinic} />);
+      const banner = screen.getAllByRole('banner')[0];
+      expect(banner.textContent).toContain('Clínica Fala');
+      expect(banner.textContent).not.toMatch(/Biblioteca|Planos|Blog/);
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Clínica Fala' })
+      ).toBeTruthy();
+    });
+
+    it('should show tabs only for sections with content, as anchors on the same page', () => {
+      const { rerender } = render(
+        <ClinicPublicPage clinic={{ ...clinic, team: [] }} />
+      );
+      const nav = screen.getAllByRole('navigation', {
+        name: 'Seções da página',
+      })[0];
+      const labels = [...nav.querySelectorAll('a')].map((a) => a.textContent);
+      expect(labels).toEqual(['Início', 'Contato']);
+      for (const a of nav.querySelectorAll('a')) {
+        expect(a.getAttribute('href')).toMatch(/^#/);
+        expect(
+          document.getElementById(a.getAttribute('href')!.slice(1))
+        ).not.toBeNull();
+      }
+      rerender(<ClinicPublicPage clinic={{ ...clinic, services: ['FALA'] }} />);
+      const full = screen.getAllByRole('navigation', {
+        name: 'Seções da página',
+      })[0];
+      expect([...full.querySelectorAll('a')].map((a) => a.textContent)).toEqual(
+        ['Início', 'Atendimentos', 'Equipe', 'Contato']
+      );
+      expect(
+        full.querySelector('a[aria-current="location"]')?.textContent
+      ).toBe('Início');
+    });
+
+    it('should show team cards with areas and a link to each profile', () => {
+      render(<ClinicPublicPage clinic={clinic} />);
+      const card = screen.getByRole('link', { name: /Ana Souza/ });
+      expect(card.getAttribute('href')).toBe('/@ana.souza');
+      expect(card.textContent).toContain('Linguagem · TEA');
+      expect(card.textContent).toContain('CRFa 3-11387');
+    });
+
+    it('should sign the page with a small Almanaque da Fala footer line', () => {
+      render(<ClinicPublicPage clinic={clinic} />);
+      const footer = screen.getByRole('contentinfo');
+      expect(footer.textContent).toContain(
+        'Página criada com Almanaque da Fala'
+      );
+      expect(footer.textContent).toContain('Fonoaudiologia em Concórdia/SC');
+    });
   });
 
   describe('appearance (docs/specs/clinica-site)', () => {

@@ -8,6 +8,7 @@ import {
   isHandleFree,
   isUniqueViolation,
 } from '@/lib/public-handle';
+import { specialtyLabel } from '@/lib/public-profile/options';
 import { photoPath, processPhoto } from '@/lib/public-profile/photo';
 import { visibleProfileWhere } from '@/lib/public-profile/visibility';
 import { ConsentService } from '@/lib/services/consentService';
@@ -445,6 +446,8 @@ export interface ClinicTeamMember {
   displayName: string;
   crfa: string;
   photoUrl: string | null;
+  /** Up to 3 areas, pt-BR labels (team cards). */
+  specialties: string[];
 }
 
 export interface PublicClinicView {
@@ -560,7 +563,13 @@ async function visibleTeam(clinicId: string): Promise<ClinicTeamMember[]> {
         ],
       },
     },
-    select: { slug: true, displayName: true, crfa: true, photoKey: true },
+    select: {
+      slug: true,
+      displayName: true,
+      crfa: true,
+      photoKey: true,
+      specialties: true,
+    },
     orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
     take: 60,
   });
@@ -571,6 +580,7 @@ async function visibleTeam(clinicId: string): Promise<ClinicTeamMember[]> {
       displayName: p.displayName,
       crfa: p.crfa,
       photoUrl: p.photoKey ? photoPath(p.slug, p.photoKey) : null,
+      specialties: p.specialties.slice(0, 3).map(specialtyLabel),
     }));
 }
 

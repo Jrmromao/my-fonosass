@@ -176,6 +176,33 @@
 - **Consequências:** `ClinicPublicPage.tsx` e `ClinicPanel.tsx` crescem;
   componentes novos devem ficar testáveis sem Clerk/S3 (props puras).
 
+### D8 — Página com cara de site próprio: cabeçalho da clínica e abas
+
+- **Decisão (dono, 2026-12-25):** a página `/@<handle>` deixa de usar o menu
+  do Almanaque e passa a ter:
+  - **cabeçalho fixo da clínica** (logo ou inicial, nome, abas e botão
+    WhatsApp);
+  - **abas como âncoras na mesma URL** (Início · Atendimentos · Equipe ·
+    Contato), só para seções com conteúdo, com a seção visível destacada
+    (`aria-current`) ao rolar; funcionam sem JavaScript;
+  - **hero sobre a capa** (véu escuro de uma cor só para o texto branco ficar
+    legível) ou sobre a cor `soft` do tema quando não há capa, com logo, nome,
+    cidade e os botões "Falar no WhatsApp" e "Como chegar";
+  - **cartões da equipe** maiores (foto, nome, CRFa, até 3 áreas, "Ver
+    perfil") e seção **"Contato e endereço"** com endereço, horário, telefone,
+    redes, WhatsApp, "Como chegar" e compartilhar;
+  - **rodapé pequeno** da clínica com "Página criada com Almanaque da Fala",
+    link para a página da cidade e Privacidade.
+- **Motivo:** a clínica precisa sentir que a página é dela para isso virar
+  produto vendável ("o site da clínica"), sem virar construtor de páginas.
+- **Alternativas:** subpáginas `/@<handle>/equipe` etc. (mais rotas, sitemap
+  e regras de link curto, e páginas mais finas para o Google; descartado);
+  manter o menu do Almanaque (a página parece do Almanaque, não da clínica).
+- **Consequências:** tudo continua numa URL (SEO, link curto e QR iguais);
+  JSON-LD, canonical e sitemap inalterados; a prévia usa o mesmo layout. O
+  layout completo pode virar o nível pago na spec do plano de clínica; por
+  ora vale para todas.
+
 ## Modelo de dados
 
 ```prisma
