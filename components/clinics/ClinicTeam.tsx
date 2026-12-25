@@ -13,6 +13,9 @@ import {
   PRIMARY,
   useSend,
 } from './clientApi';
+import { BusyLabel } from '@/components/ui/busy-label';
+import { useConfirm } from '@/components/ui/use-confirm';
+import { notify } from '@/lib/ui/notify';
 
 const BILLING_LABEL = {
   CLINIC: 'A clínica paga',
@@ -58,10 +61,7 @@ export function ClinicTeam({
   const [fields, setFields] = useState<Record<string, string[] | undefined>>(
     {}
   );
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'error';
-    text: string;
-  } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const seatsFull = team.seatsUsed >= team.seatLimit;
 
@@ -69,7 +69,6 @@ export function ClinicTeam({
     e.preventDefault();
     setBusy('invite');
     setFields({});
-    setMessage(null);
     const body = await send('/api/painel/clinica/convites', 'POST', {
       email,
       billing,
@@ -77,11 +76,12 @@ export function ClinicTeam({
     setBusy(null);
     if (body.success) {
       setEmail('');
-      setMessage({ tone: 'ok', text: 'Convite enviado por e-mail.' });
+      notify.success('Convite enviado por e-mail.', email.trim());
       await onChange();
     } else {
       setFields(body.fields ?? {});
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
+      if (body.fields?.email) document.getElementById('invite-email')?.focus();
     }
   };
 
@@ -92,14 +92,17 @@ export function ClinicTeam({
   ) => {
     if (
       action === 'remove' &&
-      !window.confirm(
-        'Remover da equipe? Se a clínica pagava, ela mantém o acesso por 14 dias.'
-      )
+      !(await confirm({
+        title: 'Remover da equipe?',
+        description:
+          'Ela sai da página da clínica. Se a clínica pagava, ela mantém o acesso por 14 dias.',
+        confirmText: 'Remover',
+        destructive: true,
+      }))
     ) {
       return;
     }
     setBusy(id);
-    setMessage(null);
     const body =
       action === 'resend'
         ? await send(`/api/painel/clinica/convites/${id}/reenviar`, 'POST')
@@ -110,20 +113,18 @@ export function ClinicTeam({
             });
     setBusy(null);
     if (body.success) {
-      setMessage({
-        tone: 'ok',
-        text:
-          action === 'resend'
-            ? 'Convite reenviado.'
-            : action === 'remove'
-              ? 'Removida da equipe.'
-              : next === 'CLINIC'
-                ? 'Pedido enviado. Muda quando ela aceitar.'
-                : 'Agora ela paga a própria assinatura. Avisamos por e-mail, com 14 dias de acesso.',
-      });
+      if (action === 'resend') notify.success('Convite reenviado.');
+      else if (action === 'remove') notify.success('Removida da equipe.');
+      else if (next === 'CLINIC')
+        notify.success('Pedido enviado.', 'Muda quando ela aceitar.');
+      else
+        notify.success(
+          'Agora ela paga a própria assinatura.',
+          'Avisamos por e-mail, com 14 dias de acesso.'
+        );
       await onChange();
     } else {
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
     }
   };
 
@@ -204,18 +205,11 @@ export function ClinicTeam({
             (billing === 'CLINIC' && seatsFull)
           }
         >
-          {busy === 'invite' ? 'Enviando…' : 'Enviar convite'}
+          <BusyLabel busy={busy === 'invite'} busyText="Enviando…">
+            Enviar convite
+          </BusyLabel>
         </button>
       </form>
-
-      {message && (
-        <p
-          role="status"
-          className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
-        >
-          {message.text}
-        </p>
-      )}
 
       {team.members.length === 0 ? (
         <p className="text-sm text-neutral-600">Ninguém na equipe ainda.</p>
@@ -252,7 +246,9 @@ export function ClinicTeam({
                     disabled={busy !== null}
                     onClick={() => act(m.id, 'resend')}
                   >
-                    Reenviar
+                    <BusyLabel busy={busy === m.id} busyText="Reenviando…">
+                      Reenviar
+                    </BusyLabel>
                   </button>
                 )}
                 {m.status === 'ACTIVE' && !m.pendingBilling && (
@@ -288,6 +284,7 @@ export function ClinicTeam({
           ))}
         </ul>
       )}
+      {confirmDialog}
     </section>
   );
 }

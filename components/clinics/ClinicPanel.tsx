@@ -2,6 +2,10 @@
 
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { ClickStats } from '@/components/public-profile/ClickStats';
+import { BusyLabel } from '@/components/ui/busy-label';
+import { PanelSkeleton } from '@/components/ui/panel-skeleton';
+import { useConfirm } from '@/components/ui/use-confirm';
+import { notify } from '@/lib/ui/notify';
 import { ShortLinkCard } from '@/components/public-profile/ShortLinkCard';
 import { useCSRF } from '@/hooks/useCSRF';
 import type { ClinicOwnerView } from '@/lib/clinics/ownerView';
@@ -180,10 +184,7 @@ export function ClinicPanel() {
   const [fields, setFields] = useState<Record<string, string[] | undefined>>(
     {}
   );
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'error';
-    text: string;
-  } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState<
     'save' | 'submit' | 'unpublish' | 'logo' | 'cover' | 'photo' | null
   >(null);
@@ -213,10 +214,7 @@ export function ClinicPanel() {
       setData(body.data ?? null);
       if (body.data) setForm(toForm(body.data.clinic));
     } else {
-      setMessage({
-        tone: 'error',
-        text: body.error ?? 'Não foi possível carregar a clínica.',
-      });
+      notify.error(body.error ?? 'Não foi possível carregar a clínica.');
     }
     setLoading(false);
   }, []);
@@ -274,7 +272,6 @@ export function ClinicPanel() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy('save');
-    setMessage(null);
     setFields({});
     const body = await send<{ clinic: ClinicOwnerView }>(
       '/api/painel/clinica',
@@ -287,54 +284,62 @@ export function ClinicPanel() {
     );
     setBusy(null);
     if (body.success) {
-      setMessage({
-        tone: 'ok',
-        text:
-          !data?.clinic ||
+      notify.success(
+        'Dados salvos.',
+        !data?.clinic ||
           data.clinic.status === 'DRAFT' ||
           data.clinic.status === 'REJECTED'
-            ? 'Dados salvos. Falta enviar para aprovação, no quadro "Publicação".'
-            : 'Dados salvos.',
-      });
+          ? 'Falta enviar para aprovação, no quadro "Publicação".'
+          : undefined
+      );
       await reload();
     } else {
       setFields(body.fields ?? {});
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
+      focusFirstError(body.fields);
     }
   };
 
   const submit = async () => {
     setBusy('submit');
-    setMessage(null);
     const body = await send('/api/painel/clinica/enviar', 'POST', {
       consent: true,
     });
     setBusy(null);
     setConsent(false);
     if (body.success) {
-      setMessage({
-        tone: 'ok',
-        text:
-          data?.clinic.status === 'APPROVED'
-            ? 'Clínica de volta no ar.'
-            : 'Enviada para aprovação.',
-      });
+      notify.success(
+        data?.clinic.status === 'APPROVED'
+          ? 'Clínica de volta no ar.'
+          : 'Enviada para aprovação.',
+        data?.clinic.status === 'APPROVED'
+          ? undefined
+          : 'Você recebe um e-mail quando for aprovada.'
+      );
       await reload();
     } else {
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
     }
   };
 
   const unpublish = async () => {
+    const ok = await confirm({
+      title: 'Tirar a clínica do ar?',
+      description:
+        'A página sai do ar na hora. A equipe mantém o acesso, e você pode colocar no ar de novo depois.',
+      confirmText: 'Tirar do ar',
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy('unpublish');
     const body = await send('/api/painel/clinica/despublicar', 'POST');
     setBusy(null);
-    setMessage(
-      body.success
-        ? { tone: 'ok', text: 'Clínica fora do ar. A equipe mantém o acesso.' }
-        : { tone: 'error', text: body.error }
-    );
-    if (body.success) await reload();
+    if (body.success) {
+      notify.success('Clínica fora do ar.', 'A equipe mantém o acesso.');
+      await reload();
+    } else {
+      notify.error(body.error);
+    }
   };
 
   const uploadImage = async (
@@ -342,8 +347,19 @@ export function ClinicPanel() {
     file: File | null,
     csrf: string
   ) => {
+    if (!file) {
+      const ok = await confirm({
+        title: kind === 'logo' ? 'Remover a logo?' : 'Remover a capa?',
+        description:
+          kind === 'logo'
+            ? 'A página volta a mostrar a inicial do nome.'
+            : 'A página começa direto pelo nome da clínica.',
+        confirmText: kind === 'logo' ? 'Remover logo' : 'Remover capa',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setBusy(kind);
-    setMessage(null);
     const formData = new FormData();
     if (file) formData.append(kind, file);
     const res = await fetch(
@@ -359,16 +375,25 @@ export function ClinicPanel() {
       error?: string;
     } | null;
     setBusy(null);
-    if (body?.success) await reload();
-    else
-      setMessage({
-        tone: 'error',
-        text:
-          body?.error ??
+    if (body?.success) {
+      notify.success(
+        kind === 'logo'
+          ? file
+            ? 'Logo salva.'
+            : 'Logo removida.'
+          : file
+            ? 'Capa salva.'
+            : 'Capa removida.'
+      );
+      await reload();
+    } else {
+      notify.error(
+        body?.error ??
           (kind === 'logo'
             ? 'Não foi possível salvar a logo.'
-            : 'Não foi possível salvar a capa.'),
-      });
+            : 'Não foi possível salvar a capa.')
+      );
+    }
   };
 
   /** Add, remove or reorder photos; returns the error to show, or null. */
@@ -377,7 +402,6 @@ export function ClinicPanel() {
     csrf: string
   ): Promise<string | null> => {
     setBusy('photo');
-    setMessage(null);
     let res: Response | null;
     if ('add' in action) {
       const formData = new FormData();
@@ -407,14 +431,22 @@ export function ClinicPanel() {
     // Only the clinic data: reload() would also reset unsaved form edits.
     const clinic = body?.data?.clinic;
     if (body?.success && clinic) setData((d) => (d ? { ...d, clinic } : d));
+    if (body?.success) {
+      notify.success(
+        'add' in action
+          ? 'Foto adicionada.'
+          : 'order' in action
+            ? 'Ordem das fotos salva.'
+            : 'Foto removida.'
+      );
+    }
     setBusy(null);
     return body?.success
       ? null
       : (body?.error ?? 'Não foi possível salvar a foto.');
   };
 
-  if (loading)
-    return <p className="px-4 py-8 text-sm text-neutral-600">Carregando…</p>;
+  if (loading) return <PanelSkeleton label="Carregando a clínica…" />;
   if (forbidden) {
     return (
       <div className={`mx-4 my-6 ${CARD}`}>
@@ -836,20 +868,15 @@ export function ClinicPanel() {
             <FieldError messages={fields.bio} />
           </section>
 
-          {message && (
-            <p
-              role="status"
-              className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
-            >
-              {message.text}
-            </p>
-          )}
-          <button type="submit" className={PRIMARY} disabled={busy !== null}>
-            {busy === 'save'
-              ? 'Salvando…'
-              : clinic
-                ? 'Salvar alterações'
-                : 'Cadastrar clínica'}
+          <button
+            type="submit"
+            className={PRIMARY}
+            disabled={busy !== null}
+            aria-busy={busy === 'save'}
+          >
+            <BusyLabel busy={busy === 'save'} busyText="Salvando…">
+              {clinic ? 'Salvar alterações' : 'Cadastrar clínica'}
+            </BusyLabel>
           </button>
         </form>
 
@@ -893,11 +920,14 @@ export function ClinicPanel() {
                   type="button"
                   className={`${PRIMARY} mt-4 w-full`}
                   disabled={!consent || busy !== null}
+                  aria-busy={busy === 'submit'}
                   onClick={submit}
                 >
-                  {clinic.status === 'APPROVED'
-                    ? 'Colocar no ar'
-                    : 'Enviar para aprovação'}
+                  <BusyLabel busy={busy === 'submit'} busyText="Enviando…">
+                    {clinic.status === 'APPROVED'
+                      ? 'Colocar no ar'
+                      : 'Enviar para aprovação'}
+                  </BusyLabel>
                 </button>
               </>
             ) : (
@@ -914,9 +944,15 @@ export function ClinicPanel() {
                 type="button"
                 className={`${SECONDARY} mt-3 w-full`}
                 disabled={busy !== null}
+                aria-busy={busy === 'unpublish'}
                 onClick={unpublish}
               >
-                Tirar do ar
+                <BusyLabel
+                  busy={busy === 'unpublish'}
+                  busyText="Tirando do ar…"
+                >
+                  Tirar do ar
+                </BusyLabel>
               </button>
             )}
             {clinic.visible && (
@@ -974,6 +1010,7 @@ export function ClinicPanel() {
           />
         )}
       </aside>
+      {confirmDialog}
     </div>
   );
 }
@@ -1006,7 +1043,9 @@ function LogoCard({
         </p>
       )}
       <label className={`${SECONDARY} mt-3 w-full cursor-pointer`}>
-        {busy ? 'Enviando…' : clinic.logoUrl ? 'Trocar logo' : 'Enviar logo'}
+        <BusyLabel busy={busy} busyText="Enviando…">
+          {clinic.logoUrl ? 'Trocar logo' : 'Enviar logo'}
+        </BusyLabel>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -1064,7 +1103,9 @@ function CoverCard({
         </p>
       )}
       <label className={`${SECONDARY} mt-3 w-full cursor-pointer`}>
-        {busy ? 'Enviando…' : clinic.coverUrl ? 'Trocar capa' : 'Enviar capa'}
+        <BusyLabel busy={busy} busyText="Enviando…">
+          {clinic.coverUrl ? 'Trocar capa' : 'Enviar capa'}
+        </BusyLabel>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -1096,6 +1137,26 @@ function CoverCard({
 
 type PhotoAction = { add: File } | { remove: string } | { order: string[] };
 
+/**
+ * After a refused save, move focus to the first field with an error, so
+ * keyboard and screen-reader users land on it (the toast only says what
+ * happened). Fields are #clinic-<name>; cityIbgeCode is #clinic-city.
+ */
+function focusFirstError(
+  fields: Record<string, string[] | undefined> | undefined
+): void {
+  const first = Object.keys(fields ?? {}).find((k) => fields?.[k]?.length);
+  if (!first || typeof document === 'undefined') return;
+  const id = first === 'cityIbgeCode' ? 'clinic-city' : `clinic-${first}`;
+  requestAnimationFrame(() => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  });
+}
+
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 
 function PhotosCard({
@@ -1114,7 +1175,17 @@ function PhotosCard({
   const photos = clinic.photos;
   const full = photos.length >= MAX_CLINIC_PHOTOS;
 
+  const [confirm, confirmDialog] = useConfirm();
   const run = async (action: PhotoAction) => {
+    if ('remove' in action) {
+      const ok = await confirm({
+        title: 'Remover esta foto?',
+        description: 'Ela sai da página da clínica e não pode ser recuperada.',
+        confirmText: 'Remover foto',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setError(null);
     setError(await onChange(action, csrf));
   };
@@ -1224,7 +1295,9 @@ function PhotosCard({
                   className={`flex aspect-[4/3] h-full min-h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-neutral-300 text-sm font-medium text-neutral-600 hover:border-neutral-400 hover:text-neutral-900 ${busy ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}
                 >
                   <ImagePlus className="h-5 w-5" aria-hidden />
-                  {busy ? 'Salvando…' : 'Adicionar foto'}
+                  <BusyLabel busy={busy} busyText="Salvando…">
+                    Adicionar foto
+                  </BusyLabel>
                   <input
                     type="file"
                     accept={PHOTO_ACCEPT}
@@ -1250,6 +1323,7 @@ function PhotosCard({
           </p>
         </DialogContent>
       </Dialog>
+      {confirmDialog}
     </div>
   );
 }

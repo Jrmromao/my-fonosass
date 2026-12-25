@@ -4,6 +4,8 @@ import { formatCep } from '@/lib/clinics/address';
 import { formatCnpj } from '@/lib/clinics/cnpj';
 import { cn } from '@/lib/utils';
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '@/components/ui/use-confirm';
+import { notify } from '@/lib/ui/notify';
 import {
   focusRing,
   formatDateBR,
@@ -48,6 +50,15 @@ const STATUS = {
 } as const;
 
 /** Admin queue of clinics (docs/specs/clinicas, R2, R4a, R11). */
+/** Toast after each moderation action. */
+const MODERATED: Record<string, string> = {
+  approve: 'Clínica aprovada.',
+  reject: 'Clínica recusada.',
+  suspend: 'Clínica suspensa.',
+  unsuspend: 'Suspensão retirada.',
+  reviewed: 'Marcada como revisada.',
+};
+
 export function ClinicModerationPanel() {
   const send = useSend();
   const [filter, setFilter] =
@@ -58,6 +69,7 @@ export function ClinicModerationPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,9 +109,13 @@ export function ClinicModerationPanel() {
     }
     if (
       action === 'suspend' &&
-      !window.confirm(
-        `Suspender ${c.name}? A página sai do ar e a equipe paga pela clínica tem 14 dias de acesso.`
-      )
+      !(await confirm({
+        title: `Suspender ${c.name}?`,
+        description:
+          'A página sai do ar e a equipe paga pela clínica tem 14 dias de acesso.',
+        confirmText: 'Suspender',
+        destructive: true,
+      }))
     ) {
       return;
     }
@@ -109,7 +125,8 @@ export function ClinicModerationPanel() {
       ...(reason ? { reason } : {}),
     });
     setBusy(null);
-    if (!body.success) setError(body.error);
+    if (body.success) notify.success(MODERATED[action] ?? 'Feito.', c.name);
+    else notify.error(body.error);
     await load();
   };
 
@@ -124,7 +141,8 @@ export function ClinicModerationPanel() {
       seatLimit: Number(raw),
     });
     setBusy(null);
-    if (!body.success) setError(body.error);
+    if (body.success) notify.success('Vagas atualizadas.', c.name);
+    else notify.error(body.error);
     await load();
   };
 
@@ -321,6 +339,7 @@ export function ClinicModerationPanel() {
           </button>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

@@ -14,6 +14,9 @@ import {
   SECONDARY,
   useSend,
 } from './clientApi';
+import { BusyLabel } from '@/components/ui/busy-label';
+import { useConfirm } from '@/components/ui/use-confirm';
+import { notify } from '@/lib/ui/notify';
 
 interface Data {
   invites: ReceivedInvite[];
@@ -42,10 +45,7 @@ export function MyClinics() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'error';
-    text: string;
-  } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const reload = useCallback(async () => {
     const body = await getJson<Data>('/api/painel/convites-clinica');
@@ -61,20 +61,18 @@ export function MyClinics() {
 
   const run = async (key: string, url: string, body?: unknown, ok?: string) => {
     setBusy(key);
-    setMessage(null);
     const res = await send(url, 'POST', body);
     setBusy(null);
     if (res.success) {
-      if (ok) setMessage({ tone: 'ok', text: ok });
+      if (ok) notify.success(ok);
       await reload();
     } else {
-      setMessage({ tone: 'error', text: res.error });
+      notify.error(res.error);
     }
   };
 
   const subscribe = async () => {
     setBusy('subscribe');
-    setMessage(null);
     const res = await send<never>('/api/stripe/create-checkout', 'POST', {
       interval: 'monthly',
       origin: 'clinic',
@@ -86,10 +84,7 @@ export function MyClinics() {
       return;
     }
     setBusy(null);
-    setMessage({
-      tone: 'error',
-      text: 'Não foi possível abrir o pagamento. Tente de novo.',
-    });
+    notify.error('Não foi possível abrir o pagamento.', 'Tente de novo.');
   };
 
   return (
@@ -101,15 +96,6 @@ export function MyClinics() {
       <h2 id="clinicas-titulo" className={H2}>
         Clínicas
       </h2>
-
-      {message && (
-        <p
-          role="status"
-          className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
-        >
-          {message.text}
-        </p>
-      )}
 
       {data.clinics.filter(openQuestion).map((c) => (
         <div
@@ -155,9 +141,9 @@ export function MyClinics() {
                 disabled={busy !== null}
                 onClick={subscribe}
               >
-                {busy === 'subscribe'
-                  ? 'Abrindo…'
-                  : 'Assinar por conta própria'}
+                <BusyLabel busy={busy === 'subscribe'} busyText="Abrindo…">
+                  Assinar por conta própria
+                </BusyLabel>
               </button>
             )}
             <button
@@ -242,7 +228,9 @@ export function MyClinics() {
                   )
                 }
               >
-                {busy === inv.id ? 'Aceitando…' : 'Aceitar'}
+                <BusyLabel busy={busy === inv.id} busyText="Aceitando…">
+                  Aceitar
+                </BusyLabel>
               </button>
               {needsConfirm && !inv.billingChange && (
                 <button
@@ -331,9 +319,15 @@ export function MyClinics() {
                       type="button"
                       className={GHOST}
                       disabled={busy !== null}
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          window.confirm(`Sair da equipe da ${c.clinicName}?`)
+                          await confirm({
+                            title: `Sair da equipe da ${c.clinicName}?`,
+                            description:
+                              'Você sai da página da clínica. Se a clínica pagava o seu acesso, ele continua por 14 dias.',
+                            confirmText: 'Sair da equipe',
+                            destructive: true,
+                          })
                         ) {
                           void run(
                             c.id,
@@ -353,6 +347,7 @@ export function MyClinics() {
           </ul>
         </div>
       )}
+      {confirmDialog}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { SHARE_IMAGES } from '@/lib/shareImage';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import AnalyticsConsentBanner from '@/components/cookies/AnalyticsConsentBanner';
 import { Providers } from '@/components/Providers';
+import { AppToaster } from '@/components/ui/app-toaster';
 import AccessibilityAudit from '@/components/accessibility/AccessibilityAudit';
 import WebVitals from '@/components/analytics/WebVitals';
 import WebVitalsDashboard from '@/components/analytics/WebVitalsDashboard';
@@ -178,6 +179,7 @@ export default function RootLayout({
           <Providers>
             <StructuredData type="website" />
             {children}
+            <AppToaster />
             <Analytics />
           </Providers>
           <SpeedInsights />

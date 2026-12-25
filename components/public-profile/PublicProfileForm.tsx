@@ -19,6 +19,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ShareProfileButton } from './ShareProfileButton';
 import { ClickStats } from './ClickStats';
+import { BusyLabel } from '@/components/ui/busy-label';
+import { PanelSkeleton } from '@/components/ui/panel-skeleton';
+import { useConfirm } from '@/components/ui/use-confirm';
+import { notify } from '@/lib/ui/notify';
 import { ShortLinkCard } from './ShortLinkCard';
 
 /**
@@ -188,10 +192,7 @@ export function PublicProfileForm() {
   const [fields, setFields] = useState<Record<string, string[] | undefined>>(
     {}
   );
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'error';
-    text: string;
-  } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState<
     'save' | 'publish' | 'unpublish' | 'photo' | null
   >(null);
@@ -227,10 +228,7 @@ export function PublicProfileForm() {
       setLoading(false);
     })().catch(() => {
       if (!cancelled) {
-        setMessage({
-          tone: 'error',
-          text: 'Não foi possível carregar o perfil.',
-        });
+        notify.error('Não foi possível carregar o perfil.');
         setLoading(false);
       }
     });
@@ -314,7 +312,6 @@ export function PublicProfileForm() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy('save');
-    setMessage(null);
     setFields({});
     const body = await send('/api/painel/perfil-publico', 'PUT', {
       ...form,
@@ -324,16 +321,29 @@ export function PublicProfileForm() {
     if (body.success && body.data) {
       setView(body.data);
       setForm(toForm(body.data));
-      setMessage({ tone: 'ok', text: 'Perfil salvo.' });
+      notify.success('Perfil salvo.');
     } else if (!body.success) {
       setFields(body.fields ?? {});
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
+      // Focus the first field with an error (ids match the field names;
+      // cityIbgeCode is #city).
+      const first = Object.keys(body.fields ?? {}).find(
+        (k) => body.fields?.[k]?.length
+      );
+      if (first) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(
+            first === 'cityIbgeCode' ? 'city' : first
+          );
+          el?.focus();
+          el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        });
+      }
     }
   };
 
   const publish = async () => {
     setBusy('publish');
-    setMessage(null);
     const body = await send('/api/painel/perfil-publico/publicar', 'POST', {
       consent: true,
     });
@@ -341,22 +351,29 @@ export function PublicProfileForm() {
     if (body.success && body.data) {
       setView(body.data);
       setConsent(false);
-      setMessage({ tone: 'ok', text: 'Perfil publicado.' });
+      notify.success('Perfil publicado.', 'Ele já aparece no site.');
     } else if (!body.success) {
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
     }
   };
 
   const unpublish = async () => {
+    const ok = await confirm({
+      title: 'Despublicar o perfil?',
+      description:
+        'Ele sai do ar na hora, inclusive da busca por cidade. Você pode publicar de novo quando quiser.',
+      confirmText: 'Despublicar',
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy('unpublish');
-    setMessage(null);
     const body = await send('/api/painel/perfil-publico/despublicar', 'POST');
     setBusy(null);
     if (body.success && body.data) {
       setView(body.data);
-      setMessage({ tone: 'ok', text: 'Perfil despublicado. Ele saiu do ar.' });
+      notify.success('Perfil despublicado.', 'Ele saiu do ar.');
     } else if (!body.success) {
-      setMessage({ tone: 'error', text: body.error });
+      notify.error(body.error);
     }
   };
 
@@ -375,14 +392,23 @@ export function PublicProfileForm() {
       .catch(() => null)) as ApiBody<OwnerView> | null;
     setBusy(null);
     if (fileInput.current) fileInput.current.value = '';
-    if (json?.success && json.data) setView(json.data);
-    else
+    if (json?.success && json.data) {
+      setView(json.data);
+      notify.success('Foto salva.');
+    } else
       setPhotoMessage(
         json && !json.success ? json.error : 'Não foi possível enviar a foto.'
       );
   };
 
   const deletePhoto = async () => {
+    const ok = await confirm({
+      title: 'Remover a foto?',
+      description: 'O perfil volta a mostrar a inicial do seu nome.',
+      confirmText: 'Remover foto',
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy('photo');
     setPhotoMessage(null);
     const res = await fetch('/api/painel/perfil-publico/foto', {
@@ -393,8 +419,10 @@ export function PublicProfileForm() {
       ?.json()
       .catch(() => null)) as ApiBody<OwnerView> | null;
     setBusy(null);
-    if (json?.success && json.data) setView(json.data);
-    else setPhotoMessage('Não foi possível remover a foto.');
+    if (json?.success && json.data) {
+      setView(json.data);
+      notify.success('Foto removida.');
+    } else setPhotoMessage('Não foi possível remover a foto.');
   };
 
   const status = useMemo(() => {
@@ -406,7 +434,7 @@ export function PublicProfileForm() {
   }, [view]);
 
   if (loading) {
-    return <p className="px-4 py-8 text-sm text-neutral-600">Carregando…</p>;
+    return <PanelSkeleton label="Carregando o perfil…" />;
   }
 
   if (forbidden) {
@@ -701,17 +729,15 @@ export function PublicProfileForm() {
           code para o perfil, para entregar junto com as atividades.
         </label>
 
-        {message && (
-          <p
-            role="status"
-            className={`text-sm ${message.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
-          >
-            {message.text}
-          </p>
-        )}
-
-        <button type="submit" className={PRIMARY} disabled={busy !== null}>
-          {busy === 'save' ? 'Salvando…' : 'Salvar perfil'}
+        <button
+          type="submit"
+          className={PRIMARY}
+          disabled={busy !== null}
+          aria-busy={busy === 'save'}
+        >
+          <BusyLabel busy={busy === 'save'} busyText="Salvando…">
+            Salvar perfil
+          </BusyLabel>
         </button>
       </form>
 
@@ -743,11 +769,9 @@ export function PublicProfileForm() {
                   htmlFor="photo-input"
                   className={`${SECONDARY} h-9 cursor-pointer px-4 ${busy === 'photo' ? 'pointer-events-none opacity-60' : ''}`}
                 >
-                  {busy === 'photo'
-                    ? 'Enviando…'
-                    : view.photoUrl
-                      ? 'Trocar foto'
-                      : 'Enviar foto'}
+                  <BusyLabel busy={busy === 'photo'} busyText="Enviando…">
+                    {view.photoUrl ? 'Trocar foto' : 'Enviar foto'}
+                  </BusyLabel>
                 </label>
                 {view.photoUrl && (
                   <button
@@ -818,7 +842,9 @@ export function PublicProfileForm() {
                 disabled={!consent || busy !== null}
                 onClick={publish}
               >
-                {busy === 'publish' ? 'Publicando…' : 'Publicar perfil'}
+                <BusyLabel busy={busy === 'publish'} busyText="Publicando…">
+                  Publicar perfil
+                </BusyLabel>
               </button>
             </div>
           )}
@@ -830,7 +856,9 @@ export function PublicProfileForm() {
               disabled={busy !== null}
               onClick={unpublish}
             >
-              {busy === 'unpublish' ? 'Despublicando…' : 'Despublicar'}
+              <BusyLabel busy={busy === 'unpublish'} busyText="Despublicando…">
+                Despublicar
+              </BusyLabel>
             </button>
           )}
 
@@ -898,6 +926,7 @@ export function PublicProfileForm() {
           </div>
         )}
       </aside>
+      {confirmDialog}
     </div>
   );
 }
