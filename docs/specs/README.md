@@ -98,8 +98,9 @@ revisão da Eliane. O agente nunca marca uma spec como `approved` sozinho.
 | [`word-bank-curation`](./word-bank-curation/requirements.md) | `review` | CRUD admin de palavras e fonemas, curadoria clínica e cobertura (v1) |
 | [`perfil-publico`](./perfil-publico/requirements.md) | `in progress` | Perfil público da assinante com WhatsApp, páginas por cidade e folha "Para a família" (fase de fundadoras, atrás de flag) |
 | [`clinicas`](./clinicas/requirements.md) | `in progress` | Conta de clínica: página `/@clinica` com equipe, endereço e "Como chegar"; vagas para profissionais (convite por e-mail, acesso pela clínica); aprovação manual; protótipo no UAT sem cobrança |
-| [`encurtador-perfil`](./encurtador-perfil/requirements.md) | `approved` | Link curto no domínio dedicado (`almq.link/@<handle>`), QR e cliques agregados do perfil público e da clínica |
+| [`encurtador-perfil`](./encurtador-perfil/requirements.md) | `in progress` | Link curto no domínio dedicado (`almq.link/@<handle>`), QR e cliques agregados do perfil público e da clínica |
 | [`clinica-site`](./clinica-site/requirements.md) | `in progress` | Personalização da página da clínica para vender como site: temas curados, imagem de capa e atendimentos |
+| [`equipe-sem-conta`](./equipe-sem-conta/requirements.md) | `review` | Profissionais da equipe sem conta, publicadas só depois de confirmarem por e-mail; sem fila manual do admin |
 
 ## Legado
 
