@@ -1,6 +1,8 @@
 'use client';
 
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { ClickStats } from '@/components/public-profile/ClickStats';
+import { ShortLinkCard } from '@/components/public-profile/ShortLinkCard';
 import { useCSRF } from '@/hooks/useCSRF';
 import type { ClinicOwnerView } from '@/lib/clinics/ownerView';
 import { CLINIC_LIMITS } from '@/lib/clinics/options';
@@ -490,6 +492,15 @@ export function ClinicPanel() {
                     {handleStatus.text}
                   </p>
                 )}
+                {data?.clinic.published &&
+                  normalizeHandle(form.handle) &&
+                  normalizeHandle(form.handle) !== data.clinic.handle && (
+                    <p className="mt-1 text-sm text-coral-800">
+                      {data.clinic.shortUrl
+                        ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
+                        : 'Ao trocar, o link antigo deixa de funcionar.'}
+                    </p>
+                  )}
               </div>
               {text('cnpj', 'CNPJ', {
                 placeholder: '12.345.678/0001-95',
@@ -868,13 +879,26 @@ export function ClinicPanel() {
                   Ver página
                 </a>
                 <ShareProfileButton
-                  url={clinic.clinicUrl}
+                  url={clinic.shortUrl ?? clinic.clinicUrl}
                   title={`${clinic.name} · Fonoaudiologia`}
                   className="mt-3 w-full"
                 />
               </>
             )}
           </div>
+        )}
+        {clinic?.visible && clinic.shortUrl && (
+          <>
+            <ShortLinkCard
+              url={clinic.shortUrl}
+              handle={clinic.handle}
+              className={CARD}
+            />
+            <ClickStats
+              endpoint="/api/painel/clinica/cliques"
+              className={CARD}
+            />
+          </>
         )}
         {clinic && (
           <LogoCard

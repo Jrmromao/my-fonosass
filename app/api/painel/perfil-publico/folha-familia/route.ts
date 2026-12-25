@@ -36,13 +36,15 @@ export async function GET(request: NextRequest) {
     }
 
     const visible = await isProfileVisible(guard.user.id);
+    const view = toOwnerView(profile, visible);
     const city = findCityByCode(profile.uf, profile.cityIbgeCode);
     const pdf = await buildFamilyPagePdf({
       displayName: profile.displayName,
       crfa: profile.crfa,
       whatsapp: profile.whatsapp,
       cityLabel: city ? `${city.name}/${profile.uf}` : profile.uf,
-      profileUrl: visible ? toOwnerView(profile, visible).profileUrl : null,
+      // QR: the short link when configured, else the full link (R4, Q2).
+      profileUrl: visible ? (view.shortUrl ?? view.profileUrl) : null,
     });
 
     return new Response(Buffer.from(pdf), {

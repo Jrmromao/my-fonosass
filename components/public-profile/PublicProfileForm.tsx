@@ -18,6 +18,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ShareProfileButton } from './ShareProfileButton';
+import { ClickStats } from './ClickStats';
+import { ShortLinkCard } from './ShortLinkCard';
 
 /**
  * Subscriber form of the public profile (docs/specs/perfil-publico, R1, R2,
@@ -44,6 +46,7 @@ interface OwnerView {
   moderationBlocked: boolean;
   visible: boolean;
   profileUrl: string | null;
+  shortUrl: string | null;
   photoUrl: string | null;
 }
 
@@ -484,7 +487,9 @@ export function PublicProfileForm() {
               {view?.published &&
               view.username &&
               normalizeHandle(form.username) !== view.username
-                ? '. Ao trocar, o link antigo deixa de funcionar.'
+                ? view.shortUrl
+                  ? '. Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
+                  : '. Ao trocar, o link antigo deixa de funcionar.'
                 : ''}
             </p>
             {usernameStatus && !fields.username && (
@@ -835,6 +840,20 @@ export function PublicProfileForm() {
             </p>
           )}
         </div>
+
+        {view?.visible && view.shortUrl && view.slug && (
+          <>
+            <ShortLinkCard
+              url={view.shortUrl}
+              handle={view.slug}
+              className="rounded-3xl bg-white p-6 dark:bg-neutral-900"
+            />
+            <ClickStats
+              endpoint="/api/painel/perfil-publico/cliques"
+              className="rounded-3xl bg-white p-6 dark:bg-neutral-900"
+            />
+          </>
+        )}
 
         {view && (
           <div className="rounded-3xl bg-white p-6 dark:bg-neutral-900">

@@ -3,6 +3,7 @@ import { findCityByCode } from '@/lib/geo/municipios';
 import { logger } from '@/lib/logger';
 import { cityPath, profilePath } from '@/lib/public-profile/options';
 import { SITE_URL } from '@/lib/public-profile/ownerView';
+import { shortHandleUrl } from '@/lib/public-profile/shortLink';
 import type { Clinic } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { knownAmenities } from './amenities';
@@ -50,6 +51,8 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     /** Approved, not suspended, published and the owner is subscribed. */
     visible,
     clinicUrl: `${SITE_URL}${profilePath(clinic.handle)}`,
+    /** almq.link/@handle when the short domain is configured (encurtador). */
+    shortUrl: shortHandleUrl(clinic.handle),
     logoUrl: clinic.logoKey
       ? `/api/painel/clinica/logo?v=${clinic.logoKey.split('/').pop()!.slice(0, 12)}`
       : null,

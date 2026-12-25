@@ -5,6 +5,7 @@ import type { PublicProfile } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { cityPath, profilePath } from './options';
 import { photoVersion } from './photo';
+import { shortHandleUrl } from './shortLink';
 
 /**
  * Base URL of the environment the code runs in (NEXT_PUBLIC_APP_URL is set
@@ -38,6 +39,8 @@ export function toOwnerView(profile: PublicProfile, visible: boolean) {
     /** Published, not blocked and the subscription is active. */
     visible,
     profileUrl: profile.slug ? `${SITE_URL}${profilePath(profile.slug)}` : null,
+    /** almq.link/@handle when the short domain is configured (encurtador). */
+    shortUrl: profile.slug ? shortHandleUrl(profile.slug) : null,
     /** Panel preview of the own photo (works before publishing too). */
     photoUrl: profile.photoKey
       ? `/api/painel/perfil-publico/foto?v=${photoVersion(profile.photoKey)}`

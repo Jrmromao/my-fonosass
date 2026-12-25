@@ -48,7 +48,8 @@ export async function GET(request: NextRequest) {
       });
     }
     const visible = await isProfileVisible(guard.user.id);
-    const profileUrl = toOwnerView(profile, visible).profileUrl;
+    const view = toOwnerView(profile, visible);
+    const profileUrl = view.profileUrl;
     if (!visible || !profileUrl) {
       return apiError(
         'Publique o perfil para gerar o cartão: o QR code leva até ele.',
@@ -64,7 +65,8 @@ export async function GET(request: NextRequest) {
       username: profile.slug,
       cityLabel: city ? `${city.name}/${profile.uf}` : profile.uf,
       specialties: profile.specialties.map(specialtyLabel).slice(0, 3),
-      profileUrl,
+      // QR and printed link: the short link when configured (R8).
+      profileUrl: view.shortUrl ?? profileUrl,
       photo: profile.photoKey ? await loadPhoto(profile.photoKey) : null,
     });
     return new Response(Buffer.from(pdf), {

@@ -14,6 +14,7 @@ import type { PublicClinicView } from '@/lib/clinics/service';
 import { cityPath, profilePath } from '@/lib/public-profile/options';
 import { SITE_URL } from '@/lib/public-profile/ownerView';
 import { OUTBOUND_REL } from '@/lib/public-profile/social';
+import { shortHandleUrl } from '@/lib/public-profile/shortLink';
 import { formatWhatsapp } from '@/lib/public-profile/whatsapp';
 import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
@@ -428,7 +429,7 @@ export function ClinicPublicPage({
                   Como chegar
                 </a>
                 <ShareProfileButton
-                  url={url}
+                  url={shortHandleUrl(clinic.handle) ?? url}
                   title={`${clinic.name} · Fonoaudiologia`}
                   className="mt-3 w-full"
                 />

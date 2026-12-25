@@ -3,6 +3,7 @@ import SharedNavbar from '@/components/layout/SharedNavbar';
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { shortHandleUrl } from '@/lib/public-profile/shortLink';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { ClinicPublicPage } from '@/components/clinics/ClinicPublicPage';
@@ -290,7 +291,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
                   className="mt-5 hidden w-full md:inline-flex"
                 />
                 <ShareProfileButton
-                  url={url}
+                  url={shortHandleUrl(profile.slug) ?? url}
                   title={`${profile.displayName} · Fonoaudiologia`}
                   className="mt-3 w-full"
                 />

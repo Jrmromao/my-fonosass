@@ -323,8 +323,8 @@ materiais impressos usem o endereço curto e memorável do perfil ou da clínica
 | R1 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/short-link.test.ts` (perfil e clínica) |
 | R2 | `__tests__/integration/middleware-auth.test.ts`; `__tests__/integration/short-link.test.ts` |
 | R3 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/short-link.test.ts`; `yarn test:db` (cascade) |
-| R4 | `__tests__/unit/components/public-profile-link.test.tsx` (novo); `__tests__/unit/public-profile/familyPage.test.ts` |
-| R5 | `__tests__/integration/api/public-profile-clicks.test.ts` (novo); `__tests__/unit/components/public-profile-stats.test.tsx` (novo) |
+| R4 | `__tests__/unit/components/short-link-panel.test.tsx`; `__tests__/integration/api/public-profile.test.ts` (folha com link curto) |
+| R5 | `__tests__/integration/api/public-profile.test.ts` (bloco "short link"); `__tests__/unit/components/short-link-panel.test.tsx`; `__tests__/integration/short-link.docker.test.ts` |
 | R6 | `__tests__/unit/public-profile/shortLink.test.ts`; `__tests__/integration/middleware-auth.test.ts`; smoke manual no UAT |
-| R7 | `__tests__/integration/api/clinic-clicks.test.ts`; `__tests__/unit/components/public-profile-link.test.tsx` (componente compartilhado) |
-| R8 | `__tests__/unit/public-profile/businessCard.test.ts`; `__tests__/unit/public-profile/familyPage.test.ts`; testes de `ShareProfileButton`/páginas públicas e da landing |
+| R7 | `__tests__/integration/api/clinics.test.ts` (bloco "short link clicks"); `__tests__/unit/components/short-link-panel.test.tsx` |
+| R8 | `__tests__/integration/api/public-profile.test.ts` (cartão e folha com e sem domínio); smoke manual do compartilhar e da landing (T13) |

@@ -136,6 +136,49 @@ jest.mock('@/lib/public-profile/service', () => ({
   USERNAME_TAKEN: 'Este nome de usuário já está em uso.',
 }));
 
+// Short link (docs/specs/encurtador-perfil): stats service mocked; the PDF
+// builders run for real, with their input recorded.
+const mockStats = jest.fn(async (_handle: string) => ({
+  total: 3,
+  porDia: [{ dia: '2026-12-24', cliques: 3 }],
+  origens: [{ origem: 'instagram', cliques: 3 }],
+}));
+jest.mock('@/lib/public-profile/shortLinkService', () => ({
+  getHandleClickStats: (h: string) => mockStats(h),
+}));
+const mockCardInput = jest.fn((_input: { profileUrl: string }) => undefined);
+jest.mock('@/lib/public-profile/businessCard', () => {
+  const actual = jest.requireActual(
+    '@/lib/public-profile/businessCard'
+  ) as typeof import('@/lib/public-profile/businessCard');
+  return {
+    ...actual,
+    buildBusinessCardPdf: (
+      input: Parameters<typeof actual.buildBusinessCardPdf>[0]
+    ) => {
+      mockCardInput(input);
+      return actual.buildBusinessCardPdf(input);
+    },
+  };
+});
+const mockSheetInput = jest.fn(
+  (_input: { profileUrl: string | null }) => undefined
+);
+jest.mock('@/lib/public-profile/familyPage', () => {
+  const actual = jest.requireActual(
+    '@/lib/public-profile/familyPage'
+  ) as typeof import('@/lib/public-profile/familyPage');
+  return {
+    ...actual,
+    buildFamilyPagePdf: (
+      input: Parameters<typeof actual.buildFamilyPagePdf>[0]
+    ) => {
+      mockSheetInput(input);
+      return actual.buildFamilyPagePdf(input);
+    },
+  };
+});
+
 const headers = {
   'content-type': 'application/json',
   'user-agent': 'jest',
@@ -150,6 +193,7 @@ const call = async (
     | '/despublicar'
     | '/folha-familia'
     | '/cartao'
+    | '/cliques'
     | `/usuario?nome=${string}`,
   method: 'GET' | 'PUT' | 'POST',
   body?: unknown
@@ -498,6 +542,80 @@ describe('/api/painel/perfil-publico', () => {
         viewAs: null,
       });
       expect((await call('/cartao', 'GET')).status).toBe(403);
+    });
+  });
+
+  describe('short link (docs/specs/encurtador-perfil)', () => {
+    afterEach(() => {
+      delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
+    });
+
+    it('should expose shortUrl only when the short domain is configured (R4, R6)', async () => {
+      expect((await (await call('', 'GET')).json()).data.shortUrl).toBeNull();
+      process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
+      expect((await (await call('', 'GET')).json()).data.shortUrl).toBe(
+        'https://almq.link/@ana.souza'
+      );
+    });
+
+    it('should print the short link on the business card and use it in the family sheet QR (R4, R8)', async () => {
+      mockService.isProfileVisible.mockResolvedValue(true);
+      process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
+      expect((await call('/cartao', 'GET')).status).toBe(200);
+      expect(mockCardInput.mock.calls[0][0].profileUrl).toBe(
+        'https://almq.link/@ana.souza'
+      );
+      expect((await call('/folha-familia', 'GET')).status).toBe(200);
+      expect(mockSheetInput.mock.calls[0][0].profileUrl).toBe(
+        'https://almq.link/@ana.souza'
+      );
+    });
+
+    it('should keep the full link on the card and sheet without a short domain', async () => {
+      mockService.isProfileVisible.mockResolvedValue(true);
+      await call('/cartao', 'GET');
+      await call('/folha-familia', 'GET');
+      expect(mockCardInput.mock.calls[0][0].profileUrl).toMatch(
+        /^https:\/\/.+\/@ana\.souza$/
+      );
+      expect(mockCardInput.mock.calls[0][0].profileUrl).not.toContain(
+        'almq.link'
+      );
+      expect(mockSheetInput.mock.calls[0][0].profileUrl).toBe(
+        mockCardInput.mock.calls[0][0].profileUrl
+      );
+    });
+
+    it('should return the clicks of the own handle only (R5)', async () => {
+      const res = await call('/cliques', 'GET');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      expect((await res.json()).data).toMatchObject({ total: 3 });
+      expect(mockStats).toHaveBeenCalledWith('ana.souza');
+    });
+
+    it('should return 404 before the profile has a handle, or with the flag off', async () => {
+      mockService.getOwnProfile.mockResolvedValueOnce({
+        ...profileRow,
+        slug: null,
+      });
+      expect((await call('/cliques', 'GET')).status).toBe(404);
+      process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'false';
+      expect((await call('/cliques', 'GET')).status).toBe(404);
+      expect(mockStats).not.toHaveBeenCalled();
+    });
+
+    it('should return 401 signed out and 403 for non-subscribers', async () => {
+      mockAuth.mockResolvedValue({ userId: null });
+      expect((await call('/cliques', 'GET')).status).toBe(401);
+      mockAuth.mockResolvedValue({ userId: 'user_1' });
+      mockAccess.mockResolvedValue({
+        isAdmin: false,
+        subscribed: false,
+        viewAs: null,
+      });
+      expect((await call('/cliques', 'GET')).status).toBe(403);
+      expect(mockStats).not.toHaveBeenCalled();
     });
   });
 });

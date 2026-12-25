@@ -257,6 +257,14 @@ jest.mock('@/lib/clinics/service', () => ({
   reorderSpacePhotos: (o: string, ids: string[]) =>
     mockService.reorderSpacePhotos(o, ids),
 }));
+const mockStats = jest.fn(async (_handle: string) => ({
+  total: 0,
+  porDia: [] as { dia: string; cliques: number }[],
+  origens: [] as { origem: string; cliques: number }[],
+}));
+jest.mock('@/lib/public-profile/shortLinkService', () => ({
+  getHandleClickStats: (h: string) => mockStats(h),
+}));
 const mockS3Send = jest.fn(async (_c: unknown) => ({
   Body: { transformToByteArray: async () => new Uint8Array([82, 73, 70, 70]) },
 }));
@@ -1180,5 +1188,52 @@ describe('photos of the space (docs/specs/clinica-site, R6)', () => {
       'cabc1234567890',
       `foto-${PHOTO_ID}`
     );
+  });
+});
+
+describe('short link clicks /api/painel/clinica/cliques (docs/specs/encurtador-perfil, R7)', () => {
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
+  });
+
+  it('should return the clicks of the own clinic handle only', async () => {
+    const res = await call('painel/clinica/cliques', 'GET');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect((await res.json()).data).toEqual({
+      total: 0,
+      porDia: [],
+      origens: [],
+    });
+    expect(mockStats).toHaveBeenCalledWith('clinica.fala');
+  });
+
+  it('should return 404 without a clinic or with the clinics flag off', async () => {
+    mockService.getOwnClinic.mockResolvedValueOnce(null);
+    expect((await call('painel/clinica/cliques', 'GET')).status).toBe(404);
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'false';
+    expect((await call('painel/clinica/cliques', 'GET')).status).toBe(404);
+    expect(mockStats).not.toHaveBeenCalled();
+  });
+
+  it('should return 401 signed out and 403 for non-subscribers', async () => {
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await call('painel/clinica/cliques', 'GET')).status).toBe(401);
+    mockAuth.mockResolvedValue({ userId: 'user_1' });
+    mockAccess.mockResolvedValue({
+      isAdmin: false,
+      subscribed: false,
+      viewAs: null,
+    });
+    expect((await call('painel/clinica/cliques', 'GET')).status).toBe(403);
+    expect(mockStats).not.toHaveBeenCalled();
+  });
+
+  it('should expose shortUrl in the owner view only with the short domain', async () => {
+    const before = await (await call('painel/clinica', 'GET')).json();
+    expect(before.data.clinic.shortUrl).toBeNull();
+    process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
+    const after = await (await call('painel/clinica', 'GET')).json();
+    expect(after.data.clinic.shortUrl).toBe('https://almq.link/@clinica.fala');
   });
 });

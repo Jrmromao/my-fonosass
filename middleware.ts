@@ -4,8 +4,13 @@ import {
   generateNonce,
 } from '@/lib/security/csp';
 import { isCrossSiteMutation } from '@/lib/security/origin';
+import { isShortDomainHost } from '@/lib/public-profile/shortLink';
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
-import { NextResponse, type NextRequest } from 'next/server';
+import {
+  NextResponse,
+  type NextFetchEvent,
+  type NextRequest,
+} from 'next/server';
 
 // Auth pages (Portuguese URLs; /sign-in and /sign-up redirect here).
 const SIGN_IN_URL = '/entrar';
@@ -60,7 +65,7 @@ const isProtectedAPIRoute = createRouteMatcher([
   '/api/admin(.*)',
 ]);
 
-export default clerkMiddleware(
+const clerk = clerkMiddleware(
   async (auth, req) => {
     if (
       isCrossSiteMutation({
@@ -131,9 +136,70 @@ export default clerkMiddleware(
   { signInUrl: SIGN_IN_URL, signUpUrl: SIGN_UP_URL }
 );
 
+const SHORT_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex, nofollow',
+};
+
+/**
+ * The short domain (docs/specs/encurtador-perfil, D2, D8) only knows
+ * /@<handle> (rewritten to the Node route /s/<handle>, which resolves and
+ * counts) and /robots.txt. Everything else is 404: no site pages, API,
+ * sitemap or Clerk session there.
+ */
+function shortDomainResponse(req: NextRequest): Response {
+  const { pathname, search } = req.nextUrl;
+  const readOnly = req.method === 'GET' || req.method === 'HEAD';
+  if (pathname === '/robots.txt') {
+    if (!readOnly)
+      return new Response(null, {
+        status: 405,
+        headers: { ...SHORT_HEADERS, Allow: 'GET, HEAD' },
+      });
+    return new Response('User-agent: *\nDisallow: /\n', {
+      headers: {
+        ...SHORT_HEADERS,
+        'Content-Type': 'text/plain; charset=utf-8',
+      },
+    });
+  }
+  // One segment after "@" (browsers may send it as %40).
+  const match = /^\/(?:@|%40)([^/]+)$/i.exec(pathname);
+  if (!match) {
+    return new Response('Não encontrado.', {
+      status: 404,
+      headers: {
+        ...SHORT_HEADERS,
+        'Content-Type': 'text/plain; charset=utf-8',
+      },
+    });
+  }
+  if (!readOnly) {
+    return new Response(null, {
+      status: 405,
+      headers: { ...SHORT_HEADERS, Allow: 'GET, HEAD' },
+    });
+  }
+  return NextResponse.rewrite(new URL(`/s/${match[1]}${search}`, req.url));
+}
+
+// Checked before Clerk runs: inside clerkMiddleware the session work would
+// already have happened (D2).
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (isShortDomainHost(req.headers.get('host'))) {
+    return shortDomainResponse(req);
+  }
+  // Excluded from the matcher before the short domain existed: keep them
+  // exactly as they were on the main domain (no Clerk, no CSP headers).
+  if (CONTROL_FILES.has(req.nextUrl.pathname)) return NextResponse.next();
+  return clerk(req, event);
+}
+
+const CONTROL_FILES = new Set(['/robots.txt', '/sitemap.xml']);
+
 export const config = {
-  // Match all paths except static files
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
-  ],
+  // All paths except Next.js static files. robots.txt and sitemap.xml go
+  // through too, so the short domain can answer them; on the main domain the
+  // middleware lets them pass unchanged.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

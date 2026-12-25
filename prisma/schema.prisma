@@ -856,15 +856,33 @@ model ClinicMember {
 /// Todo @ público (perfil ou clínica) tem uma linha; a chave primária impede
 /// que dois donos tenham o mesmo nome.
 model PublicHandle {
-  handle    String         @id
-  kind      HandleKind
-  profileId String?        @unique
-  clinicId  String?        @unique
-  createdAt DateTime       @default(now())
-  profile   PublicProfile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  clinic    Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  handle     String                 @id
+  kind       HandleKind
+  profileId  String?                @unique
+  clinicId   String?                @unique
+  createdAt  DateTime               @default(now())
+  profile    PublicProfile?         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  clinic     Clinic?                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  linkClicks PublicLinkClickDaily[]
 
   @@map("public_handles")
+}
+
+/// Cliques no link curto (docs/specs/encurtador-perfil, D5), por dia no fuso
+/// America/Sao_Paulo e origem. Sem IP, user-agent ou cookie (LGPD): origem ""
+/// é direto/desconhecido. Vale para perfil e clínica; as linhas saem junto
+/// com o handle (troca de @, exclusão de perfil, clínica ou conta).
+model PublicLinkClickDaily {
+  id           String       @id @default(cuid())
+  handle       String
+  day          DateTime     @db.Date
+  source       String       @default("")
+  count        Int          @default(0)
+  publicHandle PublicHandle @relation(fields: [handle], references: [handle], onDelete: Cascade)
+
+  @@unique([handle, day, source])
+  @@index([handle, day])
+  @@map("public_link_click_daily")
 }
 
 enum ClinicStatus {

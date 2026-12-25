@@ -1,7 +1,14 @@
 /**
  * @jest-environment node
  */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 
 // Regression: /painel/exercises/review/[id] used to be public, guarded
 // only by an approvalToken in the query string (Telegram review links).
@@ -35,25 +42,39 @@ jest.mock('next/server', () => {
       json: (_body: unknown, init?: { status?: number }) =>
         response(init?.status),
       redirect: () => response(307),
+      // Records where the short domain rewrites to.
+      rewrite: (url: URL) => ({
+        status: 200,
+        headers: new Headers({ 'x-middleware-rewrite': url.toString() }),
+      }),
     },
   };
 });
 
 // next/server is a stub in jest.config.js: a plain object with the fields
 // the middleware reads stands in for NextRequest.
-const visit = (path: string) => {
-  const url = new URL(path, 'http://localhost:3000');
+const visit = (
+  path: string,
+  { host, method = 'GET' }: { host?: string; method?: string } = {}
+) => {
+  const url = new URL(path, `http://${host ?? 'localhost:3000'}`);
   const req = {
     url: url.toString(),
-    method: 'GET',
+    method,
     nextUrl: url,
     headers: new Headers({ host: url.host }),
   };
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- after jest.mock
   const middleware = require('@/middleware').default as (
     r: typeof req
-  ) => Promise<unknown>;
-  return middleware(req);
+  ) => Promise<unknown> | Response;
+  return middleware(req) as Promise<MiddlewareResult> | MiddlewareResult;
+};
+
+type MiddlewareResult = {
+  status: number;
+  headers: Headers;
+  text?: () => Promise<string>;
 };
 
 beforeEach(() => {
@@ -108,5 +129,80 @@ describe('middleware sign-in protection', () => {
     await visit(path);
 
     expect(mockProtect).not.toHaveBeenCalled();
+  });
+});
+
+describe('short domain (docs/specs/encurtador-perfil, R2, D2, D8)', () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
+  });
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
+  });
+
+  it('should rewrite /@<handle> to the Node route, with the query, without Clerk', async () => {
+    const res = await visit('/@ana.souza?utm_source=instagram', {
+      host: 'almq.link',
+    });
+    expect(res.headers.get('x-middleware-rewrite')).toBe(
+      'http://almq.link/s/ana.souza?utm_source=instagram'
+    );
+    expect(mockAuth).not.toHaveBeenCalled();
+    expect(mockProtect).not.toHaveBeenCalled();
+  });
+
+  it('should recognise the host in any case and with a port', async () => {
+    const res = await visit('/@talkfono', { host: 'ALMQ.link:443' });
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/s/talkfono');
+  });
+
+  it.each([
+    '/',
+    '/ana.souza', // no "@"
+    '/@ana.souza/extra',
+    '/@',
+    '/api/painel/perfil-publico',
+    '/painel',
+    '/s/ana.souza',
+    '/sitemap.xml',
+    '/entrar',
+  ])('should answer 404 for %s, noindex and no-store', async (path) => {
+    const res = await visit(path, { host: 'almq.link' });
+    expect(res.status).toBe(404);
+    expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(mockProtect).not.toHaveBeenCalled();
+  });
+
+  it('should serve a robots.txt that disallows everything', async () => {
+    const res = (await visit('/robots.txt', { host: 'almq.link' })) as Response;
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('User-agent: *\nDisallow: /\n');
+  });
+
+  it('should refuse other methods with 405', async () => {
+    const res = await visit('/@ana.souza', {
+      host: 'almq.link',
+      method: 'POST',
+    });
+    expect(res.status).toBe(405);
+  });
+
+  it('should leave the main domain unchanged: /@ goes through Clerk, robots and sitemap skip it', async () => {
+    const page = await visit('/@ana.souza');
+    expect(page.headers.get('x-middleware-rewrite')).toBeNull();
+    expect(page.headers.get('content-security-policy')).toBeTruthy();
+    for (const path of ['/robots.txt', '/sitemap.xml']) {
+      const res = await visit(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-security-policy')).toBeNull();
+    }
+    expect(mockProtect).not.toHaveBeenCalled();
+  });
+
+  it('should treat the short host as an ordinary host when no short domain is configured', async () => {
+    delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
+    const res = await visit('/@ana.souza', { host: 'almq.link' });
+    expect(res.headers.get('x-middleware-rewrite')).toBeNull();
   });
 });

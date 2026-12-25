@@ -1,18 +1,26 @@
 import { WhatsAppIcon } from '@/components/public-profile/WhatsAppIcon';
 import { isPublicProfileEnabled } from '@/lib/features';
 import { CITY_PAGES_PATH } from '@/lib/public-profile/options';
+import { shortDomain } from '@/lib/public-profile/shortLink';
 import { ArrowRight, MapPin, Search } from 'lucide-react';
 import Link from 'next/link';
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
 
-const BENEFITS = [
-  'Seu link próprio, almanaquedafala.com.br/@seu.nome, para a bio do Instagram',
-  'Pais da sua cidade encontram você na busca por cidade',
-  'Botão para falar direto no seu WhatsApp',
-  'Folha "Para a família" com QR code para entregar junto com as atividades',
-];
+/** The example link: the short one when configured (encurtador-perfil, R8). */
+function exampleLink(): string {
+  return `${shortDomain() ?? 'almanaquedafala.com.br'}/@seu.nome`;
+}
+
+function benefits(): string[] {
+  return [
+    `Seu link próprio, ${exampleLink()}, para a bio do Instagram`,
+    'Pais da sua cidade encontram você na busca por cidade',
+    'Botão para falar direto no seu WhatsApp',
+    'Folha "Para a família" com QR code para entregar junto com as atividades',
+  ];
+}
 
 /**
  * Landing section for the public profile (docs/specs/perfil-publico): sells
@@ -45,7 +53,7 @@ export default function PublicProfileTeaser() {
             Você decide quando publicar e pode tirar do ar quando quiser.
           </p>
           <ul className="mt-6 space-y-3">
-            {BENEFITS.map((b) => (
+            {benefits().map((b) => (
               <li
                 key={b}
                 className="flex items-start gap-3 text-base text-neutral-800"
