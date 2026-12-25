@@ -66,6 +66,9 @@ jest.mock('@/app/db', () => ({
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    subscription: {
+      findUnique: jest.fn(),
+    },
     downloadLimit: {
       findUnique: jest.fn(),
       create: jest.fn(),
