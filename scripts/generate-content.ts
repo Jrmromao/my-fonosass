@@ -130,10 +130,7 @@ const CURATED_PHONEMES = new Set([
 
 // Map the script's type list to the deterministic pipeline's supported types.
 // COLOR_SPEAK is a picture-word activity, same shape as FIND_CIRCLE.
-const TYPE_MAP: Record<
-  string,
-  'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME' | 'CROSSWORD'
-> = {
+const TYPE_MAP: Record<string, 'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME'> = {
   FIND_CIRCLE: 'FIND_CIRCLE',
   WORD_SEARCH: 'WORD_SEARCH',
   BOARD_GAME: 'BOARD_GAME',
@@ -157,7 +154,7 @@ function ageToDifficulty(age: number): 'EASY' | 'MEDIUM' | 'HARD' {
 /**
  * Generate activities with the deterministic content + layout pipeline.
  *
- * Content (words, grid, crossword) comes from generateActivityContent(), which
+ * Content (words, grid) comes from generateActivityContent(), which
  * validates against the curated word bank and rebuilds puzzles in code. Layout
  * is drawn by ActivityPDFRenderer. The image model is used ONLY for per-word
  * clip-art (illustrator.ts), never for text or puzzle structure — this is what
@@ -241,7 +238,6 @@ async function generateActivities(phonemes: string[]) {
         items: content.items,
         answers: content.answers,
         grid: content.grid,
-        crossword: content.crossword,
         illustrations,
       });
       const pdfBuffer = Buffer.from(pdfBytes);

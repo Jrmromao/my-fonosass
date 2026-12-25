@@ -135,22 +135,13 @@ export function checkCoherence(input: CoherenceInput): CoherenceResult {
     }
   }
 
-  // --- WORD_SEARCH / CROSSWORD: every listed word is actually placed. ---
-  if ((type === 'WORD_SEARCH' || type === 'CROSSWORD') && activity.grid) {
-    if (type === 'CROSSWORD' && activity.crossword) {
-      const placed = new Set(activity.crossword.map((p) => normalize(p.word)));
-      for (const item of activity.items) {
-        if (!placed.has(normalize(item))) {
-          reasons.push(`"${item}" listada mas não cruzada na grade`);
-        }
-      }
-    } else {
-      const lines = gridLines(activity.grid).map(normalize);
-      for (const item of activity.items) {
-        const w = normalize(item).replace(/[^A-Z]/g, '');
-        if (!lines.some((l) => l.includes(w))) {
-          reasons.push(`"${item}" listada mas não encontrada na grade`);
-        }
+  // --- WORD_SEARCH: every listed word is actually placed. ---
+  if (type === 'WORD_SEARCH' && activity.grid) {
+    const lines = gridLines(activity.grid).map(normalize);
+    for (const item of activity.items) {
+      const w = normalize(item).replace(/[^A-Z]/g, '');
+      if (!lines.some((l) => l.includes(w))) {
+        reasons.push(`"${item}" listada mas não encontrada na grade`);
       }
     }
   }
