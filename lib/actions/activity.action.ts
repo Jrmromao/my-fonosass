@@ -558,7 +558,11 @@ export async function getActivitiesByType({
     }
 
     // Published, public activities only (OWASP 2026-12-25, H3).
-    const where: any = { type: type as ActivityType, status: 'PUBLISHED', isPublic: true };
+    const where: any = {
+      type: type as ActivityType,
+      status: 'PUBLISHED',
+      isPublic: true,
+    };
 
     // Add optional filters
     if (categoryIds.length > 0) {

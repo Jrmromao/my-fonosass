@@ -24,6 +24,32 @@ type CheckoutParams = Stripe.Checkout.SessionCreateParams & {
   };
 };
 
+// A subscription in any other status can still charge or be paid.
+const ENDED_STATUSES = new Set(['canceled', 'incomplete_expired']);
+
+/**
+ * Her subscription in Stripe if it still exists, or null. A second checkout
+ * would charge her twice and replace the stored id of the first one.
+ */
+async function findLiveSubscription(
+  userId: string
+): Promise<Stripe.Subscription | null> {
+  const row = await prisma.subscription.findUnique({
+    where: { userId },
+    select: { paymentId: true },
+  });
+  if (!row?.paymentId) return null;
+  try {
+    const subscription = await stripe.subscriptions.retrieve(row.paymentId);
+    return ENDED_STATUSES.has(subscription.status) ? null : subscription;
+  } catch (error) {
+    // Unknown id in Stripe (test or manual grant). Any other failure stops
+    // the checkout: better to retry than to charge twice.
+    if ((error as { code?: string }).code === 'resource_missing') return null;
+    throw error;
+  }
+}
+
 const bodySchema = z
   .object({
     interval: z.enum(['monthly', 'yearly']).default('monthly'),
@@ -77,6 +103,17 @@ export async function POST(req: Request) {
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // Already subscribed: send her to the billing portal to manage or fix it.
+    const live = await findLiveSubscription(user.id);
+    if (live) {
+      const portal = await stripe.billingPortal.sessions.create({
+        customer:
+          typeof live.customer === 'string' ? live.customer : live.customer.id,
+        return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura`,
+      });
+      return NextResponse.json({ url: portal.url });
     }
 
     // Pix subscriptions use Pix Automático: the customer authorizes a mandate

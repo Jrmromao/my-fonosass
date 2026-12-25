@@ -107,6 +107,7 @@ describe('Subscription API Endpoints', () => {
         id: 'user-1',
         email: 'test@example.com',
       });
+      prisma.subscription.findUnique.mockResolvedValue(null);
       stripe.checkout.sessions.create.mockResolvedValue({
         url: 'https://checkout.stripe.com/session-123',
       });
