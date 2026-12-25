@@ -121,6 +121,9 @@ jobs:
       NEXT_PUBLIC_SHORT_DOMAIN: 127.0.0.1
       NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED: 'true'
       NEXT_PUBLIC_CLINICS_ENABLED: 'true'
+      # Fake id so the cookie banner renders (it is tested for overlap). Analytics
+      # only loads after "Aceitar", which no test clicks.
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2E0000000
       CLERK_SECRET_KEY: ${{ secrets.UAT_CLERK_SECRET_KEY }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.UAT_CLERK_PUBLISHABLE_KEY }}
       # Dummy values: present and well-formed is enough.
