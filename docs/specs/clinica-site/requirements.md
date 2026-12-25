@@ -163,6 +163,33 @@ o espaço, para os pais confiarem antes de chamar no WhatsApp.
   painel).
 - Esses campos NÃO DEVEM ligar `needsReview` nem exigir nova aprovação.
 
+### R7 — Página que vende a clínica (pedido do dono, 2026-12-26)
+
+**História:** como responsável pela clínica, quero que a página diga para
+quem atendemos, explique os atendimentos e leve todo contato para a clínica.
+
+**Critérios (EARS):**
+
+- O painel DEVE permitir marcar as faixas etárias atendidas (lista fechada
+  igual à do perfil: bebês, crianças, adolescentes, adultos, idosos), sem nova
+  aprovação.
+- QUANDO houver faixas etárias, o topo da página DEVE dizer
+  "Fonoaudiologia para <faixas> em <cidade>/<UF>"; senão mantém "Clínica de
+  fonoaudiologia em <cidade>/<UF>". O topo DEVE mostrar bairro, horário e,
+  quando marcados em Estrutura, "Atendimento online" e "Atendimento
+  domiciliar". O CNPJ (quando exibido) DEVE ir para o rodapé.
+- Cada atendimento DEVE aparecer com uma linha de descrição escrita pelo
+  produto (não pela clínica), neutra e sem promessa de resultado (CFFa).
+- O card da equipe NÃO DEVE levar ao perfil da profissional nem ao WhatsApp
+  dela: DEVE abrir os detalhes na própria página (áreas, faixas, modalidades,
+  apresentação) com o botão "Agendar com <nome> pela clínica", que abre o
+  WhatsApp DA CLÍNICA com a mensagem "Olá, vi a página da clínica e gostaria
+  de agendar com <nome>." Vale para quem paga a própria assinatura também
+  (decisão do dono, 2026-12-26): na página da clínica, o contato é da clínica.
+- A prévia de link (Open Graph) DEVE usar a capa quando houver; senão a logo.
+- A apresentação curta DEVE ter até 280 caracteres; o texto longo fica em
+  "Nossa história".
+
 ## Requisitos não funcionais
 
 - Desempenho: a página da clínica continua com a mesma estratégia de cache e
@@ -230,4 +257,5 @@ o espaço, para os pais confiarem antes de chamar no WhatsApp.
 | R3 | `__tests__/unit/clinics/schema.test.ts` (lista, máximo, repetidos); `ui.test.tsx` (seção e estado vazio) |
 | R4 | `clinics.docker.test.ts` (tema/atendimentos sem `needsReview`; nome continua indo para revisão) + `clinics.test.ts` (PUT) |
 | R6 | `__tests__/unit/clinics/schema.test.ts` (campos e regra nome+CRFa); `cover.test.ts` (foto sem corte); `ui.test.tsx` (aba e seção); `__tests__/integration/api/clinics.test.ts` (rotas de fotos); `clinics.docker.test.ts` (sem revisão, limite de 4 em paralelo, foto só com clínica visível) |
+| R7 | `ui.test.tsx` (topo com faixas e horário, CNPJ no rodapé, descrição dos atendimentos, popup da equipe com WhatsApp da clínica e sem link para o perfil); `options.test.ts` (descrições, frase das faixas); `schema.test.ts` (faixas, apresentação 280); `clinics.docker.test.ts` (faixas salvas sem revisão, detalhes da equipe) |
 | R5 | `themes.test.ts` (contraste); `ui.test.tsx` (capa decorativa, JSON-LD inalterado); testes de SEO de `clinicas` seguem verdes |

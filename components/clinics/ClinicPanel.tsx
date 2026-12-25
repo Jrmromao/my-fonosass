@@ -11,7 +11,7 @@ import {
   MAX_CLINIC_PHOTOS,
   STORY_MAX,
 } from '@/lib/clinics/amenities';
-import { CLINIC_SERVICES } from '@/lib/clinics/services';
+import { CLINIC_AGE_GROUPS, CLINIC_SERVICES } from '@/lib/clinics/services';
 import {
   CLINIC_THEMES,
   THEMES,
@@ -74,6 +74,7 @@ interface FormState {
   techLeadName: string;
   techLeadCrfa: string;
   amenities: string[];
+  ageGroups: string[];
 }
 
 const EMPTY: FormState = {
@@ -101,6 +102,7 @@ const EMPTY: FormState = {
   techLeadName: '',
   techLeadCrfa: '',
   amenities: [],
+  ageGroups: [],
 };
 
 function toForm(c: ClinicOwnerView): FormState {
@@ -129,6 +131,7 @@ function toForm(c: ClinicOwnerView): FormState {
     techLeadName: c.techLeadName,
     techLeadCrfa: c.techLeadCrfa,
     amenities: c.amenities,
+    ageGroups: c.ageGroups,
   };
 }
 
@@ -690,8 +693,47 @@ export function ClinicPanel() {
               </div>
               <FieldError messages={fields.services} />
             </fieldset>
+            <fieldset>
+              <legend className={LABEL}>Quem a clínica atende</legend>
+              <p className="mt-1 text-xs text-neutral-500">
+                Aparece no topo da página, por exemplo &ldquo;Fonoaudiologia
+                para crianças e adolescentes&rdquo;.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {CLINIC_AGE_GROUPS.map((group) => {
+                  const checked = form.ageGroups.includes(group.id);
+                  return (
+                    <label
+                      key={group.id}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                        checked
+                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-coral-700"
+                        checked={checked}
+                        onChange={(e) =>
+                          set(
+                            'ageGroups',
+                            e.target.checked
+                              ? [...form.ageGroups, group.id]
+                              : form.ageGroups.filter((x) => x !== group.id)
+                          )
+                        }
+                      />
+                      {group.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <FieldError messages={fields.ageGroups} />
+            </fieldset>
             <p className="text-xs text-neutral-500">
-              Tema, atendimentos, logo e capa não passam por nova aprovação.
+              Tema, atendimentos, faixas etárias, logo e capa não passam por
+              nova aprovação.
             </p>
           </section>
 

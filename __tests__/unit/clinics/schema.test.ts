@@ -80,6 +80,24 @@ describe('clinicInputSchema', () => {
     expect(fieldErrors({ ...valid, name: '' }).name).toBeDefined();
   });
 
+  it('should accept age groups from the closed list only, without repeats', () => {
+    const ok = clinicInputSchema.safeParse({
+      ...valid,
+      ageGroups: ['CRIANCAS', 'ADULTOS'],
+    });
+    expect(ok.success && ok.data.ageGroups).toEqual(['CRIANCAS', 'ADULTOS']);
+    expect(
+      clinicInputSchema.safeParse({ ...valid }).success &&
+        clinicInputSchema.parse({ ...valid }).ageGroups
+    ).toEqual([]);
+    expect(
+      fieldErrors({ ...valid, ageGroups: ['GATOS'] }).ageGroups
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, ageGroups: ['CRIANCAS', 'CRIANCAS'] }).ageGroups
+    ).toBeDefined();
+  });
+
   it('should reject unknown fields (strict)', () => {
     const parsed = clinicInputSchema.safeParse({ ...valid, ownerId: 'x' });
     expect(parsed.success).toBe(false);

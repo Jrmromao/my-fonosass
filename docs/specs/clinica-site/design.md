@@ -203,6 +203,25 @@
   layout completo pode virar o nível pago na spec do plano de clínica; por
   ora vale para todas.
 
+### D9 — Equipe em popup, atendimentos explicados, topo com público-alvo
+
+- **Decisão:** (1) o card da equipe abre um popup na página da clínica, sem
+  link para `/@<profissional>`; o botão do popup abre o WhatsApp da clínica
+  citando a profissional. (2) `Clinic.ageGroups` (`String[]`, ids de
+  `AGE_GROUPS`, migração `clinic_age_groups`, só adição), sem nova aprovação.
+  (3) A descrição de cada atendimento é um texto fixo em
+  `lib/clinics/services.ts`, não um campo livre. (4) A capa vira a imagem de
+  Open Graph; a logo aparece como logo (quadrada), não como foto de pessoa.
+- **Motivo:** a clínica paga pela página; mandar o visitante para o perfil
+  da profissional (com o WhatsApp dela e o layout do Almanaque) perdia o
+  contato. Texto fixo evita propaganda fora das regras do CFFa e conteúdo
+  ruim, e não pede migração.
+- **Alternativas:** manter o link para o perfil (perde contato); página por
+  profissional dentro da clínica (`/@clinica/equipe/ana`, já descartada em
+  D8); descrição livre por atendimento (risco CFFa, mais moderação).
+- **Consequências:** o perfil da profissional recebe menos visitas vindas da
+  clínica; continua achável pela busca por cidade e pelo "Atende em".
+
 ## Modelo de dados
 
 ```prisma

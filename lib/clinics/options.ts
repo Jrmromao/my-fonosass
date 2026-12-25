@@ -19,6 +19,11 @@ export const CLINIC_LIMITS = {
 export const CLINIC_WHATSAPP_GREETING =
   'Olá, vi a página da clínica e gostaria de saber mais sobre o atendimento.';
 
+/** The same, asking for a team member (team popup on the clinic page). */
+export function clinicMemberGreeting(memberName: string): string {
+  return `Olá, vi a página da clínica e gostaria de agendar com ${memberName.trim()}.`;
+}
+
 /**
  * Page title: "<name> em <place>" when the name already says
  * fonoaudiologia ("Talk Fonoaudiologia em Agronômica/SC"), otherwise

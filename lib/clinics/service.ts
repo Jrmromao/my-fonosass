@@ -8,7 +8,11 @@ import {
   isHandleFree,
   isUniqueViolation,
 } from '@/lib/public-handle';
-import { specialtyLabel } from '@/lib/public-profile/options';
+import {
+  ageGroupLabel,
+  modalityLabel,
+  specialtyLabel,
+} from '@/lib/public-profile/options';
 import { photoPath, processPhoto } from '@/lib/public-profile/photo';
 import { visibleProfileWhere } from '@/lib/public-profile/visibility';
 import { ConsentService } from '@/lib/services/consentService';
@@ -27,7 +31,7 @@ import {
 } from './cover';
 import { MAX_CLINIC_PHOTOS } from './amenities';
 import { knownAmenities } from './amenities';
-import { knownServices } from './services';
+import { knownAgeGroups, knownServices } from './services';
 import type { ClinicThemeId } from './themes';
 import { CLINIC_NOT_FOUND, ClinicError, HANDLE_TAKEN } from './errors';
 import type { ClinicInput, ModerateClinicInput } from './schema';
@@ -88,6 +92,7 @@ export async function saveClinic(
     techLeadName: input.techLeadName ?? null,
     techLeadCrfa: input.techLeadCrfa ?? null,
     amenities: knownAmenities(input.amenities),
+    ageGroups: knownAgeGroups(input.ageGroups),
   };
   const before = await getOwnClinic(ownerId);
   const sensitiveChanged =
@@ -463,6 +468,11 @@ export interface ClinicTeamMember {
   photoUrl: string | null;
   /** Up to 3 areas, pt-BR labels (team cards). */
   specialties: string[];
+  /** Details shown in the team popup on the clinic page (pt-BR labels). */
+  allSpecialties: string[];
+  ageGroups: string[];
+  modalities: string[];
+  bio: string | null;
 }
 
 export interface PublicClinicView {
@@ -489,6 +499,8 @@ export interface PublicClinicView {
   /** Appearance (docs/specs/clinica-site). */
   theme: ClinicThemeId;
   services: string[];
+  /** Ids of CLINIC_AGE_GROUPS (who the clinic serves). */
+  ageGroups: string[];
   coverUrl: string | null;
   /** "Sobre" tab (docs/specs/clinica-site, R6). */
   story: string | null;
@@ -522,6 +534,7 @@ const PUBLIC_CLINIC_SELECT = {
   logoKey: true,
   theme: true,
   services: true,
+  ageGroups: true,
   coverKey: true,
   story: true,
   foundedYear: true,
@@ -568,6 +581,7 @@ function toPublicClinic(
       : null,
     theme: row.theme,
     services: knownServices(row.services),
+    ageGroups: knownAgeGroups(row.ageGroups),
     coverUrl: row.coverKey
       ? (imageUrl?.('capa', row.coverKey) ??
         coverPath(row.handle, row.coverKey))
@@ -607,6 +621,9 @@ async function visibleTeam(clinicId: string): Promise<ClinicTeamMember[]> {
       crfa: true,
       photoKey: true,
       specialties: true,
+      ageGroups: true,
+      modalities: true,
+      bio: true,
     },
     orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
     take: 60,
@@ -619,6 +636,10 @@ async function visibleTeam(clinicId: string): Promise<ClinicTeamMember[]> {
       crfa: p.crfa,
       photoUrl: p.photoKey ? photoPath(p.slug, p.photoKey) : null,
       specialties: p.specialties.slice(0, 3).map(specialtyLabel),
+      allSpecialties: p.specialties.map(specialtyLabel),
+      ageGroups: p.ageGroups.map(ageGroupLabel),
+      modalities: p.modalities.map(modalityLabel),
+      bio: p.bio,
     }));
 }
 

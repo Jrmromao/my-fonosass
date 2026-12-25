@@ -32,7 +32,13 @@ import { CLINIC_WHATSAPP_GREETING } from '@/lib/clinics/options';
 import { MyClinics } from '@/components/clinics/MyClinics';
 import type { PublicClinicView } from '@/lib/clinics/service';
 import { OUTBOUND_REL } from '@/lib/public-profile/social';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 const clinic: PublicClinicView = {
   id: 'c1',
@@ -57,6 +63,7 @@ const clinic: PublicClinicView = {
   logoUrl: null,
   theme: 'PADRAO',
   services: [],
+  ageGroups: [],
   coverUrl: null,
   story: null,
   foundedYear: null,
@@ -71,11 +78,72 @@ const clinic: PublicClinicView = {
       crfa: '3-11387',
       photoUrl: null,
       specialties: ['Linguagem', 'TEA'],
+      allSpecialties: ['Linguagem', 'TEA', 'Fala', 'Fluência'],
+      ageGroups: ['Crianças', 'Adolescentes'],
+      modalities: ['Presencial', 'Online'],
+      bio: 'Atendo crianças com atraso de fala.',
     },
   ],
 };
 
 describe('ClinicPublicPage', () => {
+  it('should say in the hero who the clinic serves, with hours and online care', () => {
+    render(
+      <ClinicPublicPage
+        clinic={{
+          ...clinic,
+          ageGroups: ['ADOLESCENTES', 'CRIANCAS'],
+          amenities: ['ONLINE'],
+        }}
+      />
+    );
+    const hero = document.getElementById('inicio')!;
+    expect(hero.textContent).toContain(
+      'Fonoaudiologia para crianças e adolescentes em Concórdia/SC'
+    );
+    expect(hero.textContent).toContain('Seg. a sex., 8h às 18h');
+    expect(hero.textContent).toContain('Atendimento online');
+  });
+
+  it('should keep the generic line without age groups, and show the CNPJ in the footer, not the hero', () => {
+    render(<ClinicPublicPage clinic={{ ...clinic, cnpj: '11222333000181' }} />);
+    const hero = document.getElementById('inicio')!;
+    expect(hero.textContent).toContain(
+      'Clínica de fonoaudiologia em Concórdia/SC'
+    );
+    expect(hero.textContent).not.toContain('CNPJ');
+    expect(screen.getByRole('contentinfo').textContent).toContain(
+      'CNPJ 11.222.333/0001-81'
+    );
+  });
+
+  it('should show the logo as a logo, not as a person photo', () => {
+    render(<ClinicPublicPage clinic={{ ...clinic, logoUrl: '/logo.webp' }} />);
+    expect(screen.getByAltText('Logo da Clínica Fala')).toBeTruthy();
+    expect(screen.queryByAltText('Foto de Clínica Fala')).toBeNull();
+  });
+
+  it('should explain each service in a line and say who it is for', () => {
+    render(
+      <ClinicPublicPage
+        clinic={{
+          ...clinic,
+          services: ['FLUENCIA', 'LINGUAGEM'],
+          ageGroups: ['CRIANCAS'],
+        }}
+      />
+    );
+    const section = document.getElementById('atendimentos')!;
+    expect(section.textContent).toContain('Para crianças.');
+    expect(section.textContent).toContain('Linguagem');
+    expect(section.textContent).toContain(
+      'Atraso para começar a falar, vocabulário e construção de frases.'
+    );
+    expect(section.textContent).toContain(
+      'Gagueira e outras alterações no ritmo da fala.'
+    );
+  });
+
   it('should open WhatsApp with the clinic greeting on every button, never "perfil" or Almanaque', () => {
     render(<ClinicPublicPage clinic={clinic} />);
     const links = [
@@ -119,9 +187,8 @@ describe('ClinicPublicPage', () => {
     expect(container.textContent).toContain(
       'Rua Dr. Maruri, 1200, Sala 3 - Centro, Concórdia - SC, 89700-000'
     );
-    expect(
-      screen.getByRole('link', { name: /Ana Souza/ }).getAttribute('href')
-    ).toBe('/@ana.souza');
+    // The team never links away to the therapist's own profile.
+    expect(container.querySelector('a[href="/@ana.souza"]')).toBeNull();
   });
 
   it('should hide the CNPJ unless the clinic chose to show it', () => {
@@ -181,12 +248,37 @@ describe('ClinicPublicPage', () => {
       ).toBe('Início');
     });
 
-    it('should show team cards with areas and a link to each profile', () => {
+    it('should open the therapist details on the page and contact the clinic about her', async () => {
       render(<ClinicPublicPage clinic={clinic} />);
-      const card = screen.getByRole('link', { name: /Ana Souza/ });
-      expect(card.getAttribute('href')).toBe('/@ana.souza');
+      const card = screen.getByRole('button', { name: 'Conhecer Ana Souza' });
       expect(card.textContent).toContain('Linguagem · TEA');
       expect(card.textContent).toContain('CRFa 3-11387');
+      expect(document.querySelector('a[href="/@ana.souza"]')).toBeNull();
+
+      fireEvent.click(card);
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog.textContent).toContain('Linguagem · TEA · Fala · Fluência');
+      expect(dialog.textContent).toContain('Crianças · Adolescentes');
+      expect(dialog.textContent).toContain('Presencial · Online');
+      expect(dialog.textContent).toContain(
+        'Atendo crianças com atraso de fala.'
+      );
+      // Themed even though it renders outside the page wrapper.
+      expect(
+        (dialog as HTMLElement).style.getPropertyValue('--clinic-primary')
+      ).not.toBe('');
+
+      const book = within(dialog).getByRole('link', {
+        name: /Agendar com Ana Souza pela clínica/,
+      });
+      const target = new URL(book.getAttribute('href')!);
+      expect(target.pathname).toBe('/5549999991234'); // the clinic's number
+      expect(target.searchParams.get('text')).toBe(
+        'Olá, vi a página da clínica e gostaria de agendar com Ana Souza.'
+      );
+      expect(book.getAttribute('rel')).toBe(OUTBOUND_REL);
+      // No link to her profile or personal number in the popup.
+      expect(dialog.querySelector('a[href^="/@"]')).toBeNull();
     });
 
     it('should sign the page with a small Almanaque da Fala footer line', () => {

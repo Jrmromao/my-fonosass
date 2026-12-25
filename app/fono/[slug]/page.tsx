@@ -4,6 +4,7 @@ import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { clinicPageTitle } from '@/lib/clinics/options';
+import { ageGroupsPhrase } from '@/lib/clinics/services';
 import { shortHandleUrl } from '@/lib/public-profile/shortLink';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
@@ -77,7 +78,17 @@ export async function generateMetadata({
   if (clinic) {
     const place = `${clinic.cityName}/${clinic.uf}`;
     const title = clinicPageTitle(clinic.name, place);
-    const description = `${clinic.name} atende em ${clinic.neighborhood}, ${place}. Veja a equipe e fale pelo WhatsApp.`;
+    const whoFor = ageGroupsPhrase(clinic.ageGroups);
+    const description = `${clinic.name}: fonoaudiologia${
+      whoFor ? ` para ${whoFor}` : ''
+    } em ${clinic.neighborhood}, ${place}. Veja a equipe e fale pelo WhatsApp.`;
+    // Link previews (WhatsApp, Instagram): the cover sells the clinic better
+    // than a small round logo; the logo when there is no cover.
+    const previewImage = clinic.coverUrl
+      ? { url: `${SITE_URL}${clinic.coverUrl}`, width: 1600, height: 600 }
+      : clinic.logoUrl
+        ? { url: `${SITE_URL}${clinic.logoUrl}`, width: 512, height: 512 }
+        : null;
     const path = profilePath(clinic.handle);
     return {
       // Absolute: the clinic's own site, without "| Almanaque da Fala".
@@ -99,16 +110,8 @@ export async function generateMetadata({
         description,
         url: `${SITE_URL}${path}`,
         type: 'website',
-        ...(clinic.logoUrl
-          ? {
-              images: [
-                {
-                  url: `${SITE_URL}${clinic.logoUrl}`,
-                  width: 512,
-                  height: 512,
-                },
-              ],
-            }
+        ...(previewImage
+          ? { images: [{ ...previewImage, alt: clinic.name }] }
           : {}),
       },
     };

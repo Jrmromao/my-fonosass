@@ -66,6 +66,12 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
   4 fotos do espaço (rotas do painel, pública e da prévia; exclusão e
   exportação de conta) — requisito: R6 — evidência: ver R6 em requisitos
 
+- [x] T7c — Página que vende a clínica: faixas etárias (migração
+  `20261226120000_clinic_age_groups`), topo com público, horário e
+  online/domiciliar, CNPJ no rodapé, descrição fixa por atendimento, equipe em
+  popup com WhatsApp da clínica, capa como imagem de prévia, apresentação de
+  até 280 caracteres — requisito: R7 — evidência: ver R7 em requisitos
+
 ## Fase 4 — entrega
 
 - [ ] T8 — Smoke manual no UAT (tema, capa, atendimentos em `/@<handle>` e

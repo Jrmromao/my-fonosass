@@ -8,7 +8,7 @@ import type { Clinic } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { knownAmenities } from './amenities';
 import { coverVersion, spacePhotoId } from './cover';
-import { knownServices } from './services';
+import { knownAgeGroups, knownServices } from './services';
 
 /** What the owner's panel receives about her clinic. */
 export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
@@ -33,6 +33,7 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     bio: clinic.bio ?? '',
     theme: clinic.theme,
     services: knownServices(clinic.services),
+    ageGroups: knownAgeGroups(clinic.ageGroups),
     story: clinic.story ?? '',
     foundedYear: clinic.foundedYear ? String(clinic.foundedYear) : '',
     techLeadName: clinic.techLeadName ?? '',

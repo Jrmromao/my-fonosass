@@ -12,7 +12,11 @@ import { normalizeCep } from './address';
 import { normalizeCnpj } from './cnpj';
 import { CLINIC_LIMITS, INVITE_LIMITS } from './options';
 import { CLINIC_AMENITY_IDS, MAX_CLINIC_PHOTOS, STORY_MAX } from './amenities';
-import { CLINIC_SERVICE_IDS, MAX_CLINIC_SERVICES } from './services';
+import {
+  CLINIC_AGE_GROUP_IDS,
+  CLINIC_SERVICE_IDS,
+  MAX_CLINIC_SERVICES,
+} from './services';
 import { normalizeCrfa } from '@/lib/public-profile/crfa';
 import { CLINIC_THEMES } from './themes';
 
@@ -168,6 +172,13 @@ export const clinicInputSchema = z
       )
       .refine((list) => new Set(list).size === list.length, {
         message: 'Há atendimentos repetidos.',
+      })
+      .default([]),
+    // Who the clinic serves (hero and Atendimentos).
+    ageGroups: z
+      .array(z.enum(CLINIC_AGE_GROUP_IDS, { error: 'Faixa etária inválida.' }))
+      .refine((list) => new Set(list).size === list.length, {
+        message: 'Há faixas etárias repetidas.',
       })
       .default([]),
     // "Sobre" tab (docs/specs/clinica-site, R6).

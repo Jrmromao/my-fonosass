@@ -1,4 +1,3 @@
-import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { WhatsAppIcon } from '@/components/public-profile/WhatsAppIcon';
 import { CLINIC_WHATSAPP_GREETING } from '@/lib/clinics/options';
@@ -8,7 +7,7 @@ import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { formatAddress, mapsUrl } from '@/lib/clinics/address';
 import { formatCnpj } from '@/lib/clinics/cnpj';
 import { amenityLabel } from '@/lib/clinics/amenities';
-import { serviceLabel } from '@/lib/clinics/services';
+import { ageGroupsPhrase, serviceInfo } from '@/lib/clinics/services';
 import { themeStyle } from '@/lib/clinics/themes';
 import type { PublicClinicView } from '@/lib/clinics/service';
 import { cityPath, profilePath } from '@/lib/public-profile/options';
@@ -22,6 +21,7 @@ import { Check, Clock, MapPin, Navigation, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { ClinicPhotoCarousel } from './ClinicPhotoCarousel';
 import { ClinicSectionNav, type ClinicSection } from './ClinicSectionNav';
+import { ClinicTeamGrid } from './ClinicTeamGrid';
 import { ExpandableText } from './ExpandableText';
 
 // Colors come from the clinic theme (CSS variables set on the page wrapper,
@@ -85,8 +85,14 @@ export function ClinicPublicPage({
 }) {
   const place = `${clinic.cityName}/${clinic.uf}`;
   const services = clinic.services
-    .map(serviceLabel)
-    .filter((l): l is string => !!l);
+    .map(serviceInfo)
+    .filter((x): x is { label: string; description: string } => !!x);
+  const whoFor = ageGroupsPhrase(clinic.ageGroups);
+  // Online / at home from the "Estrutura" list, shown next to the hours.
+  const alsoOffers = [
+    clinic.amenities.includes('ONLINE') ? 'Atendimento online' : null,
+    clinic.amenities.includes('DOMICILIAR') ? 'Atendimento domiciliar' : null,
+  ].filter((x): x is string => !!x);
   const url = `${SITE_URL}${profilePath(clinic.handle)}`;
   const address = {
     street: clinic.street,
@@ -240,7 +246,15 @@ export function ClinicPublicPage({
               </>
             )}
             <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-end md:py-24">
-              <ProfileAvatar name={clinic.name} photoUrl={clinic.logoUrl} />
+              {clinic.logoUrl ? (
+                <img
+                  src={clinic.logoUrl}
+                  alt={`Logo da ${clinic.name}`}
+                  width={128}
+                  height={128}
+                  className="h-24 w-24 shrink-0 rounded-2xl bg-white object-cover shadow-md sm:h-28 sm:w-28"
+                />
+              ) : null}
               <div className="min-w-0">
                 <h1
                   id="clinic-name"
@@ -248,18 +262,29 @@ export function ClinicPublicPage({
                 >
                   {clinic.name}
                 </h1>
-                <p className="mt-2 text-lg">
-                  Clínica de fonoaudiologia em {place}
+                <p className="mt-2 text-lg md:text-xl">
+                  {whoFor
+                    ? `Fonoaudiologia para ${whoFor} em ${place}`
+                    : `Clínica de fonoaudiologia em ${place}`}
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-base opacity-90">
-                  <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-                  {clinic.neighborhood}
-                  {clinic.cnpj ? (
-                    <span className="whitespace-nowrap">
-                      {' · '}CNPJ {formatCnpj(clinic.cnpj)}
-                    </span>
-                  ) : null}
-                </p>
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-base opacity-90">
+                  <li className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                    {clinic.neighborhood}
+                  </li>
+                  {clinic.hours && (
+                    <li className="inline-flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden />
+                      {clinic.hours}
+                    </li>
+                  )}
+                  {alsoOffers.map((item) => (
+                    <li key={item} className="inline-flex items-center gap-1.5">
+                      <Check className="h-4 w-4 shrink-0" aria-hidden />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <WhatsAppButton
                     whatsapp={clinic.whatsapp}
@@ -323,13 +348,25 @@ export function ClinicPublicPage({
               <h2 id="t-atendimentos" className={SECTION_TITLE}>
                 Atendimentos
               </h2>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {services.map((label) => (
+              {whoFor && (
+                <p className="mt-2 text-base text-neutral-700">
+                  Para {whoFor}.
+                </p>
+              )}
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {services.map((svc) => (
                   <li
-                    key={label}
-                    className="rounded-full bg-[color:var(--clinic-soft)] px-4 py-2 text-base font-semibold text-[color:var(--clinic-on-soft)]"
+                    key={svc.label}
+                    className="rounded-2xl bg-[color:var(--clinic-soft)] px-5 py-4 text-[color:var(--clinic-on-soft)]"
                   >
-                    {label}
+                    <p className="font-display text-lg font-bold">
+                      {svc.label}
+                    </p>
+                    {svc.description && (
+                      <p className="mt-1 text-sm leading-relaxed">
+                        {svc.description}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -345,37 +382,11 @@ export function ClinicPublicPage({
               <h2 id="t-equipe" className={SECTION_TITLE}>
                 Equipe
               </h2>
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {clinic.team.map((member) => (
-                  <li key={member.slug}>
-                    <Link
-                      href={profilePath(member.slug)}
-                      className={`flex h-full flex-col items-center gap-3 rounded-3xl border border-neutral-200 p-6 text-center transition-colors hover:border-[color:var(--clinic-primary)] ${focusRing}`}
-                    >
-                      <ProfileAvatar
-                        name={member.displayName}
-                        photoUrl={member.photoUrl}
-                      />
-                      <span>
-                        <span className="block font-display text-lg font-bold text-neutral-900">
-                          {member.displayName}
-                        </span>
-                        <span className="block text-sm text-neutral-600">
-                          Fonoaudiologia · CRFa {member.crfa}
-                        </span>
-                      </span>
-                      {member.specialties.length > 0 && (
-                        <span className="text-sm text-neutral-700">
-                          {member.specialties.join(' · ')}
-                        </span>
-                      )}
-                      <span className="mt-auto text-sm font-semibold text-[color:var(--clinic-primary)]">
-                        Ver perfil
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <ClinicTeamGrid
+                team={clinic.team}
+                clinicWhatsapp={clinic.whatsapp}
+                theme={clinic.theme}
+              />
             </section>
           )}
 
@@ -453,10 +464,15 @@ export function ClinicPublicPage({
       {/* Small footer: the page is the clinic's; Almanaque only signs it. */}
       <footer className="border-t border-neutral-200 bg-neutral-50">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-neutral-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            © {new Date().getFullYear()} {clinic.name}. As informações desta
-            página são publicadas e mantidas pela própria clínica.
-          </p>
+          <div>
+            <p>
+              © {new Date().getFullYear()} {clinic.name}
+              {clinic.cnpj ? ` · CNPJ ${formatCnpj(clinic.cnpj)}` : ''}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              Conteúdo publicado e mantido pela clínica.
+            </p>
+          </div>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             {cityHref && (
               <Link

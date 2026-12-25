@@ -149,6 +149,7 @@ export async function GET(request: NextRequest) {
             amenities: user.clinic.amenities,
             theme: user.clinic.theme,
             services: user.clinic.services,
+            ageGroups: user.clinic.ageGroups,
             createdAt: user.clinic.createdAt,
             updatedAt: user.clinic.updatedAt,
           }

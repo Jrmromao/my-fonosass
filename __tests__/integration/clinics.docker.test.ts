@@ -422,6 +422,7 @@ describe('clínicas (real DB)', () => {
         techLeadName: 'Ana Souza',
         techLeadCrfa: '3-11387',
         amenities: ['ONLINE', 'ACESSIVEL'],
+        ageGroups: ['ADULTOS', 'CRIANCAS'],
       });
       expect(clinic.needsReview).toBe(false);
       const page = await clinics.getVisibleClinicByHandle('clinica.sobre');
@@ -430,6 +431,7 @@ describe('clínicas (real DB)', () => {
         foundedYear: 2015,
         techLead: { name: 'Ana Souza', crfa: '3-11387' },
         amenities: ['ACESSIVEL', 'ONLINE'], // list order
+        ageGroups: ['CRIANCAS', 'ADULTOS'], // list order, no review
         photos: [],
       });
     });
@@ -764,6 +766,12 @@ describe('clínicas (real DB)', () => {
       ).not.toBeNull();
       const page = await clinics.getVisibleClinicByHandle('clinica.equipe');
       expect(page?.team.map((t) => t.slug)).toEqual(['fono.da.vaga']);
+      // Details for the team popup, as labels.
+      expect(page?.team[0]).toMatchObject({
+        allSpecialties: ['Linguagem'],
+        ageGroups: ['Crianças'],
+        modalities: ['Presencial'],
+      });
       expect(page?.cnpj).toBeNull(); // hidden unless showCnpj
       expect(await clinics.listClinicsOfProfessional(pro.id)).toEqual([
         { handle: 'clinica.equipe', name: 'Clínica Teste' },

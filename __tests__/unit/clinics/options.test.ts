@@ -6,6 +6,12 @@ import {
   CLINIC_WHATSAPP_GREETING,
   clinicPageTitle,
 } from '@/lib/clinics/options';
+import {
+  CLINIC_SERVICES,
+  ageGroupsPhrase,
+  knownAgeGroups,
+  serviceInfo,
+} from '@/lib/clinics/services';
 
 describe('clinicPageTitle', () => {
   it('should not repeat fonoaudiologia when the name already says it', () => {
@@ -35,5 +41,31 @@ describe('CLINIC_WHATSAPP_GREETING', () => {
   it('should talk about the clinic page, not a profile or Almanaque da Fala', () => {
     expect(CLINIC_WHATSAPP_GREETING).toMatch(/página da clínica/);
     expect(CLINIC_WHATSAPP_GREETING).not.toMatch(/perfil|Almanaque/i);
+  });
+});
+
+describe('services and age groups (Atendimentos, hero)', () => {
+  it('should have a short neutral line for every service, without promises', () => {
+    for (const svc of CLINIC_SERVICES) {
+      expect(svc.description.length).toBeGreaterThan(20);
+      expect(svc.description.length).toBeLessThanOrEqual(80);
+      // CFFa: no promises of results.
+      expect(svc.description).not.toMatch(/cura|garant|100%|resultado/i);
+    }
+    expect(serviceInfo('VOZ')?.label).toBe('Voz');
+    expect(serviceInfo('NAO_EXISTE')).toBeNull();
+  });
+
+  it('should list age groups in a natural sentence, in list order', () => {
+    expect(ageGroupsPhrase([])).toBe('');
+    expect(ageGroupsPhrase(['CRIANCAS'])).toBe('crianças');
+    expect(ageGroupsPhrase(['ADULTOS', 'CRIANCAS'])).toBe('crianças e adultos');
+    expect(ageGroupsPhrase(['IDOSOS', 'BEBES', 'CRIANCAS'])).toBe(
+      'bebês, crianças e idosos'
+    );
+    expect(knownAgeGroups(['X', 'ADULTOS', 'BEBES'])).toEqual([
+      'BEBES',
+      'ADULTOS',
+    ]);
   });
 });

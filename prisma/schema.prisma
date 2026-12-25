@@ -802,6 +802,8 @@ model Clinic {
   techLeadCrfa    String?
   /// Ids of CLINIC_AMENITIES (lib/clinics/amenities.ts).
   amenities       String[]       @default([])
+  /// Faixas etárias atendidas, ids de AGE_GROUPS (lib/public-profile/options.ts).
+  ageGroups       String[]       @default([])
   /// S3 keys, in display order: clinics/<clinicId>/photo-<uuid>.webp (max 4).
   photoKeys       String[]       @default([])
   createdAt       DateTime       @default(now())
