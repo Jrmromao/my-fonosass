@@ -1,0 +1,44 @@
+/**
+ * A subscriber signs in, saves her profile (the toast must appear), publishes
+ * it, sees it live and takes it down again. Leaves the profile unpublished.
+ */
+import { clerk } from '@clerk/testing/playwright';
+import { expect, test } from '@playwright/test';
+import { BASE_URL, TEST_EMAIL, TEST_HANDLE } from './env';
+
+test('sign in, save, publish and unpublish the public profile', async ({
+  page,
+}) => {
+  await page.goto(`${BASE_URL}/`);
+  await clerk.signIn({ page, emailAddress: TEST_EMAIL });
+  await page.goto(`${BASE_URL}/painel/perfil-publico`);
+
+  const save = page.getByRole('button', { name: 'Salvar perfil' });
+  await expect(save).toBeVisible();
+  await page
+    .locator('#bio')
+    .fill(`Perfil de teste. ${new Date().toISOString()}`);
+  await save.click();
+  await expect(page.getByText('Perfil salvo.')).toBeVisible();
+
+  // A retry may find it already published.
+  const publish = page.getByRole('button', { name: 'Publicar perfil' });
+  if (await publish.isVisible()) {
+    await page.getByRole('checkbox', { name: /Concordo que nome/ }).check();
+    await publish.click();
+    await expect(page.getByText('Perfil publicado.')).toBeVisible();
+  }
+
+  const live = await page.context().newPage();
+  await live.goto(`${BASE_URL}/@${TEST_HANDLE}`);
+  await expect(
+    live.getByRole('heading', { level: 1, name: /Teste Automatizado/ })
+  ).toBeVisible();
+  await live.close();
+
+  await page.getByRole('button', { name: 'Despublicar' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Despublicar' }).click();
+  await expect(page.getByText('Perfil despublicado.')).toBeVisible();
+});

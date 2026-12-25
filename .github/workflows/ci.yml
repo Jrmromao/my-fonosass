@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # uat too: it is pushed to directly and deploys to the test site.
+    branches: [main, uat]
 
 # Least privilege: CI only reads the repository.
 permissions:
