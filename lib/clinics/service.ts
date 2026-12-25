@@ -508,7 +508,9 @@ type PublicClinicRow = Prisma.ClinicGetPayload<{
 
 function toPublicClinic(
   row: PublicClinicRow,
-  team: ClinicTeamMember[]
+  team: ClinicTeamMember[],
+  /** Preview: images through the authorised preview route (D: preview). */
+  imageUrl?: (kind: 'logo' | 'capa', key: string) => string
 ): PublicClinicView {
   const city = findCityByCode(row.uf, row.cityIbgeCode);
   return {
@@ -531,10 +533,15 @@ function toPublicClinic(
     instagram: row.instagram,
     website: row.website,
     bio: row.bio,
-    logoUrl: row.logoKey ? logoPath(row.handle, row.logoKey) : null,
+    logoUrl: row.logoKey
+      ? (imageUrl?.('logo', row.logoKey) ?? logoPath(row.handle, row.logoKey))
+      : null,
     theme: row.theme,
     services: knownServices(row.services),
-    coverUrl: row.coverKey ? coverPath(row.handle, row.coverKey) : null,
+    coverUrl: row.coverKey
+      ? (imageUrl?.('capa', row.coverKey) ??
+        coverPath(row.handle, row.coverKey))
+      : null,
     updatedAt: row.updatedAt,
     team,
   };
@@ -663,4 +670,89 @@ export async function isClinicVisible(clinicId: string): Promise<boolean> {
       where: { id: clinicId, ...visibleClinicWhere(new Date()) },
     })) > 0
   );
+}
+
+// ------------------------------------------------- preview (owner, admin)
+
+export interface ClinicPreview {
+  view: PublicClinicView;
+  status: Clinic['status'];
+  published: boolean;
+  suspended: boolean;
+  needsReview: boolean;
+  visible: boolean;
+}
+
+/**
+ * Who may preview a clinic page whatever its status: its owner, or an admin
+ * (real database role, so "Ver como" never grants it). Null when neither.
+ */
+export async function previewAccess(
+  clerkUserId: string,
+  clinicId: string
+): Promise<{ clinicId: string; isOwner: boolean } | null> {
+  const [user, clinic] = await Promise.all([
+    prisma.user.findUnique({
+      where: { clerkUserId },
+      select: { id: true, role: true },
+    }),
+    prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { id: true, ownerId: true },
+    }),
+  ]);
+  if (!user || !clinic) return null;
+  const isOwner = clinic.ownerId === user.id;
+  return user.role === 'ADMIN' || isOwner
+    ? { clinicId: clinic.id, isOwner }
+    : null;
+}
+
+/** The clinic page exactly as it would look, before approval or publishing. */
+export async function getClinicPreview(
+  clinicId: string
+): Promise<ClinicPreview | null> {
+  const row = await prisma.clinic.findUnique({
+    where: { id: clinicId },
+    select: {
+      ...PUBLIC_CLINIC_SELECT,
+      status: true,
+      published: true,
+      suspended: true,
+      needsReview: true,
+    },
+  });
+  if (!row) return null;
+  const version = (key: string) =>
+    key
+      .split('/')
+      .pop()!
+      .replace(/\.webp$/, '')
+      .slice(-12);
+  const view = toPublicClinic(
+    row,
+    await visibleTeam(row.id),
+    (kind, key) =>
+      `/api/previa/clinica/${encodeURIComponent(row.id)}/${kind}?v=${version(key)}`
+  );
+  return {
+    view,
+    status: row.status,
+    published: row.published,
+    suspended: row.suspended,
+    needsReview: row.needsReview,
+    visible: await isClinicVisible(row.id),
+  };
+}
+
+/** S3 key of a clinic's logo or cover for the preview (no visibility rule). */
+export async function getPreviewImageKey(
+  clinicId: string,
+  kind: 'logo' | 'capa'
+): Promise<string | null> {
+  const row = await prisma.clinic.findUnique({
+    where: { id: clinicId },
+    select: { logoKey: true, coverKey: true },
+  });
+  return (kind === 'logo' ? row?.logoKey : row?.coverKey) ?? null;
 }

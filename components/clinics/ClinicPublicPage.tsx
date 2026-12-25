@@ -61,7 +61,14 @@ export function clinicJsonLd(clinic: PublicClinicView) {
 }
 
 /** Public page of a clinic at /@handle (docs/specs/clinicas, R5, R6, R9). */
-export function ClinicPublicPage({ clinic }: { clinic: PublicClinicView }) {
+export function ClinicPublicPage({
+  clinic,
+  previewBanner,
+}: {
+  clinic: PublicClinicView;
+  /** Preview for the owner or an admin: banner on top, no structured data. */
+  previewBanner?: React.ReactNode;
+}) {
   const place = `${clinic.cityName}/${clinic.uf}`;
   const services = clinic.services
     .map(serviceLabel)
@@ -92,19 +99,26 @@ export function ClinicPublicPage({ clinic }: { clinic: PublicClinicView }) {
       className="min-h-screen bg-white pb-20 text-neutral-900 md:pb-0"
       style={themeStyle(clinic.theme) as React.CSSProperties}
     >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(clinicJsonLd(clinic)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumb) }}
-      />
+      {!previewBanner && (
+        <>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: safeJsonLd(clinicJsonLd(clinic)),
+            }}
+          />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumb) }}
+          />
+        </>
+      )}
       <SharedNavbar />
 
       <main id="main-content" className="pb-12 pt-24 md:pb-20 md:pt-28">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          {backHref && (
+          {previewBanner}
+          {backHref && !previewBanner && (
             <Link
               href={backHref}
               className={`mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-neutral-700 hover:text-neutral-900 ${focusRing}`}

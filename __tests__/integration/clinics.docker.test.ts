@@ -412,6 +412,83 @@ describe('clínicas (real DB)', () => {
     });
   });
 
+  describe('preview for the owner and the approver', () => {
+    it('should let only the owner and admins preview a clinic, whatever its status', async () => {
+      const owner = await makeUser();
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.previa')
+      );
+      const ownerRow = await prisma.user.findUniqueOrThrow({
+        where: { id: owner.id },
+      });
+      const stranger = await makeUser();
+      const strangerRow = await prisma.user.findUniqueOrThrow({
+        where: { id: stranger.id },
+      });
+      const admin = await makeUser();
+      const adminRow = await prisma.user.update({
+        where: { id: admin.id },
+        data: { role: 'ADMIN' },
+      });
+
+      expect(
+        await clinics.previewAccess(ownerRow.clerkUserId, clinic.id)
+      ).toEqual({
+        clinicId: clinic.id,
+        isOwner: true,
+      });
+      expect(
+        await clinics.previewAccess(adminRow.clerkUserId, clinic.id)
+      ).toEqual({
+        clinicId: clinic.id,
+        isOwner: false,
+      });
+      expect(
+        await clinics.previewAccess(strangerRow.clerkUserId, clinic.id)
+      ).toBeNull();
+      expect(
+        await clinics.previewAccess(ownerRow.clerkUserId, 'naoexiste123')
+      ).toBeNull();
+    });
+
+    it('should build the draft page with images through the preview route', async () => {
+      const sharp = (await import('sharp')).default;
+      const image = await sharp({
+        create: { width: 400, height: 200, channels: 3, background: '#335577' },
+      })
+        .png()
+        .toBuffer();
+      const owner = await makeUser();
+      const { clinic } = await clinics.saveClinic(owner.id, {
+        ...clinicInput('clinica.rascunho2'),
+        theme: 'TERRA',
+        services: ['VOZ'],
+      });
+      await clinics.setLogo(owner.id, image);
+      await clinics.setCover(owner.id, image);
+
+      expect(
+        await clinics.getVisibleClinicByHandle('clinica.rascunho2')
+      ).toBeNull();
+      const preview = await clinics.getClinicPreview(clinic.id);
+      expect(preview).toMatchObject({ status: 'DRAFT', visible: false });
+      expect(preview!.view).toMatchObject({
+        theme: 'TERRA',
+        services: ['VOZ'],
+      });
+      expect(preview!.view.logoUrl).toMatch(
+        new RegExp(`^/api/previa/clinica/${clinic.id}/logo\\?v=`)
+      );
+      expect(preview!.view.coverUrl).toMatch(
+        new RegExp(`^/api/previa/clinica/${clinic.id}/capa\\?v=`)
+      );
+      expect(await clinics.getPreviewImageKey(clinic.id, 'capa')).toMatch(
+        /cover-/
+      );
+    });
+  });
+
   describe('invitations and linking (R3, D4)', () => {
     it('should refuse invitations before approval', async () => {
       const owner = await makeUser();

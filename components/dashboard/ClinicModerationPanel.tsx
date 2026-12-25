@@ -2,7 +2,6 @@
 
 import { formatCep } from '@/lib/clinics/address';
 import { formatCnpj } from '@/lib/clinics/cnpj';
-import { profilePath } from '@/lib/public-profile/options';
 import { cn } from '@/lib/utils';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -200,13 +199,14 @@ export function ClinicModerationPanel() {
                   <p className="font-semibold text-neutral-900 dark:text-neutral-100">
                     {c.name}
                   </p>
+                  <p className="text-neutral-600">@{c.handle}</p>
                   <a
-                    href={profilePath(c.handle)}
+                    href={`/previa/clinica/${c.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-neutral-600 underline-offset-2 hover:underline"
+                    className={`rounded-sm font-semibold text-neutral-900 underline underline-offset-2 dark:text-neutral-100 ${focusRing}`}
                   >
-                    @{c.handle}
+                    Ver prévia da página
                   </a>
                   <p className="mt-1 text-neutral-600">
                     {c.ownerName} · {c.ownerEmail}

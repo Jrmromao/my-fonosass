@@ -204,6 +204,13 @@ const mockService = {
     async (_o: string) => clinicRow as typeof clinicRow | null
   ),
   getVisibleCoverKey: jest.fn(async (_h: string) => null as string | null),
+  previewAccess: jest.fn(
+    async (_u: string, _c: string) =>
+      null as { clinicId: string; isOwner: boolean } | null
+  ),
+  getPreviewImageKey: jest.fn(
+    async (_c: string, _k: string) => 'clinics/c1/x.webp' as string | null
+  ),
 };
 jest.mock('@/lib/clinics/service', () => ({
   getOwnClinic: (o: string) => mockService.getOwnClinic(o),
@@ -219,6 +226,9 @@ jest.mock('@/lib/clinics/service', () => ({
   setCover: (o: string, b: Buffer) => mockService.setCover(o, b),
   removeCover: (o: string) => mockService.removeCover(o),
   getVisibleCoverKey: (h: string) => mockService.getVisibleCoverKey(h),
+  previewAccess: (u: string, c: string) => mockService.previewAccess(u, c),
+  getPreviewImageKey: (c: string, k: string) =>
+    mockService.getPreviewImageKey(c, k),
 }));
 const mockS3Send = jest.fn(async (_c: unknown) => ({
   Body: { transformToByteArray: async () => new Uint8Array([82, 73, 70, 70]) },
@@ -989,5 +999,37 @@ describe('cover image (docs/specs/clinica-site, R2)', () => {
         })
       ).status
     ).toBe(400);
+  });
+});
+
+describe('preview images /api/previa/clinica/[id]/[tipo]', () => {
+  const get = (id = 'cabc1234567890', tipo = 'capa') =>
+    call('previa/clinica/[id]/[tipo]', 'GET', { params: { id, tipo } });
+
+  it('should return 401 when not signed in', async () => {
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await get()).status).toBe(401);
+  });
+
+  it('should return 404 to anyone who is not the owner or an admin', async () => {
+    mockService.previewAccess.mockResolvedValueOnce(null);
+    expect((await get()).status).toBe(404);
+    expect(mockS3Send).not.toHaveBeenCalled();
+  });
+
+  it('should serve the image privately to the owner or an admin', async () => {
+    mockService.previewAccess.mockResolvedValueOnce({
+      clinicId: 'cabc1234567890',
+      isOwner: true,
+    });
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('should return 404 for an unknown image type or malformed id (400-free, no probing)', async () => {
+    expect((await get('cabc1234567890', 'outro')).status).toBe(404);
+    expect((await get('../etc', 'capa')).status).toBe(404);
+    expect(mockService.previewAccess).not.toHaveBeenCalled();
   });
 });

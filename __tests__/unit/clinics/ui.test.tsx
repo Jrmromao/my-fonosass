@@ -167,6 +167,25 @@ describe('ClinicPublicPage', () => {
       expect(screen.getByText('Fluência')).toBeTruthy();
     });
 
+    it('should show the preview banner and drop the structured data in a preview', () => {
+      const { container, rerender } = render(
+        <ClinicPublicPage clinic={clinic} />
+      );
+      expect(
+        container.querySelectorAll('script[type="application/ld+json"]')
+      ).toHaveLength(2);
+      rerender(
+        <ClinicPublicPage
+          clinic={clinic}
+          previewBanner={<p>Prévia da página</p>}
+        />
+      );
+      expect(screen.getByText('Prévia da página')).toBeTruthy();
+      expect(
+        container.querySelectorAll('script[type="application/ld+json"]')
+      ).toHaveLength(0);
+    });
+
     it('should leave the JSON-LD unchanged by theme, cover and services', () => {
       const plain = JSON.stringify(clinicJsonLd(clinic));
       const custom = JSON.stringify(

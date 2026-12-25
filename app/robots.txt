@@ -14,6 +14,7 @@ Allow: /api/perfil-publico/foto/
 Allow: /api/clinicas/logo/
 Allow: /api/clinicas/capa/
 Disallow: /convite-clinica/
+Disallow: /previa/
 Disallow: /admin/
 Disallow: /consent-dashboard/
 Disallow: /data-rights/

@@ -665,6 +665,14 @@ export function ClinicPanel() {
         {clinic && (
           <div className={CARD}>
             <h2 className={H2}>Publicação</h2>
+            <a
+              href={`/previa/clinica/${clinic.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${SECONDARY} mt-3 w-full`}
+            >
+              Ver prévia da página
+            </a>
             {canSubmit ? (
               <>
                 <label className="mt-3 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
