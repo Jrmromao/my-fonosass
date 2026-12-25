@@ -110,7 +110,8 @@ function StatusBanner({ clinic }: { clinic: ClinicOwnerView }) {
     text =
       'Clínica suspensa pela equipe do Almanaque. Ela está fora do ar. Fale com o suporte.';
   } else if (clinic.status === 'DRAFT') {
-    text = 'Rascunho. Revise os dados e envie para aprovação.';
+    text =
+      'Rascunho: a clínica ainda não foi enviada. Para ir ao ar, marque a confirmação em "Publicação" e clique em "Enviar para aprovação".';
   } else if (clinic.status === 'PENDING_REVIEW') {
     text = 'Aguardando aprovação. Avisamos por e-mail quando terminar.';
   } else if (clinic.status === 'REJECTED') {
@@ -251,7 +252,15 @@ export function ClinicPanel() {
     );
     setBusy(null);
     if (body.success) {
-      setMessage({ tone: 'ok', text: 'Dados salvos.' });
+      setMessage({
+        tone: 'ok',
+        text:
+          !data?.clinic ||
+          data.clinic.status === 'DRAFT' ||
+          data.clinic.status === 'REJECTED'
+            ? 'Dados salvos. Falta enviar para aprovação, no quadro "Publicação".'
+            : 'Dados salvos.',
+      });
       await reload();
     } else {
       setFields(body.fields ?? {});
