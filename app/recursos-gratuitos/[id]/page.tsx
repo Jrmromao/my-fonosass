@@ -18,6 +18,7 @@ export async function generateMetadata({
     where: {
       OR: [{ id }, { slug: id }],
       isPublished: true,
+      isFree: true,
     },
     select: {
       slug: true,
@@ -74,6 +75,7 @@ export async function generateStaticParams() {
   const resources = await prisma.resource.findMany({
     where: {
       isPublished: true,
+      isFree: true,
     },
     select: {
       id: true,
@@ -93,6 +95,7 @@ export default async function ResourcePage({ params }: ResourcePageProps) {
     where: {
       OR: [{ id }, { slug: id }],
       isPublished: true,
+      isFree: true,
     },
     select: {
       id: true,

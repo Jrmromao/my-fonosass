@@ -25,11 +25,17 @@ export type LogContext = Record<
 
 type Level = 'debug' | 'info' | 'warn' | 'error';
 
+/** One line per entry: strip CR/LF so free text cannot forge log lines. */
+function oneLine(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ');
+}
+
 function scrubContext(context?: LogContext): LogContext | undefined {
   if (!context) return undefined;
   const out: LogContext = {};
   for (const [key, value] of Object.entries(context)) {
-    out[key] = typeof value === 'string' ? scrubString(value) : value;
+    out[key] =
+      typeof value === 'string' ? oneLine(scrubString(value)) : value;
   }
   return out;
 }
@@ -37,7 +43,7 @@ function scrubContext(context?: LogContext): LogContext | undefined {
 /** "Error: message" for logs; the stack goes to Sentry, not the log line. */
 function describeError(error: unknown): string {
   if (error instanceof Error)
-    return `${error.name}: ${scrubString(error.message)}`;
+    return `${error.name}: ${oneLine(scrubString(error.message))}`;
   if (typeof error === 'string') return scrubString(error);
   return 'Unknown error';
 }
@@ -46,7 +52,7 @@ function format(scope: string, message: string, context?: LogContext): string {
   const ctx = scrubContext(context);
   const tail =
     ctx && Object.keys(ctx).length > 0 ? ` ${JSON.stringify(ctx)}` : '';
-  return `[${scope}] ${scrubString(message)}${tail}`;
+  return `[${oneLine(scope)}] ${oneLine(scrubString(message))}${tail}`;
 }
 
 function write(level: Level, line: string) {

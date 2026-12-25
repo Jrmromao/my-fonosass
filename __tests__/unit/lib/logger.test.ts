@@ -90,3 +90,15 @@ describe('logger', () => {
     env.NODE_ENV = original;
   });
 });
+
+describe('logger one-line output (OWASP 2026-12-25, L8)', () => {
+  it('strips CR/LF from scope, message and context', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    warn.mockClear();
+    logger.warn('scope\nforged', 'message\r\nfake line', { k: 'v\nw' });
+    const line = warn.mock.calls[0]?.[0] as string;
+    expect(line).not.toMatch(/[\r\n]/);
+    expect(line).toContain('[scope forged] message fake line');
+    warn.mockRestore();
+  });
+});

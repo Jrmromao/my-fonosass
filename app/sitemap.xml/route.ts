@@ -50,7 +50,8 @@ function escapeXml(value: string): string {
 async function getResourceEntries(): Promise<SitemapEntry[]> {
   try {
     const resources = await prisma.resource.findMany({
-      where: { isPublished: true },
+      // Only free resources are public pages (OWASP 2026-12-25, H1).
+      where: { isPublished: true, isFree: true },
       select: { id: true, slug: true, updatedAt: true },
     });
     return resources.map((resource) => ({

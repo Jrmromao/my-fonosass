@@ -19,7 +19,13 @@ export function getCsrfSecret(): string {
   if (secret && secret.length >= 32) return secret;
 
   const env = process.env.VERCEL_ENV;
-  if (env === 'production' || env === 'preview') {
+  // Fail closed in any production runtime, not only on Vercel (OWASP
+  // 2026-12-25, L3).
+  if (
+    process.env.NODE_ENV === 'production' ||
+    env === 'production' ||
+    env === 'preview'
+  ) {
     throw new Error(
       secret
         ? 'CSRF_SECRET_KEY is too short (min 32 characters)'

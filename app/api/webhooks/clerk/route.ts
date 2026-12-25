@@ -6,6 +6,7 @@ import { prisma } from '@/app/db';
 import { logger } from '@/lib/logger';
 import {
   parseClerkWebhookEvent,
+  primaryVerifiedEmail,
   verifyClerkWebhookSignature,
 } from '@/lib/security/clerkWebhook';
 import S3Service from '@/services/S3Service';
@@ -242,7 +243,10 @@ async function processWebhook(req: Request): Promise<NextResponse> {
               );
             }
 
-            const primaryEmail = clerkUser.emailAddresses[0]?.emailAddress;
+            const primaryEmail = primaryVerifiedEmail(
+              clerkUser.emailAddresses,
+              clerkUser.primaryEmailAddressId
+            );
 
             if (!primaryEmail || !isValidEmail(primaryEmail)) {
               logger.error('clerk-webhook', 'Invalid or missing email address');
@@ -280,7 +284,13 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       }
 
       case 'user.created': {
-        const { id, email_addresses, first_name, last_name } = evt.data;
+        const {
+          id,
+          email_addresses,
+          primary_email_address_id,
+          first_name,
+          last_name,
+        } = evt.data;
 
         if (!id || !isValidUserId(id)) {
           logger.error('clerk-webhook', 'Invalid user ID in webhook data');
@@ -289,10 +299,16 @@ async function processWebhook(req: Request): Promise<NextResponse> {
             { status: 400 }
           );
         }
-        const primaryEmail = email_addresses?.[0]?.email_address;
+        const primaryEmail = primaryVerifiedEmail(
+          email_addresses,
+          primary_email_address_id
+        );
 
-        if (!primaryEmail || !isValidEmail(primaryEmail)) {
-          logger.error('clerk-webhook', 'Invalid or missing email address');
+        if (!primaryEmail) {
+          logger.error(
+            'clerk-webhook',
+            'Missing verified primary email address'
+          );
           return NextResponse.json(
             { error: 'Invalid user data' },
             { status: 400 }
@@ -322,7 +338,13 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       }
 
       case 'user.updated': {
-        const { id, email_addresses, first_name, last_name } = evt.data;
+        const {
+          id,
+          email_addresses,
+          primary_email_address_id,
+          first_name,
+          last_name,
+        } = evt.data;
 
         if (!id || !isValidUserId(id)) {
           logger.error('clerk-webhook', 'Invalid user ID in webhook data');
@@ -332,10 +354,16 @@ async function processWebhook(req: Request): Promise<NextResponse> {
           );
         }
 
-        const primaryEmail = email_addresses?.[0]?.email_address;
+        const primaryEmail = primaryVerifiedEmail(
+          email_addresses,
+          primary_email_address_id
+        );
 
-        if (!primaryEmail || !isValidEmail(primaryEmail)) {
-          logger.error('clerk-webhook', 'Invalid or missing email address');
+        if (!primaryEmail) {
+          logger.error(
+            'clerk-webhook',
+            'Missing verified primary email address'
+          );
           return NextResponse.json(
             { error: 'Invalid user data' },
             { status: 400 }

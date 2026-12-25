@@ -9,8 +9,11 @@ import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 function redirectToStatus(request: NextRequest, status: string) {
+  // Prefer the configured site URL over the request Host (OWASP 2026-12-25,
+  // L1).
+  const base = process.env.NEXT_PUBLIC_APP_URL || request.url;
   return NextResponse.redirect(
-    new URL(`/leads/confirmacao?status=${status}`, request.url),
+    new URL(`/leads/confirmacao?status=${status}`, base),
     303
   );
 }

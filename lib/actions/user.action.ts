@@ -191,7 +191,7 @@ export const insert = async (
     // Create an invitation instead of directly creating a user
     const invitation = await clerk.invitations.createInvitation({
       emailAddress: validatedData.email,
-      redirectUrl: `https://9670-2a06-5900-4049-a000-ed6d-2b62-1333-6b46.ngrok-free.app/onboarding`,
+      redirectUrl: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.almanaquedafala.com.br'}/painel`,
       publicMetadata: {
         role: validatedData.role || 'USER',
         fullName: validatedData.fullName || '',

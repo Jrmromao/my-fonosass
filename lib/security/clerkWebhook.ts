@@ -36,3 +36,28 @@ export function parseClerkWebhookEvent(payload: string): WebhookEvent {
   }
   return parsed as WebhookEvent;
 }
+
+type EmailCandidate = {
+  id?: string | null;
+  emailAddress?: string | null;
+  email_address?: string | null;
+  verification?: { status?: string | null } | null;
+};
+
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+/**
+ * The primary e-mail only, and only when Clerk marks it verified (OWASP
+ * 2026-12-25, M7). Never falls back to a secondary or unverified address.
+ */
+export function primaryVerifiedEmail(
+  emails: EmailCandidate[] | null | undefined,
+  primaryId: string | null | undefined
+): string | null {
+  const primary = primaryId
+    ? (emails ?? []).find((address) => address.id === primaryId)
+    : undefined;
+  if (!primary || primary.verification?.status !== 'verified') return null;
+  const email = primary.emailAddress ?? primary.email_address ?? null;
+  return email && EMAIL_REGEX.test(email) ? email : null;
+}
