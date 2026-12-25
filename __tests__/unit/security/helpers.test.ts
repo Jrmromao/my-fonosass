@@ -34,21 +34,34 @@ describe('csvCell', () => {
 describe('getClientIp', () => {
   const ip = (h: Record<string, string>) =>
     getClientIp({ headers: new Headers(h) });
-  it('prefers the platform headers over the client-appendable one', () => {
+  it('prefers the platform headers over the client-appendable one on Vercel', () => {
+    const previous = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      expect(
+        ip({
+          'x-vercel-forwarded-for': '203.0.113.1',
+          'x-forwarded-for': '6.6.6.6',
+        })
+      ).toBe('203.0.113.1');
+      expect(
+        ip({ 'x-real-ip': '203.0.113.2', 'x-forwarded-for': '6.6.6.6' })
+      ).toBe('203.0.113.2');
+      expect(ip({ 'x-forwarded-for': '198.51.100.7, 10.0.0.1' })).toBe(
+        '198.51.100.7'
+      );
+    } finally {
+      if (previous === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = previous;
+    }
+  });
+  it('outside Vercel ignores x-vercel-* and uses the rightmost forwarded hop', () => {
     expect(
       ip({
-        'x-vercel-forwarded-for': '203.0.113.1',
-        'x-forwarded-for': '6.6.6.6',
+        'x-vercel-forwarded-for': '1.2.3.4',
+        'x-forwarded-for': '6.6.6.6, 198.51.100.7',
       })
-    ).toBe('203.0.113.1');
-    expect(
-      ip({ 'x-real-ip': '203.0.113.2', 'x-forwarded-for': '6.6.6.6' })
-    ).toBe('203.0.113.2');
-  });
-  it('falls back to the first forwarded hop and supports IPv6', () => {
-    expect(ip({ 'x-forwarded-for': '198.51.100.7, 10.0.0.1' })).toBe(
-      '198.51.100.7'
-    );
+    ).toBe('198.51.100.7');
     expect(ip({ 'x-real-ip': '2001:db8::1' })).toBe('2001:db8::1');
   });
   it('returns "unknown" for missing or hostile values', () => {
@@ -122,5 +135,20 @@ describe('sanitizeHtml', () => {
     expect(out).toContain('<h2 class="t">Oi</h2>');
     expect(out).not.toMatch(/script|onclick|onerror|javascript:/i);
     expect(out).toContain('rel="noopener noreferrer"');
+  });
+});
+
+describe('sanitizeHtml hardening (OWASP 2026-12-25, L6)', () => {
+  it('drops id attributes and non-raster data: image sources', () => {
+    const out = sanitizeHtml(
+      '<div id="x" class="y"><img src="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="></div>'
+    );
+    expect(out).not.toContain('id="x"');
+    expect(out).not.toContain('data:image/svg');
+    expect(out).toContain('class="y"');
+  });
+  it('keeps raster data: images', () => {
+    const out = sanitizeHtml('<img src="data:image/png;base64,AAAA">');
+    expect(out).toContain('data:image/png');
   });
 });

@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Do not advertise the framework (OWASP 2026-12-25, L7).
+  poweredByHeader: false,
+
   // Fix Turbopack workspace root detection
   turbopack: {
     root: __dirname,
@@ -49,6 +52,7 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60,
     dangerouslyAllowSVG: true,
+    contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
 

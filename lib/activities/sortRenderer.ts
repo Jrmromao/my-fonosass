@@ -61,7 +61,7 @@ export function buildSortHtml(
       return `
         <div class="zone" style="border-color:${color}">
           <div class="zone-pill" style="background:${color}">
-            ${escapeHtml(z.label)} <span class="zone-icon">${z.icon}</span>
+            ${escapeHtml(z.label)} <span class="zone-icon">${escapeHtml(String(z.icon ?? ''))}</span>
           </div>
           <div class="zone-slots">${slots}</div>
         </div>`;
