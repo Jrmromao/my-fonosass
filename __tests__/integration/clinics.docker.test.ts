@@ -480,6 +480,32 @@ describe('clínicas (real DB)', () => {
 
       const second = (await clinics.getVisibleClinicByHandle('clinica.fotos'))!
         .photos[0];
+
+      // Reorder: exactly the current photos, in any order.
+      const ids = (await clinics.getVisibleClinicByHandle(
+        'clinica.fotos'
+      ))!.photos.map((p) => p.id);
+      const reversed = [...ids].reverse();
+      await clinics.reorderSpacePhotos(owner.id, reversed);
+      expect(
+        (await clinics.getVisibleClinicByHandle('clinica.fotos'))!.photos.map(
+          (p) => p.id
+        )
+      ).toEqual(reversed);
+      await expect(
+        clinics.reorderSpacePhotos(owner.id, reversed.slice(1))
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        clinics.reorderSpacePhotos(owner.id, [
+          ...reversed.slice(1),
+          first.id, // removed above
+        ])
+      ).rejects.toMatchObject({ status: 409 });
+      expect(
+        (await prisma.clinic.findUniqueOrThrow({ where: { id: clinicId } }))
+          .photoKeys
+      ).toHaveLength(3);
+
       await clinics.moderateClinic(clinicId, { action: 'suspend' });
       expect(
         await clinics.getVisibleSpacePhotoKey('clinica.fotos', second.id)

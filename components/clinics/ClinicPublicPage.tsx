@@ -19,6 +19,7 @@ import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
 import { Check, Clock, MapPin, Navigation, Phone } from 'lucide-react';
 import Link from 'next/link';
+import { ClinicPhotoCarousel } from './ClinicPhotoCarousel';
 import { ClinicSectionNav, type ClinicSection } from './ClinicSectionNav';
 
 // Colors come from the clinic theme (CSS variables set on the page wrapper,
@@ -32,7 +33,7 @@ const SECTION_TITLE =
   'font-display text-2xl font-bold text-[color:var(--clinic-primary)]';
 
 /** Every section leaves room for the sticky clinic header when jumped to. */
-const SECTION = 'scroll-mt-32 py-10 sm:py-14';
+const SECTION = 'scroll-mt-32 py-8 sm:py-10';
 
 /** Landline or mobile digits -> "(49) 3442-0000" / "(49) 99999-1234". */
 function formatPhone(digits: string): string {
@@ -279,7 +280,7 @@ export function ClinicPublicPage({
 
           {clinic.bio && (
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className={SECTION}>
+              <div className="py-6 sm:py-8">
                 <h2 className="sr-only">Apresentação</h2>
                 <p className="max-w-3xl whitespace-pre-line text-xl leading-relaxed text-neutral-800">
                   {clinic.bio}
@@ -299,93 +300,77 @@ export function ClinicPublicPage({
               <h2 id="t-sobre" className={SECTION_TITLE}>
                 Sobre a clínica
               </h2>
-              <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="space-y-6">
-                  {clinic.story && (
+              {/* Facts first, in one row: no empty column next to a short story. */}
+              {(clinic.foundedYear ||
+                clinic.techLead ||
+                amenities.length > 0) && (
+                <dl className="mt-5 grid gap-x-8 gap-y-4 rounded-3xl bg-[color:var(--clinic-soft)] p-5 text-[color:var(--clinic-on-soft)] sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:p-6">
+                  {clinic.foundedYear && (
                     <div>
-                      <h3 className="text-lg font-semibold text-neutral-900">
-                        Nossa história
-                      </h3>
-                      <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-neutral-800">
-                        {clinic.story}
-                      </p>
+                      <dt className="text-sm font-semibold opacity-80">
+                        Atendendo desde
+                      </dt>
+                      <dd className="font-display text-2xl font-bold">
+                        {clinic.foundedYear}
+                      </dd>
                     </div>
                   )}
-                  {clinic.photos.length > 0 && (
+                  {clinic.techLead && (
                     <div>
-                      <h3 className="text-lg font-semibold text-neutral-900">
-                        Nosso espaço
-                      </h3>
-                      <ul className="mt-3 grid grid-cols-2 gap-3">
-                        {clinic.photos.map((photo, i) => (
-                          <li key={photo.id}>
-                            <img
-                              src={photo.url}
-                              alt={`Foto ${i + 1} do espaço da ${clinic.name}`}
-                              width={600}
-                              height={450}
-                              loading="lazy"
-                              className="aspect-[4/3] w-full rounded-2xl object-cover"
-                            />
-                          </li>
-                        ))}
-                      </ul>
+                      <dt className="text-sm font-semibold opacity-80">
+                        Responsável técnica
+                      </dt>
+                      <dd className="text-base font-semibold">
+                        {clinic.techLead.name}
+                        <span className="block text-sm font-normal">
+                          CRFa {clinic.techLead.crfa}
+                        </span>
+                      </dd>
                     </div>
                   )}
+                  {amenities.length > 0 && (
+                    <div>
+                      <dt className="text-sm font-semibold opacity-80">
+                        Estrutura
+                      </dt>
+                      <dd>
+                        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                          {amenities.map((label) => (
+                            <li
+                              key={label}
+                              className="flex items-center gap-1.5 text-sm"
+                            >
+                              <Check className="h-4 w-4 shrink-0" aria-hidden />
+                              {label}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+              {clinic.story && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold text-neutral-900">
+                    Nossa história
+                  </h3>
+                  <p className="mt-2 max-w-3xl whitespace-pre-line text-base leading-relaxed text-neutral-800">
+                    {clinic.story}
+                  </p>
                 </div>
-                {(clinic.foundedYear ||
-                  clinic.techLead ||
-                  amenities.length > 0) && (
-                  <dl className="space-y-5 self-start rounded-3xl bg-[color:var(--clinic-soft)] p-6 text-[color:var(--clinic-on-soft)]">
-                    {clinic.foundedYear && (
-                      <div>
-                        <dt className="text-sm font-semibold opacity-80">
-                          Atendendo desde
-                        </dt>
-                        <dd className="font-display text-3xl font-bold">
-                          {clinic.foundedYear}
-                        </dd>
-                      </div>
-                    )}
-                    {clinic.techLead && (
-                      <div>
-                        <dt className="text-sm font-semibold opacity-80">
-                          Responsável técnica
-                        </dt>
-                        <dd className="text-base font-semibold">
-                          {clinic.techLead.name}
-                          <span className="block text-sm font-normal">
-                            CRFa {clinic.techLead.crfa}
-                          </span>
-                        </dd>
-                      </div>
-                    )}
-                    {amenities.length > 0 && (
-                      <div>
-                        <dt className="text-sm font-semibold opacity-80">
-                          Estrutura
-                        </dt>
-                        <dd>
-                          <ul className="mt-2 space-y-1.5">
-                            {amenities.map((label) => (
-                              <li
-                                key={label}
-                                className="flex items-start gap-2 text-base"
-                              >
-                                <Check
-                                  className="mt-1 h-4 w-4 shrink-0"
-                                  aria-hidden
-                                />
-                                {label}
-                              </li>
-                            ))}
-                          </ul>
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-              </div>
+              )}
+              {clinic.photos.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold text-neutral-900">
+                    Nosso espaço
+                  </h3>
+                  <ClinicPhotoCarousel
+                    photos={clinic.photos}
+                    clinicName={clinic.name}
+                  />
+                </div>
+              )}
             </section>
           )}
 
@@ -398,11 +383,11 @@ export function ClinicPublicPage({
               <h2 id="t-atendimentos" className={SECTION_TITLE}>
                 Atendimentos
               </h2>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-4 flex flex-wrap gap-2">
                 {services.map((label) => (
                   <li
                     key={label}
-                    className="rounded-2xl bg-[color:var(--clinic-soft)] px-5 py-4 text-base font-semibold text-[color:var(--clinic-on-soft)]"
+                    className="rounded-full bg-[color:var(--clinic-soft)] px-4 py-2 text-base font-semibold text-[color:var(--clinic-on-soft)]"
                   >
                     {label}
                   </li>
@@ -420,7 +405,7 @@ export function ClinicPublicPage({
               <h2 id="t-equipe" className={SECTION_TITLE}>
                 Equipe
               </h2>
-              <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {clinic.team.map((member) => (
                   <li key={member.slug}>
                     <Link
@@ -462,7 +447,7 @@ export function ClinicPublicPage({
             <h2 id="t-contato" className={SECTION_TITLE}>
               Contato e endereço
             </h2>
-            <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
               <div className="space-y-4 text-base text-neutral-800">
                 {/* Address as text too, not only in the map link (accessibility). */}
                 <p className="flex items-start gap-2">

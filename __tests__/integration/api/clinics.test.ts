@@ -228,6 +228,7 @@ const mockService = {
   getOwnSpacePhotoKey: jest.fn(
     async (_o: string, _id: string) => null as string | null
   ),
+  reorderSpacePhotos: jest.fn(async (_o: string, _ids: string[]) => clinicRow),
 };
 jest.mock('@/lib/clinics/service', () => ({
   getOwnClinic: (o: string) => mockService.getOwnClinic(o),
@@ -253,6 +254,8 @@ jest.mock('@/lib/clinics/service', () => ({
     mockService.getVisibleSpacePhotoKey(h, id),
   getOwnSpacePhotoKey: (o: string, id: string) =>
     mockService.getOwnSpacePhotoKey(o, id),
+  reorderSpacePhotos: (o: string, ids: string[]) =>
+    mockService.reorderSpacePhotos(o, ids),
 }));
 const mockS3Send = jest.fn(async (_c: unknown) => ({
   Body: { transformToByteArray: async () => new Uint8Array([82, 73, 70, 70]) },
@@ -1109,6 +1112,27 @@ describe('photos of the space (docs/specs/clinica-site, R6)', () => {
     expect(
       (await upload(new Blob([await png()], { type: 'image/png' }))).status
     ).toBe(401);
+  });
+
+  it('should reorder photos, and refuse a bad list, a stale list or no login', async () => {
+    const OTHER = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    const put = (body: unknown) =>
+      call('painel/clinica/fotos', 'PUT', { body });
+    expect((await put({ order: [OTHER, PHOTO_ID] })).status).toBe(200);
+    expect(mockService.reorderSpacePhotos).toHaveBeenCalledWith('db-user-1', [
+      OTHER,
+      PHOTO_ID,
+    ]);
+    expect((await put({ order: [] })).status).toBe(400);
+    expect((await put({ order: ['../x'] })).status).toBe(400);
+    expect((await put({ order: [PHOTO_ID, PHOTO_ID] })).status).toBe(400);
+    expect((await put({ order: [PHOTO_ID], extra: 1 })).status).toBe(400);
+    mockService.reorderSpacePhotos.mockRejectedValueOnce(
+      new ClinicError(409, 'As fotos mudaram.')
+    );
+    expect((await put({ order: [PHOTO_ID] })).status).toBe(409);
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await put({ order: [PHOTO_ID] })).status).toBe(401);
   });
 
   it('should remove a photo, and refuse malformed ids', async () => {

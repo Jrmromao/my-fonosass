@@ -866,6 +866,39 @@ export async function removeSpacePhoto(
   return updated;
 }
 
+/**
+ * New order of the photos (first = first slide on the page). The list must
+ * hold exactly the current photos; checked under a row lock so an upload or
+ * removal in another tab cannot be lost or brought back.
+ */
+export async function reorderSpacePhotos(
+  ownerId: string,
+  order: string[]
+): Promise<Clinic> {
+  const clinic = await requireOwnClinic(ownerId);
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "public"."clinics" WHERE "id" = ${clinic.id} FOR UPDATE`;
+    const { photoKeys } = await tx.clinic.findUniqueOrThrow({
+      where: { id: clinic.id },
+      select: { photoKeys: true },
+    });
+    const byId = new Map(photoKeys.map((k) => [spacePhotoId(k), k]));
+    if (
+      order.length !== photoKeys.length ||
+      !order.every((id) => byId.has(id))
+    ) {
+      throw new ClinicError(
+        409,
+        'As fotos mudaram em outra janela. Recarregue a página.'
+      );
+    }
+    return tx.clinic.update({
+      where: { id: clinic.id },
+      data: { photoKeys: order.map((id) => byId.get(id)!) },
+    });
+  });
+}
+
 /** S3 key of a photo of a visible clinic. */
 export async function getVisibleSpacePhotoKey(
   handle: string,

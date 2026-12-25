@@ -213,6 +213,38 @@ describe('ClinicPublicPage', () => {
       expect(photos[0].getAttribute('alt')).toBe(
         'Foto 1 do espaço da Clínica Fala'
       );
+      // Carousel: arrows and one dot per photo; the first dot is current.
+      expect(
+        screen.getByRole('region', {
+          name: 'Fotos do espaço da Clínica Fala',
+        })
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Próxima foto' })).toBeTruthy();
+      expect(
+        screen
+          .getByRole('button', { name: 'Ir para a foto 1' })
+          .getAttribute('aria-current')
+      ).toBe('true');
+      expect(
+        screen
+          .getByRole('button', { name: 'Ir para a foto 2' })
+          .getAttribute('aria-current')
+      ).toBeNull();
+    });
+
+    it('should show a single photo without carousel controls', () => {
+      render(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            photos: [{ id: 'p1', url: '/api/clinicas/fotos/clinica.fala/p1' }],
+          }}
+        />
+      );
+      expect(
+        document.getElementById('sobre')!.querySelectorAll('img')
+      ).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Próxima foto' })).toBeNull();
     });
 
     it('should leave out the side box when only the story is filled', () => {

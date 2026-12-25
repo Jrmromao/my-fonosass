@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { normalizeCep } from './address';
 import { normalizeCnpj } from './cnpj';
 import { CLINIC_LIMITS, INVITE_LIMITS } from './options';
-import { CLINIC_AMENITY_IDS, STORY_MAX } from './amenities';
+import { CLINIC_AMENITY_IDS, MAX_CLINIC_PHOTOS, STORY_MAX } from './amenities';
 import { CLINIC_SERVICE_IDS, MAX_CLINIC_SERVICES } from './services';
 import { normalizeCrfa } from '@/lib/public-profile/crfa';
 import { CLINIC_THEMES } from './themes';
@@ -292,3 +292,14 @@ export const moderateClinicSchema = z.discriminatedUnion('action', [
 export type ModerateClinicInput = z.output<typeof moderateClinicSchema>;
 
 export const idSchema = z.string().min(1).max(64);
+
+/** PUT /api/painel/clinica/fotos: every current photo id, in the new order. */
+export const photoOrderSchema = z
+  .object({
+    order: z
+      .array(z.string().regex(/^[0-9a-f-]{36}$/))
+      .min(1)
+      .max(MAX_CLINIC_PHOTOS)
+      .refine((ids) => new Set(ids).size === ids.length),
+  })
+  .strict();

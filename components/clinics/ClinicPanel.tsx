@@ -18,6 +18,15 @@ import {
 import type { TeamView } from '@/lib/clinics/team';
 import { UFS } from '@/lib/geo/ufs';
 import { handleProblem, normalizeHandle } from '@/lib/public-profile/handle';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { ChevronLeft, ChevronRight, ImagePlus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -357,10 +366,11 @@ export function ClinicPanel() {
       });
   };
 
+  /** Add, remove or reorder photos; returns the error to show, or null. */
   const changePhotos = async (
-    action: { add: File } | { remove: string },
+    action: PhotoAction,
     csrf: string
-  ) => {
+  ): Promise<string | null> => {
     setBusy('photo');
     setMessage(null);
     let res: Response | null;
@@ -372,6 +382,12 @@ export function ClinicPanel() {
         headers: { 'X-CSRF-Token': csrf },
         body: formData,
       }).catch(() => null);
+    } else if ('order' in action) {
+      res = await fetch('/api/painel/clinica/fotos', {
+        method: 'PUT',
+        headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: action.order }),
+      }).catch(() => null);
     } else {
       res = await fetch(`/api/painel/clinica/fotos/${action.remove}`, {
         method: 'DELETE',
@@ -380,15 +396,16 @@ export function ClinicPanel() {
     }
     const body = (await res?.json().catch(() => null)) as {
       success: boolean;
+      data?: { clinic: ClinicOwnerView };
       error?: string;
     } | null;
+    // Only the clinic data: reload() would also reset unsaved form edits.
+    const clinic = body?.data?.clinic;
+    if (body?.success && clinic) setData((d) => (d ? { ...d, clinic } : d));
     setBusy(null);
-    if (body?.success) await reload();
-    else
-      setMessage({
-        tone: 'error',
-        text: body?.error ?? 'Não foi possível salvar a foto.',
-      });
+    return body?.success
+      ? null
+      : (body?.error ?? 'Não foi possível salvar a foto.');
   };
 
   if (loading)
@@ -1001,6 +1018,10 @@ function CoverCard({
   );
 }
 
+type PhotoAction = { add: File } | { remove: string } | { order: string[] };
+
+const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
+
 function PhotosCard({
   clinic,
   busy,
@@ -1008,67 +1029,151 @@ function PhotosCard({
 }: {
   clinic: ClinicOwnerView;
   busy: boolean;
-  onChange: (
-    action: { add: File } | { remove: string },
-    csrf: string
-  ) => Promise<void>;
+  onChange: (action: PhotoAction, csrf: string) => Promise<string | null>;
 }) {
   const { csrfToken } = useCSRF();
   const csrf = csrfToken ?? '';
-  const full = clinic.photos.length >= MAX_CLINIC_PHOTOS;
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const photos = clinic.photos;
+  const full = photos.length >= MAX_CLINIC_PHOTOS;
+
+  const run = async (action: PhotoAction) => {
+    setError(null);
+    setError(await onChange(action, csrf));
+  };
+  const move = (from: number, to: number) => {
+    const order = photos.map((p) => p.id);
+    const [id] = order.splice(from, 1);
+    order.splice(to, 0, id);
+    void run({ order });
+  };
+
   return (
     <div className={CARD}>
       <h2 className={H2}>Fotos do espaço</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        Até {MAX_CLINIC_PHOTOS} fotos na aba &ldquo;Sobre&rdquo;. Sem pacientes
-        nas fotos.
+        {photos.length === 0
+          ? 'Nenhuma foto ainda.'
+          : `${photos.length} de ${MAX_CLINIC_PHOTOS} fotos.`}{' '}
+        Aparecem em um carrossel na aba &ldquo;Sobre&rdquo;.
       </p>
-      {clinic.photos.length > 0 && (
-        <ul className="mt-3 grid grid-cols-2 gap-2">
-          {clinic.photos.map((photo, i) => (
+      {photos.length > 0 && (
+        <ul className="mt-3 grid grid-cols-4 gap-1.5">
+          {photos.map((photo, i) => (
             <li key={photo.id}>
               <img
                 src={photo.url}
                 alt={`Foto ${i + 1} do espaço`}
-                width={160}
-                height={120}
-                className="aspect-[4/3] w-full rounded-lg object-cover"
+                width={80}
+                height={60}
+                className="aspect-[4/3] w-full rounded-md object-cover"
               />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void onChange({ remove: photo.id }, csrf)}
-                className="mt-1 w-full text-xs font-medium text-neutral-600 hover:text-neutral-900"
-              >
-                Remover foto {i + 1}
-              </button>
             </li>
           ))}
         </ul>
       )}
-      <label
-        className={`${SECONDARY} mt-3 w-full ${full ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setError(null);
+        }}
       >
-        {busy
-          ? 'Enviando…'
-          : full
-            ? 'Limite de fotos atingido'
-            : 'Adicionar foto'}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
-          disabled={busy || full}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void onChange({ add: file }, csrf);
-            e.target.value = '';
-          }}
-        />
-      </label>
-      <p className="mt-2 text-xs text-neutral-500">
-        JPG, PNG ou WebP, até 5 MB cada.
-      </p>
+        <DialogTrigger asChild>
+          <button type="button" className={`${SECONDARY} mt-3 w-full`}>
+            {photos.length === 0 ? 'Adicionar fotos' : 'Gerenciar fotos'}
+          </button>
+        </DialogTrigger>
+        <DialogContent className="max-w-2xl bg-white">
+          <DialogHeader>
+            <DialogTitle>Fotos do espaço</DialogTitle>
+            <DialogDescription>
+              Até {MAX_CLINIC_PHOTOS} fotos. A primeira abre o carrossel na
+              página. Sem pacientes nas fotos.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {photos.map((photo, i) => (
+              <li
+                key={photo.id}
+                className="rounded-xl border border-neutral-200 p-1.5"
+              >
+                <div className="relative">
+                  <img
+                    src={photo.url}
+                    alt={`Foto ${i + 1} do espaço`}
+                    width={160}
+                    height={120}
+                    className="aspect-[4/3] w-full rounded-lg object-cover"
+                  />
+                  <span className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 text-xs font-semibold text-white">
+                    {i + 1}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between">
+                  <button
+                    type="button"
+                    disabled={busy || i === 0}
+                    onClick={() => move(i, i - 1)}
+                    aria-label={`Mover foto ${i + 1} para antes`}
+                    className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run({ remove: photo.id })}
+                    aria-label={`Remover foto ${i + 1}`}
+                    className="rounded-md p-1.5 text-neutral-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || i === photos.length - 1}
+                    onClick={() => move(i, i + 1)}
+                    aria-label={`Mover foto ${i + 1} para depois`}
+                    className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                  </button>
+                </div>
+              </li>
+            ))}
+            {!full && (
+              <li>
+                <label
+                  className={`flex aspect-[4/3] h-full min-h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-neutral-300 text-sm font-medium text-neutral-600 hover:border-neutral-400 hover:text-neutral-900 ${busy ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}
+                >
+                  <ImagePlus className="h-5 w-5" aria-hidden />
+                  {busy ? 'Salvando…' : 'Adicionar foto'}
+                  <input
+                    type="file"
+                    accept={PHOTO_ACCEPT}
+                    className="sr-only"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void run({ add: file });
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </li>
+            )}
+          </ul>
+          {error && (
+            <p role="alert" className="text-sm font-medium text-red-700">
+              {error}
+            </p>
+          )}
+          <p className="text-xs text-neutral-500">
+            JPG, PNG ou WebP, até 5 MB cada. As mudanças são salvas na hora.
+          </p>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
