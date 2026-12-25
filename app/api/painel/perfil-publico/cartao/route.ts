@@ -1,5 +1,7 @@
 import { apiError, NO_STORE_HEADERS } from '@/lib/api/response';
 import { contentDisposition } from '@/lib/files/filename';
+import { createS3Client } from '@/lib/files/s3Client';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { findCityByCode } from '@/lib/geo/municipios';
 import { logger } from '@/lib/logger';
 import { buildBusinessCardPdf } from '@/lib/public-profile/businessCard';
@@ -11,6 +13,21 @@ import type { NextRequest } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+/** Profile photo from the private bucket; the card falls back to the initial. */
+async function loadPhoto(key: string): Promise<Uint8Array | null> {
+  try {
+    const object = await createS3Client().send(
+      new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET_NAME, Key: key })
+    );
+    return (await object.Body?.transformToByteArray()) ?? null;
+  } catch (error) {
+    logger.warn('public-profile', 'Business card without photo', {
+      error: error instanceof Error ? error.name : 'unknown',
+    });
+    return null;
+  }
+}
 
 /**
  * Print-ready business card (A4, 10 cards of 9 x 5 cm, cut marks). Only
@@ -48,6 +65,7 @@ export async function GET(request: NextRequest) {
       cityLabel: city ? `${city.name}/${profile.uf}` : profile.uf,
       specialties: profile.specialties.map(specialtyLabel).slice(0, 3),
       profileUrl,
+      photo: profile.photoKey ? await loadPhoto(profile.photoKey) : null,
     });
     return new Response(Buffer.from(pdf), {
       headers: {

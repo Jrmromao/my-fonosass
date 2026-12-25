@@ -6,8 +6,10 @@ import {
   CARD,
   displayUrl,
   GRID,
+  WHATSAPP_PATH,
 } from '@/lib/public-profile/businessCard';
 import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import sharp from 'sharp';
 
 const base = {
   displayName: 'Ana Luíza Souza',
@@ -42,19 +44,47 @@ describe('buildBusinessCardPdf', () => {
     expect((841.89 - CARD.height * GRID.rows) / 2).toBeGreaterThan(10 * MM);
   });
 
-  it('should put the QR code on the backs only, embedded once', async () => {
-    const doc = await PDFDocument.load(await buildBusinessCardPdf(base));
-    const imageRefs = (index: number) => {
-      const xobjects = doc
-        .getPage(index)
-        .node.Resources()
-        ?.lookupMaybe(PDFName.of('XObject'), PDFDict);
-      return xobjects ? xobjects.values().map((v) => v.toString()) : [];
+  it('should put the images on the backs only: QR code and logo, plus the photo when there is one', async () => {
+    const refs = async (photo?: Uint8Array) => {
+      const doc = await PDFDocument.load(
+        await buildBusinessCardPdf({ ...base, photo })
+      );
+      return [0, 1].map((index) => {
+        const xobjects = doc
+          .getPage(index)
+          .node.Resources()
+          ?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+        return xobjects ? xobjects.values().map((v) => v.toString()) : [];
+      });
     };
-    expect(imageRefs(0)).toEqual([]);
-    const back = imageRefs(1);
-    expect(back).toHaveLength(10); // one per card
-    expect(new Set(back).size).toBe(1); // the same embedded image
+    const [front, back] = await refs();
+    expect(front).toEqual([]); // the WhatsApp glyph is a vector path
+    expect(back).toHaveLength(20); // QR + logo on each of the 10 cards
+    expect(new Set(back).size).toBe(2); // each embedded once
+
+    const photo = await sharp({
+      create: { width: 64, height: 64, channels: 3, background: '#888888' },
+    })
+      .webp()
+      .toBuffer();
+    const [, withPhoto] = await refs(photo);
+    expect(withPhoto).toHaveLength(30);
+    expect(new Set(withPhoto).size).toBe(3);
+  });
+
+  it('should fall back to the initial when the photo cannot be read', async () => {
+    const bytes = await buildBusinessCardPdf({
+      ...base,
+      photo: new Uint8Array([1, 2, 3]),
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+  });
+
+  it('should spell out the arc flags of the WhatsApp glyph (pdf-lib writes NaN for "0 01")', () => {
+    // Regression: the compact form from the SVG icon ("a9.87 9.87 0 01-5.03")
+    // drew a broken icon and made PDF readers report syntax errors.
+    expect(WHATSAPP_PATH).not.toMatch(/\s0\s0[01][-\d.]/);
+    expect(WHATSAPP_PATH.match(/[aA]/g)).toHaveLength(6);
   });
 
   it('should not fail on long names or characters the PDF font cannot encode', async () => {
