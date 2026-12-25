@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
-const BUTTON = `inline-flex h-11 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
+const BUTTON = `inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 ${focusRing}`;
+const PRIMARY_BUTTON = `inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-coral-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-coral-800 ${focusRing}`;
 
 /**
  * "Seu link" (docs/specs/encurtador-perfil, R4, R7): the short link with
@@ -58,19 +59,49 @@ export function ShortLinkCard({
     }
   };
 
+  // "uat.almq.link/" and "@handle" on their own lines: a long handle never
+  // breaks mid-word in the narrow sidebar.
+  const at = shown.indexOf('/@');
+  const domainPart = at >= 0 ? shown.slice(0, at + 1) : '';
+  const handlePart = at >= 0 ? shown.slice(at + 1) : shown;
+
   return (
     <div className={className}>
       <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-neutral-100">
         Seu link
       </h2>
       <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-        Curto, para a bio do Instagram, o WhatsApp e materiais impressos.
+        Para a bio do Instagram, o WhatsApp e materiais impressos.
       </p>
-      <p className="mt-3 break-all rounded-xl bg-neutral-50 px-3 py-2 font-semibold text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
-        {shown}
-      </p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={copy} className={BUTTON}>
+
+      <div className="mt-4 flex flex-col items-center rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-center dark:border-neutral-700 dark:bg-neutral-800">
+        <div className="flex h-40 w-40 items-center justify-center rounded-xl bg-white p-2 shadow-sm">
+          {qr ? (
+            <img
+              src={qr}
+              alt={`QR code do link ${shown}`}
+              width={144}
+              height={144}
+              className="h-36 w-36"
+            />
+          ) : (
+            <span className="text-xs text-neutral-500">Gerando QR code…</span>
+          )}
+        </div>
+        <p className="mt-3 max-w-full text-sm leading-snug">
+          {domainPart && (
+            <span className="block text-neutral-500 dark:text-neutral-400">
+              {domainPart}
+            </span>
+          )}
+          <span className="block font-semibold text-neutral-900 [overflow-wrap:anywhere] dark:text-neutral-100">
+            {handlePart}
+          </span>
+        </p>
+      </div>
+
+      <div className="mt-3 grid gap-2">
+        <button type="button" onClick={copy} className={PRIMARY_BUTTON}>
           {copied ? (
             <Check className="h-4 w-4" aria-hidden />
           ) : (
@@ -90,18 +121,12 @@ export function ShortLinkCard({
           </button>
         )}
       </div>
-      <p aria-live="polite" className="mt-2 min-h-5 text-sm text-neutral-700">
+      <p
+        aria-live="polite"
+        className="mt-2 min-h-5 text-center text-sm text-neutral-700 dark:text-neutral-200"
+      >
         {copied ? 'Link copiado!' : ''}
       </p>
-      {qr && (
-        <img
-          src={qr}
-          alt={`QR code do link ${shown}`}
-          width={128}
-          height={128}
-          className="mt-1 h-32 w-32 rounded-lg border border-neutral-200"
-        />
-      )}
     </div>
   );
 }

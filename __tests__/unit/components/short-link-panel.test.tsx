@@ -19,7 +19,9 @@ describe('ShortLinkCard', () => {
     render(
       <ShortLinkCard url="https://almq.link/@ana.souza" handle="ana.souza" />
     );
-    expect(screen.getByText('almq.link/@ana.souza')).toBeTruthy();
+    // Domain and @handle on separate lines (a long handle never breaks mid-word).
+    expect(screen.getByText('almq.link/')).toBeTruthy();
+    expect(screen.getByText('@ana.souza')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Copiar link' }));
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith('https://almq.link/@ana.souza')
