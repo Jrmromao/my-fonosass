@@ -23,6 +23,7 @@ files under `.agents/` (or `DESIGN_SYSTEM.md`), never the symlinks.
 | `design-system.md` | `.kiro/design-system.md` | Pointer to `DESIGN_SYSTEM.md` |
 | `steering/testing.md` | `.kiro/steering/testing.md` | Tests are mandatory; keep tests and write them unprompted |
 | `steering/api-and-logging.md` | `.kiro/steering/api-and-logging.md` | `apiOk`/`apiError`, `logger`, LGPD |
+| `steering/security.md` | `.kiro/steering/security.md` | Security checks for every bug fix and feature |
 | `skills/db-ops/SKILL.md` | `.kiro/skills/db-ops/SKILL.md` | Skill `db-ops`: migrations-only DB workflow, `.env.db`, `scripts/db.sh` |
 | `opencode.jsonc` | `opencode.jsonc` | OpenCode project config |
 | `AGENTS.md` | `AGENTS.md` | This entry point |
@@ -46,6 +47,7 @@ they are superseded and contain stale values (e.g. old `orange-500` brand colour
 
 ## Critical rules (never break)
 
+- **Security checks** for every bug fix and feature: read and apply `.agents/steering/security.md`.
 - **Portuguese (pt-BR)** for all user-facing text: accents, grammar, zero emojis, no English in UI.
 - **Migrations only**: `yarn prisma migrate dev --name <desc>`. Never `db push`, `db execute`, raw SQL, or editing applied migrations.
 - **Never use `any`** in TypeScript — use `unknown` + type guards.
