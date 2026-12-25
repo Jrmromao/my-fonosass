@@ -239,6 +239,43 @@ describe('MyClinics', () => {
     );
   });
 
+  it('should let her join keeping her own subscription, without the confirmation box', async () => {
+    fetchMock.mockResolvedValueOnce({
+      json: async () => invitesResponse('2027-01-20T12:00:00.000Z'),
+    });
+    render(<MyClinics />);
+    const keep = await screen.findByRole('button', {
+      name: 'Entrar e manter a minha assinatura',
+    });
+    expect((keep as HTMLButtonElement).disabled).toBe(false);
+    fetchMock.mockResolvedValueOnce({
+      json: async () => ({ success: true, data: {} }),
+    });
+    fetchMock.mockResolvedValueOnce({
+      json: async () => invitesResponse(null),
+    });
+    fireEvent.click(keep);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/painel/convites-clinica/m1/aceitar',
+        expect.objectContaining({ body: JSON.stringify({ keepOwn: true }) })
+      )
+    );
+  });
+
+  it('should not offer "manter a minha assinatura" to someone without one', async () => {
+    fetchMock.mockResolvedValueOnce({
+      json: async () => invitesResponse(null),
+    });
+    render(<MyClinics />);
+    await screen.findByRole('button', { name: 'Aceitar' });
+    expect(
+      screen.queryByRole('button', {
+        name: 'Entrar e manter a minha assinatura',
+      })
+    ).toBeNull();
+  });
+
   it('should accept without confirmation when there is no own subscription', async () => {
     fetchMock.mockResolvedValueOnce({
       json: async () => invitesResponse(null),
@@ -300,6 +337,51 @@ describe('MyClinics', () => {
 });
 
 describe('ClinicTeam', () => {
+  it('should show the clinic how billing turned out after she accepted', () => {
+    const base = {
+      status: 'ACTIVE' as const,
+      pendingBilling: null,
+      email: null,
+      handle: null,
+      invitedAt: '2026-12-24T12:00:00.000Z',
+      expiresAt: null,
+      accessUntil: null,
+    };
+    render(
+      <ClinicTeam
+        team={{
+          seatLimit: 5,
+          seatsUsed: 1,
+          members: [
+            {
+              ...base,
+              id: 'm1',
+              billing: 'CLINIC',
+              name: 'Ana Souza',
+              acceptedAt: '2026-12-25T12:00:00.000Z',
+              ownSubscriptionEndsAt: '2027-01-20T12:00:00.000Z',
+            },
+            {
+              ...base,
+              id: 'm2',
+              billing: 'SELF',
+              name: 'Bia Lima',
+              acceptedAt: '2026-12-25T12:00:00.000Z',
+              ownSubscriptionEndsAt: null,
+            },
+          ],
+        }}
+        onChange={async () => undefined}
+      />
+    );
+    expect(
+      screen.getByText(
+        /Assinatura própria até 20\/01\/2027; depois, acesso pela clínica/
+      )
+    ).toBeTruthy();
+    expect(screen.getByText(/Na equipe desde 25\/12\/2026/)).toBeTruthy();
+  });
+
   it('should not offer "A clínica paga" when the seats are full', () => {
     render(
       <ClinicTeam
@@ -333,6 +415,8 @@ describe('ClinicTeam', () => {
               invitedAt: '2026-12-24T12:00:00.000Z',
               expiresAt: '2027-01-07T12:00:00.000Z',
               accessUntil: null,
+              acceptedAt: null,
+              ownSubscriptionEndsAt: null,
             },
           ],
         }}

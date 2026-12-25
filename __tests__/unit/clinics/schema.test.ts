@@ -145,6 +145,11 @@ describe('other clinic schemas', () => {
     expect(
       acceptInviteSchema.safeParse({ confirmOwnCancel: false }).success
     ).toBe(false);
+    expect(acceptInviteSchema.safeParse({ keepOwn: true }).success).toBe(true);
+    expect(
+      acceptInviteSchema.safeParse({ keepOwn: true, confirmOwnCancel: true })
+        .success
+    ).toBe(false);
     expect(continueSchema.safeParse({ choice: 'FREE_ACCOUNT' }).success).toBe(
       true
     );

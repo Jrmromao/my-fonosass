@@ -46,6 +46,7 @@ export async function POST(
       verifiedEmail: email,
       memberId: id.data,
       confirmOwnCancel: body.data.confirmOwnCancel === true,
+      keepOwn: body.data.keepOwn === true,
     });
     await recordAudit({
       action: AuditAction.CLINIC_MEMBER_ACCEPT,
@@ -54,6 +55,7 @@ export async function POST(
       targetType: 'ClinicMember',
       targetId: id.data,
       metadata: {
+        result: result.result,
         ownCancelScheduled: result.ownCancelScheduled,
         ownSubscriptionEndsAt:
           result.ownSubscriptionEndsAt?.toISOString() ?? null,
@@ -63,6 +65,7 @@ export async function POST(
     return apiOk(
       {
         accepted: true,
+        result: result.result,
         ownCancelScheduled: result.ownCancelScheduled,
         ownSubscriptionEndsAt:
           result.ownSubscriptionEndsAt?.toISOString() ?? null,

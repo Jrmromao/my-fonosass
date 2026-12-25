@@ -631,6 +631,7 @@ describe('professional routes', () => {
       verifiedEmail: 'ana@example.com',
       memberId: 'm1',
       confirmOwnCancel: true,
+      keepOwn: false,
     });
     expect(mockAudit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'clinic.member.accept' })
@@ -665,6 +666,22 @@ describe('professional routes', () => {
       ).status
     ).toBe(400);
     expect(mockTeam.acceptInvite).not.toHaveBeenCalled();
+  });
+
+  it('should pass "Entrar e manter a minha assinatura" through, and refuse both options at once', async () => {
+    const ok = await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+      params: { id: 'm1' },
+      body: { keepOwn: true },
+    });
+    expect(ok.status).toBe(200);
+    expect(mockTeam.acceptInvite).toHaveBeenCalledWith(
+      expect.objectContaining({ keepOwn: true, confirmOwnCancel: false })
+    );
+    const both = await call('painel/convites-clinica/[id]/aceitar', 'POST', {
+      params: { id: 'm1' },
+      body: { keepOwn: true, confirmOwnCancel: true },
+    });
+    expect(both.status).toBe(400);
   });
 
   it('should map acceptance refusals: own-cancel confirmation (400), expired (410), Stripe (502)', async () => {

@@ -207,8 +207,15 @@ export const changeBillingSchema = z
 
 /** POST /api/painel/convites-clinica/[id]/aceitar (R4c). */
 export const acceptInviteSchema = z
-  .object({ confirmOwnCancel: z.literal(true).optional() })
-  .strict();
+  .object({
+    confirmOwnCancel: z.literal(true).optional(),
+    /** Join keeping her own subscription ("Só vincular"). */
+    keepOwn: z.literal(true).optional(),
+  })
+  .strict()
+  .refine((b) => !(b.confirmOwnCancel && b.keepOwn), {
+    message: 'Escolha uma opção só.',
+  });
 
 /** POST /api/painel/clinicas/[id]/continuar (R4d). */
 export const continueSchema = z

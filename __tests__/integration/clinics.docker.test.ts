@@ -28,6 +28,14 @@ const mockEmail = {
   ),
   sendClinicAccessEnded: jest.fn(async (_i: unknown) => undefined),
   sendClinicPaymentResumed: jest.fn(async (_i: unknown) => undefined),
+  sendClinicInviteAccepted: jest.fn(
+    async (_i: {
+      to: string;
+      memberName: string;
+      result: string;
+      ownSubscriptionEndsAt: Date | null;
+    }) => undefined
+  ),
 };
 jest.mock('@/services/emailService', () => ({ EmailService: mockEmail }));
 const mockStripeUpdate = jest.fn(
@@ -624,6 +632,66 @@ describe('clínicas (real DB)', () => {
         (await prisma.clinicMember.findUniqueOrThrow({ where: { id } }))
           .ownCancelScheduled
       ).toBe(true);
+    });
+
+    it('should let her join a paid invitation keeping her own subscription (no Stripe, no seat)', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      await clinics.setSeatLimit(clinicId, 1);
+      const pro = await makeUser({ sub: { paymentId: 'sub_keep_own' } });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(1); // reserved
+
+      const result = await team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+        confirmOwnCancel: false,
+        keepOwn: true,
+      });
+      expect(result).toMatchObject({
+        result: 'self',
+        ownCancelScheduled: false,
+      });
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+      const row = await prisma.clinicMember.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(row).toMatchObject({ status: 'ACTIVE', billing: 'SELF' });
+      expect((await team.getTeam(clinicId)).seatsUsed).toBe(0); // seat freed
+      expect(mockEmail.sendClinicInviteAccepted).toHaveBeenCalledWith(
+        expect.objectContaining({ to: owner.email, result: 'self' })
+      );
+    });
+
+    it('should tell the owner, only after she accepts, when her own subscription runs first', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const end = new Date(Date.now() + 20 * DAY);
+      const pro = await makeUser({ sub: { paymentId: 'sub_runs_first', end } });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      // Before accepting, the team shows only the typed e-mail.
+      const before = (await team.getTeam(clinicId)).members[0];
+      expect(before).toMatchObject({
+        status: 'INVITED',
+        ownSubscriptionEndsAt: null,
+        name: null,
+      });
+      expect(mockEmail.sendClinicInviteAccepted).not.toHaveBeenCalled();
+
+      await team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+        confirmOwnCancel: true,
+      });
+      const after = (await team.getTeam(clinicId)).members[0];
+      expect(after.ownSubscriptionEndsAt).toBe(end.toISOString());
+      expect(after.acceptedAt).not.toBeNull();
+      expect(mockEmail.sendClinicInviteAccepted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          result: 'paid_after_own',
+          ownSubscriptionEndsAt: end,
+        })
+      );
     });
 
     it('should not touch Stripe for test subscriptions or already-cancelled ones', async () => {

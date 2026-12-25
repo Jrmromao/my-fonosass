@@ -35,6 +35,12 @@ function rowStatus(m: TeamRow): string {
   if (m.accessUntil) {
     return `Acesso pago pela clínica até ${formatDateBR(m.accessUntil)}`;
   }
+  if (m.ownSubscriptionEndsAt) {
+    return `Assinatura própria até ${formatDateBR(m.ownSubscriptionEndsAt)}; depois, acesso pela clínica`;
+  }
+  if (m.acceptedAt) {
+    return `Na equipe desde ${formatDateBR(m.acceptedAt)}`;
+  }
   return 'Na equipe';
 }
 

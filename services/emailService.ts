@@ -417,6 +417,38 @@ export class EmailService {
     });
   }
 
+  /**
+   * A professional accepted the invitation: tell the owner how billing turned
+   * out (sent only after she accepted, so nothing leaks before, R3).
+   */
+  static async sendClinicInviteAccepted(input: {
+    to: string;
+    ownerName: string;
+    memberName: string;
+    clinicName: string;
+    result: 'paid' | 'paid_after_own' | 'self';
+    ownSubscriptionEndsAt: Date | null;
+  }) {
+    const name = escapeHtml(input.memberName);
+    const outcome =
+      input.result === 'paid_after_own' && input.ownSubscriptionEndsAt
+        ? `Ela já tinha assinatura própria, que termina em <strong>${formatDateBR(input.ownSubscriptionEndsAt)}</strong>. Depois disso, o acesso dela passa a ser pela clínica.`
+        : input.result === 'self'
+          ? 'Ela preferiu manter a própria assinatura: aparece na equipe como "Só vincular" e não ocupa vaga da clínica.'
+          : 'A partir de agora, o acesso dela é pago pela clínica.';
+    await sendFromEliane('Clinic invite accepted', {
+      to: input.to,
+      subject: `${input.memberName} entrou na equipe da ${input.clinicName}`,
+      html: baseTemplate(`
+        ${greeting(input.ownerName)}
+        <p><strong>${name}</strong> aceitou o convite e já faz parte da equipe da <strong>${escapeHtml(input.clinicName)}</strong>.</p>
+        ${infoBox(outcome)}
+        ${button(`${APP_URL}/painel/clinica`, 'Ver a equipe')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
   /** The clinic wants to start paying for an existing team member (R4c). */
   static async sendClinicBillingRequest(input: {
     to: string;

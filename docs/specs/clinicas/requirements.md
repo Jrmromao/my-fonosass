@@ -152,6 +152,13 @@ que já assina, quero saber o que muda na minha cobrança antes de aceitar.
   depois a vaga.
 - O sistema NÃO DEVE mudar a cobrança da profissional sem o aceite explícito
   dela (o aceite fica registrado na auditoria).
+- QUANDO a profissional convidada com "A clínica paga" já tiver assinatura
+  própria, ela DEVE poder escolher "Entrar e manter a minha assinatura": entra
+  na equipe como "Só vincular", sem ocupar vaga e sem mudança no Stripe.
+- QUANDO a profissional aceitar, a responsável DEVE ser avisada por e-mail e
+  ver na equipe como ficou a cobrança (a clínica paga; assinatura própria até
+  a data e depois a vaga; ou "Só vincular"). Essa informação só aparece depois
+  do aceite, para não revelar antes se o e-mail já tinha conta (R3).
 - QUANDO a responsável trocar uma profissional ativa de um tipo para o outro,
   o sistema DEVE avisar a profissional por e-mail; de "Só vincular" para "A
   clínica paga" vale a mesma regra de aceite acima.

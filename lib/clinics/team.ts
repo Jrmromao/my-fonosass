@@ -117,6 +117,10 @@ export interface TeamRow {
   invitedAt: string;
   expiresAt: string | null;
   accessUntil: string | null;
+  /** When she joined (shown to the owner only after she accepted). */
+  acceptedAt: string | null;
+  /** Her own subscription ends on this date; then the clinic seat takes over. */
+  ownSubscriptionEndsAt: string | null;
 }
 
 export interface TeamView {
@@ -143,6 +147,7 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
         select: {
           fullName: true,
           publicProfile: { select: { slug: true } },
+          subscriptions: { select: { currentPeriodEnd: true } },
         },
       },
     },
@@ -163,6 +168,14 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
       invitedAt: m.invitedAt.toISOString(),
       expiresAt: m.status === 'INVITED' ? m.expiresAt.toISOString() : null,
       accessUntil: m.accessUntil?.toISOString() ?? null,
+      acceptedAt: m.acceptedAt?.toISOString() ?? null,
+      ownSubscriptionEndsAt:
+        m.status === 'ACTIVE' &&
+        m.ownCancelScheduled &&
+        m.user?.subscriptions?.currentPeriodEnd &&
+        m.user.subscriptions.currentPeriodEnd > now
+          ? m.user.subscriptions.currentPeriodEnd.toISOString()
+          : null,
     })),
   };
 }
@@ -537,10 +550,12 @@ export async function acceptInvite(params: {
   verifiedEmail: string;
   memberId: string;
   confirmOwnCancel: boolean;
-}): Promise<{
-  ownCancelScheduled: boolean;
-  ownSubscriptionEndsAt: Date | null;
-}> {
+  /**
+   * "Entrar e manter a minha assinatura": join a "A clínica paga" invitation
+   * as "Só vincular" (no seat, her billing untouched).
+   */
+  keepOwn?: boolean;
+}): Promise<AcceptOutcome> {
   const now = new Date();
   const member = await prisma.clinicMember.findFirst({
     where: {
@@ -577,9 +592,27 @@ export async function acceptInvite(params: {
   }
 
   const isBillingChange = member.status === 'ACTIVE';
-  const paid = isBillingChange
-    ? member.pendingBilling === 'CLINIC'
-    : member.billing === 'CLINIC';
+  // Billing change answered with "keep mine" = decline the change.
+  if (isBillingChange && params.keepOwn) {
+    await prisma.clinicMember.update({
+      where: { id: member.id },
+      data: { pendingBilling: null },
+    });
+    await notifyOwnerOfAcceptance(member.clinicId, params.userId, {
+      result: 'self',
+      ownSubscriptionEndsAt: null,
+    });
+    return {
+      result: 'self',
+      ownCancelScheduled: false,
+      ownSubscriptionEndsAt: null,
+    };
+  }
+  const paid =
+    !params.keepOwn &&
+    (isBillingChange
+      ? member.pendingBilling === 'CLINIC'
+      : member.billing === 'CLINIC');
 
   if (!isBillingChange) {
     const clinics = await prisma.clinicMember.count({
@@ -656,6 +689,8 @@ export async function acceptInvite(params: {
               invitedEmail: null, // LGPD: no longer needed
               tokenHash: null,
               ownCancelScheduled: !!own,
+              // Joined keeping her own subscription: frees the reserved seat.
+              ...(params.keepOwn ? { billing: 'SELF' as const } : {}),
             },
       });
     });
@@ -682,10 +717,64 @@ export async function acceptInvite(params: {
     }
     throw error;
   }
-  return {
+  const outcome: AcceptOutcome = {
+    result: !paid ? 'self' : own ? 'paid_after_own' : 'paid',
     ownCancelScheduled: !!own,
     ownSubscriptionEndsAt: own?.periodEnd ?? null,
   };
+  await notifyOwnerOfAcceptance(member.clinicId, params.userId, outcome);
+  return outcome;
+}
+
+export interface AcceptOutcome {
+  /**
+   * paid: the clinic pays from now on; paid_after_own: her own subscription
+   * runs until the date, then the clinic seat; self: she keeps paying herself.
+   */
+  result: 'paid' | 'paid_after_own' | 'self';
+  ownCancelScheduled: boolean;
+  ownSubscriptionEndsAt: Date | null;
+}
+
+/**
+ * Tell the owner how the acceptance turned out. Only after she accepted, so
+ * the clinic never learns whether an address had an account before (R3).
+ * Best effort: a failed e-mail never undoes the acceptance.
+ */
+async function notifyOwnerOfAcceptance(
+  clinicId: string,
+  userId: string,
+  outcome: Pick<AcceptOutcome, 'result' | 'ownSubscriptionEndsAt'>
+): Promise<void> {
+  try {
+    const [clinic, member] = await Promise.all([
+      prisma.clinic.findUnique({
+        where: { id: clinicId },
+        select: {
+          name: true,
+          owner: { select: { email: true, fullName: true } },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { fullName: true },
+      }),
+    ]);
+    if (!clinic || !member) return;
+    const { EmailService } = await import('@/services/emailService');
+    await EmailService.sendClinicInviteAccepted({
+      to: clinic.owner.email,
+      ownerName: clinic.owner.fullName,
+      memberName: member.fullName,
+      clinicName: clinic.name,
+      result: outcome.result,
+      ownSubscriptionEndsAt: outcome.ownSubscriptionEndsAt,
+    });
+  } catch (error) {
+    logger.error('clinics', 'Failed to notify owner of acceptance', error, {
+      clinicId,
+    });
+  }
 }
 
 /** Decline an invitation or a billing change (R4). The clinic is not told why. */

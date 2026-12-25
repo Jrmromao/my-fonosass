@@ -244,6 +244,23 @@ export function MyClinics() {
               >
                 {busy === inv.id ? 'Aceitando…' : 'Aceitar'}
               </button>
+              {needsConfirm && !inv.billingChange && (
+                <button
+                  type="button"
+                  className={SECONDARY}
+                  disabled={busy !== null}
+                  onClick={() =>
+                    run(
+                      inv.id,
+                      `/api/painel/convites-clinica/${inv.id}/aceitar`,
+                      { keepOwn: true },
+                      'Pronto, você está na equipe e continua com a sua assinatura.'
+                    )
+                  }
+                >
+                  Entrar e manter a minha assinatura
+                </button>
+              )}
               <button
                 type="button"
                 className={SECONDARY}
