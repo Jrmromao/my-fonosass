@@ -39,7 +39,7 @@ const mockFindUser = jest.fn(async (_args: unknown) => null as unknown);
 jest.mock('@/app/db', () => ({
   prisma: {
     user: { findUnique: (args: unknown) => mockFindUser(args) },
-    dataExportRequest: { create: async () => ({}) },
+    dataExportRequest: { create: async () => ({}), count: async () => 0 },
   },
 }));
 
@@ -57,6 +57,12 @@ const baseUser = {
   subscriptions: null,
   consentRecords: [],
   downloadHistory: [],
+  resourceDownloads: [],
+  resourceViews: [],
+  resourceRatings: [],
+  downloads: [],
+  dataExportRequests: [],
+  dataCorrectionRequests: [],
   clinic: null,
   clinicMemberships: [],
 };

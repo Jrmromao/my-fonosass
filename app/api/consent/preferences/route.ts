@@ -1,4 +1,5 @@
 import { getDbUserId } from '@/lib/auth/dbUser';
+import { getClientIp } from '@/lib/security/clientIp';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import {
   ConsentPreferences,
@@ -64,7 +65,7 @@ export async function PUT(request: NextRequest) {
     await ConsentService.recordConsent({
       userId: dbUserId,
       preferences,
-      ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
+      ipAddress: getClientIp(request),
       userAgent: request.headers.get('user-agent') ?? undefined,
     });
 

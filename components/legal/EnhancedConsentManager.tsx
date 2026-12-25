@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
+import { useCSRF } from '@/hooks/useCSRF';
 import { ConsentPreferences } from '@/lib/services/consentService';
 import { useUser } from '@clerk/nextjs';
 import {
@@ -45,6 +46,7 @@ export default function EnhancedConsentManager({
   onOpen,
 }: EnhancedConsentManagerProps) {
   const { user } = useUser();
+  const { csrfToken } = useCSRF();
   const [preferences, setPreferences] = useState<ConsentPreferences>({
     dataProcessing: true, // Required for service
     marketingCommunications: false,
@@ -159,7 +161,10 @@ export default function EnhancedConsentManager({
         try {
           const response = await fetch('/api/consent/record', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrfToken ?? '',
+            },
             body: JSON.stringify({ preferences: newPreferences }),
           });
 
@@ -185,7 +190,7 @@ export default function EnhancedConsentManager({
         }
       }
     },
-    [user?.id, preferences, onConsentChange]
+    [user?.id, preferences, onConsentChange, csrfToken]
   );
 
   const handleWithdrawConsent = async (consentType: string) => {

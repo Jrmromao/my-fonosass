@@ -1,4 +1,7 @@
 import { getDbUserId } from '@/lib/auth/dbUser';
+import { recordConsentSchema } from '@/lib/consent/requestSchemas';
+import { getClientIp } from '@/lib/security/clientIp';
+import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
 import { ConsentMethod } from '@prisma/client';
@@ -7,6 +10,13 @@ import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
+    const security = await SecurityMiddleware.apply(request, {
+      requireAuth: true,
+      requireCSRF: true,
+      rateLimitType: 'general',
+    });
+    if (!security.success) return security.response!;
+
     const { userId } = await auth();
 
     if (!userId) {
@@ -16,8 +26,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { preferences } = body;
+    const parsed = recordConsentSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: 'Preferências de consentimento inválidas.' },
+        { status: 400 }
+      );
+    }
+    const { preferences } = parsed.data;
 
     const dbUserId = await getDbUserId(userId);
     if (!dbUserId) {
@@ -30,8 +48,8 @@ export async function POST(request: NextRequest) {
     await ConsentService.recordConsent({
       userId: dbUserId,
       preferences,
-      ipAddress: undefined, // Will be captured server-side
-      userAgent: undefined, // Will be captured server-side
+      ipAddress: getClientIp(request),
+      userAgent: request.headers.get('user-agent') ?? undefined,
       consentMethod: ConsentMethod.GRANULAR,
     });
 

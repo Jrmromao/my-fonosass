@@ -62,6 +62,7 @@ const call = async (body: unknown = { confirmDeletion: true }) => {
 
 const user = (over: Record<string, unknown> = {}) => ({
   id: 'u1',
+  email: 'ana@example.com',
   role: 'USER',
   subscriptions: { paymentId: 'sub_1' },
   _count: { createdActivities: 0, reviewedActivities: 0, createdResources: 0 },

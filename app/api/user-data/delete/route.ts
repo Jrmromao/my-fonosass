@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
 import { apiError, apiOk } from '@/lib/api/response';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
 import { deleteLogoForErasure } from '@/lib/clinics/service';
 import { deletePhotoForErasure } from '@/lib/public-profile/service';
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
       where: { clerkUserId },
       select: {
         id: true,
+        email: true,
         role: true,
         subscriptions: { select: { paymentId: true } },
         publicProfile: { select: { photoKey: true } },
@@ -140,12 +142,31 @@ export async function POST(request: NextRequest) {
       // and handle) and her memberships in other clinics.
       prisma.clinic.deleteMany({ where: { ownerId: user.id } }),
       prisma.clinicMember.deleteMany({ where: { userId: user.id } }),
+      // Pending invitations sent to this e-mail still hold it (userId null);
+      // erase them too instead of waiting for expiry (OWASP 2026-12-25, M8).
+      prisma.clinicMember.deleteMany({
+        where: {
+          userId: null,
+          invitedEmail: user.email.toLowerCase(),
+          status: 'INVITED',
+        },
+      }),
       prisma.user.delete({ where: { id: user.id } }),
       // Anonymous proof of the deletion (no id, email or name).
       prisma.accountDeletion.create({
         data: { hadSubscription: !!subscriptionId },
       }),
     ]);
+    // Proof of the erasure in the audit trail (ids only; OWASP 2026-12-25, M3).
+    await recordAudit({
+      action: AuditAction.ACCOUNT_DELETE,
+      actorType: 'USER',
+      actorId: user.id,
+      targetType: 'user',
+      targetId: user.id,
+      request,
+    });
+
     // Anonymous monthly download counters (ActivityDownloadStat) are kept:
     // they never referenced the user.
 
