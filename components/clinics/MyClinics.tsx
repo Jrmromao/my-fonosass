@@ -188,7 +188,9 @@ export function MyClinics() {
               {inv.billing === 'CLINIC'
                 ? 'A clínica paga o seu acesso completo enquanto você estiver na equipe.'
                 : 'Você aparece na equipe da clínica e mantém a sua própria assinatura.'}{' '}
-              Sua conta e seu perfil continuam sendo seus.
+              Sua conta e seu perfil continuam sendo seus. A página da clínica
+              mostra os dados do seu perfil público, e o contato por ela vai
+              para o WhatsApp da clínica.
             </p>
             {needsConfirm && (
               <div className="mt-3 rounded-xl bg-sun-100 p-3 text-sm text-neutral-900">

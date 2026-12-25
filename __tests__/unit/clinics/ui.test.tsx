@@ -284,9 +284,18 @@ describe('ClinicPublicPage', () => {
     it('should sign the page with a small Almanaque da Fala footer line', () => {
       render(<ClinicPublicPage clinic={clinic} />);
       const footer = screen.getByRole('contentinfo');
-      expect(footer.textContent).toContain(
-        'Página criada com Almanaque da Fala'
-      );
+      // The clinic first (name, address), then who built the page.
+      expect(footer.textContent).toContain('Clínica Fala');
+      expect(footer.textContent).toContain('Rua Dr. Maruri, 1200');
+      expect(footer.textContent).toContain('Desenvolvido por');
+      expect(
+        within(footer).getByRole('link', {
+          name: 'Almanaque da Fala, página inicial',
+        })
+      ).toBeTruthy();
+      expect(
+        within(footer).getByRole('link', { name: 'Termos de uso' })
+      ).toBeTruthy();
       expect(footer.textContent).toContain('Fonoaudiologia em Concórdia/SC');
     });
   });

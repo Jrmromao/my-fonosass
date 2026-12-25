@@ -237,6 +237,14 @@ export default function TermsPage() {
               elas usam, e só para aparecerem na equipe se aceitarem;
             </li>
             <li>
+              a responsável técnica informada autorizou a publicação do nome e
+              do CRFa dela, e o registro está ativo;
+            </li>
+            <li>
+              a logo, a capa e as fotos são da clínica ou podem ser usadas por
+              ela, e não mostram pacientes;
+            </li>
+            <li>
               o conteúdo segue as mesmas regras de publicidade do perfil
               público.
             </li>
@@ -245,6 +253,14 @@ export default function TermsPage() {
             Toda clínica passa por aprovação antes de ir ao ar. Podemos recusar
             ou suspender uma clínica que descumpra estas regras; suspensa, ela
             sai do site.
+          </p>
+          <p>
+            <strong>Equipe na página da clínica.</strong> Ao aceitar o convite,
+            a profissional concorda que a página da clínica mostre o nome, o
+            CRFa, a foto, as áreas, as faixas etárias, as formas de atendimento
+            e a apresentação do perfil público dela. Nessa página o contato é
+            feito pelo WhatsApp da clínica, e não pelo dela. Ela pode sair da
+            equipe a qualquer momento.
           </p>
           <p>
             <strong>Acesso pago pela clínica.</strong> A clínica escolhe, para

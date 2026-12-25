@@ -190,6 +190,16 @@ quem atendemos, explique os atendimentos e leve todo contato para a clínica.
 - A apresentação curta DEVE ter até 280 caracteres; o texto longo fica em
   "Nossa história".
 
+### R8 — Responsável técnica autorizada e rodapé (2026-12-25)
+
+- QUANDO a clínica informar a responsável técnica, o sistema DEVE exigir a
+  declaração de que ela autorizou a publicação e guardar a data
+  (`techLeadDeclaredAt`); trocar nome ou CRFa exige nova declaração.
+- O rodapé DEVE mostrar a clínica (nome, endereço, horário, CNPJ quando
+  exibido) e a assinatura "Desenvolvido por" com a logo do Almanaque da Fala.
+- Evidência: `schema.test.ts`, `clinics.docker.test.ts`, `ui.test.tsx`,
+  `legal.test.tsx`.
+
 ## Requisitos não funcionais
 
 - Desempenho: a página da clínica continua com a mesma estratégia de cache e

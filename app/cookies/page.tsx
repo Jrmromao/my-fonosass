@@ -63,6 +63,24 @@ const STORAGE: Row[] = [
     duration: 'Até você limpar os dados do navegador',
   },
   {
+    name: 'almanaque:dashboard-theme',
+    who: 'Almanaque da Fala',
+    purpose: 'Lembrar o tema escolhido no painel (claro ou escuro).',
+    duration: 'Até você limpar os dados do navegador',
+  },
+  {
+    name: 'roleta-sound',
+    who: 'Almanaque da Fala',
+    purpose: 'Lembrar se o som do jogo da roleta está ligado.',
+    duration: 'Até você limpar os dados do navegador',
+  },
+  {
+    name: 'roleta-nudge-dismissed',
+    who: 'Almanaque da Fala',
+    purpose: 'Não repetir um aviso do jogo da roleta na mesma visita.',
+    duration: 'Até fechar a aba',
+  },
+  {
     name: 'exitIntentShown',
     who: 'Almanaque da Fala',
     purpose: 'Não repetir o aviso do blog na mesma visita.',

@@ -421,10 +421,26 @@ describe('clínicas (real DB)', () => {
         foundedYear: 2015,
         techLeadName: 'Ana Souza',
         techLeadCrfa: '3-11387',
+        techLeadAuthorized: true,
         amenities: ['ONLINE', 'ACESSIVEL'],
         ageGroups: ['ADULTOS', 'CRIANCAS'],
       });
       expect(clinic.needsReview).toBe(false);
+      expect(clinic.techLeadDeclaredAt).toBeInstanceOf(Date);
+      // Same person: the first declaration date stays. Removed: cleared.
+      const again = await clinics.saveClinic(owner.id, {
+        ...clinicInput('clinica.sobre'),
+        story: 'Começamos em 2015.',
+        foundedYear: 2015,
+        techLeadName: 'Ana Souza',
+        techLeadCrfa: '3-11387',
+        techLeadAuthorized: true,
+        amenities: ['ONLINE', 'ACESSIVEL'],
+        ageGroups: ['ADULTOS', 'CRIANCAS'],
+      });
+      expect(again.clinic.techLeadDeclaredAt).toEqual(
+        clinic.techLeadDeclaredAt
+      );
       const page = await clinics.getVisibleClinicByHandle('clinica.sobre');
       expect(page).toMatchObject({
         story: 'Começamos em 2015.',

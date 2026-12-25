@@ -127,10 +127,10 @@ export default function LGPDPage() {
           )}
           {isClinicsEnabled() && (
             <li>
-              Se você é responsável por uma clínica, a página da clínica, a logo
-              e os vínculos da equipe também são apagados, e as profissionais
-              são avisadas. Se você está na equipe de uma clínica, o seu vínculo
-              é apagado.
+              Se você é responsável por uma clínica, a página da clínica, a
+              logo, a capa, as fotos do espaço e os vínculos da equipe também
+              são apagados, e as profissionais são avisadas. Se você está na
+              equipe de uma clínica, o seu vínculo é apagado.
             </li>
           )}
           <li>

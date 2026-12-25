@@ -752,65 +752,67 @@ enum ProfileModality {
 
 /// Clínica com página pública em /@<handle> (docs/specs/clinicas).
 model Clinic {
-  id              String         @id @default(cuid())
-  ownerId         String         @unique
+  id                 String         @id @default(cuid())
+  ownerId            String         @unique
   /// Mesmo espaço de nomes dos perfis; garantido por PublicHandle.
-  handle          String         @unique
-  name            String
+  handle             String         @unique
+  name               String
   /// Só dígitos, validado (dígitos verificadores).
-  cnpj            String
-  showCnpj        Boolean        @default(false)
-  cep             String
-  street          String
-  number          String
-  complement      String?
-  neighborhood    String
-  uf              String
-  cityIbgeCode    Int
+  cnpj               String
+  showCnpj           Boolean        @default(false)
+  cep                String
+  street             String
+  number             String
+  complement         String?
+  neighborhood       String
+  uf                 String
+  cityIbgeCode       Int
   /// Só dígitos, DDD + número, sem o 55.
-  whatsapp        String
-  phone           String?
-  hours           String?
-  instagram       String?
-  website         String?
-  bio             String?
+  whatsapp           String
+  phone              String?
+  hours              String?
+  instagram          String?
+  website            String?
+  bio                String?
   /// S3: clinics/<clinicId>/<uuid>.webp
-  logoKey         String?
-  status          ClinicStatus   @default(DRAFT)
-  rejectionReason String?
+  logoKey            String?
+  status             ClinicStatus   @default(DRAFT)
+  rejectionReason    String?
   /// Clínica aprovada mudou nome, CNPJ ou endereço: admin revisa sem tirar do ar.
-  needsReview     Boolean        @default(false)
-  suspended       Boolean        @default(false)
-  suspendedAt     DateTime?
+  needsReview        Boolean        @default(false)
+  suspended          Boolean        @default(false)
+  suspendedAt        DateTime?
   /// false = a responsável tirou do ar.
-  published       Boolean        @default(false)
-  submittedAt     DateTime?
-  approvedAt      DateTime?
+  published          Boolean        @default(false)
+  submittedAt        DateTime?
+  approvedAt         DateTime?
   /// Vagas pagas pela clínica, definidas pelo admin.
-  seatLimit       Int            @default(5)
+  seatLimit          Int            @default(5)
   /// Tema visual da página (lista fechada, lib/clinics/themes.ts).
-  theme           ClinicTheme    @default(PADRAO)
+  theme              ClinicTheme    @default(PADRAO)
   /// Ids do catálogo CLINIC_SERVICES (lib/clinics/services.ts).
-  services        String[]       @default([])
+  services           String[]       @default([])
   /// S3: clinics/<clinicId>/cover-<uuid>.webp
-  coverKey        String?
+  coverKey           String?
   /// "Sobre" tab (docs/specs/clinica-site, R6).
-  story           String?
-  foundedYear     Int?
-  techLeadName    String?
+  story              String?
+  foundedYear        Int?
+  techLeadName       String?
   /// Normalized "<região>-<número>", like the profile CRFa.
-  techLeadCrfa    String?
+  techLeadCrfa       String?
+  /// Quando a responsável pela clínica declarou que a técnica autorizou a publicação.
+  techLeadDeclaredAt DateTime?
   /// Ids of CLINIC_AMENITIES (lib/clinics/amenities.ts).
-  amenities       String[]       @default([])
+  amenities          String[]       @default([])
   /// Faixas etárias atendidas, ids de AGE_GROUPS (lib/public-profile/options.ts).
-  ageGroups       String[]       @default([])
+  ageGroups          String[]       @default([])
   /// S3 keys, in display order: clinics/<clinicId>/photo-<uuid>.webp (max 4).
-  photoKeys       String[]       @default([])
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  members         ClinicMember[]
-  publicHandle    PublicHandle?
+  photoKeys          String[]       @default([])
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members            ClinicMember[]
+  publicHandle       PublicHandle?
 
   @@index([uf, cityIbgeCode, status])
   @@index([status, needsReview])

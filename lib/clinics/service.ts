@@ -95,6 +95,13 @@ export async function saveClinic(
     ageGroups: knownAgeGroups(input.ageGroups),
   };
   const before = await getOwnClinic(ownerId);
+  // Kept while the same person stays; a new name or CRFa is a new declaration.
+  const sameTechLead =
+    before?.techLeadName === data.techLeadName &&
+    before?.techLeadCrfa === data.techLeadCrfa;
+  const techLeadDeclaredAt = data.techLeadName
+    ? ((sameTechLead ? before?.techLeadDeclaredAt : null) ?? new Date())
+    : null;
   const sensitiveChanged =
     !!before &&
     before.status === 'APPROVED' &&
@@ -104,8 +111,12 @@ export async function saveClinic(
     const clinic = await prisma.$transaction(async (tx) => {
       const saved = await tx.clinic.upsert({
         where: { ownerId },
-        create: { ownerId, ...data },
-        update: { ...data, ...(sensitiveChanged ? { needsReview: true } : {}) },
+        create: { ownerId, ...data, techLeadDeclaredAt },
+        update: {
+          ...data,
+          techLeadDeclaredAt,
+          ...(sensitiveChanged ? { needsReview: true } : {}),
+        },
       });
       await claimHandle(tx, input.handle, {
         kind: 'CLINIC',

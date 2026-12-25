@@ -6,6 +6,7 @@ import {
 } from '@/components/legal/LegalPage';
 import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
+import { shortDomain } from '@/lib/public-profile/shortLink';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -25,6 +26,8 @@ export const metadata: Metadata = {
 const PUBLIC_PROFILE = isPublicProfileEnabled();
 // Clinic sections (docs/specs/clinicas), same rule.
 const CLINICS = isClinicsEnabled();
+// Short link and its click counting (docs/specs/encurtador-perfil).
+const SHORT_LINK = PUBLIC_PROFILE && !!shortDomain();
 
 const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   {
@@ -59,16 +62,25 @@ const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   },
   {
     name: 'Amazon Web Services (S3)',
-    purpose: PUBLIC_PROFILE
-      ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos e das inscrições na lista de espera.'
-      : 'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
+    purpose: CLINICS
+      ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos, da logo, da capa e das fotos das clínicas e das inscrições na lista de espera.'
+      : PUBLIC_PROFILE
+        ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos e das inscrições na lista de espera.'
+        : 'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
     where: 'Estados Unidos',
   },
   {
     name: 'Resend',
-    purpose:
-      'Envio dos emails do serviço (boas-vindas, confirmação e cancelamento da assinatura).',
+    purpose: CLINICS
+      ? 'Envio dos emails do serviço (boas-vindas, assinatura e avisos de clínicas: convites, aceites, aprovação e fim do acesso).'
+      : 'Envio dos emails do serviço (boas-vindas, confirmação e cancelamento da assinatura).',
     where: 'Estados Unidos',
+  },
+  {
+    name: 'Upstash',
+    purpose:
+      'Limite de tentativas repetidas, para segurança: guarda o endereço IP por pouco tempo.',
+    where: 'Servidores do fornecedor (região em confirmação)',
   },
   {
     name: 'Sentry',
@@ -146,11 +158,18 @@ export default function PrivacyPolicyPage() {
               clínica, nome de usuário, CNPJ, endereço, WhatsApp, telefone,
               horário, apresentação, links opcionais e logo. O CNPJ é usado para
               conferir a clínica e só aparece na página se a responsável
-              escolher. A clínica informa o e-mail das profissionais que
-              convida: usamos esse e-mail apenas para enviar o convite e o
-              apagamos quando o convite é aceito ou expira (14 dias). Guardamos
-              também o vínculo de cada profissional com a clínica, quem paga o
-              acesso e as datas de aceite e de saída.
+              escolher. A página também pode mostrar o que a responsável
+              preencher sobre a clínica: história, ano de fundação, nome e CRFa
+              da responsável técnica (publicados com a declaração de que ela
+              autorizou), estrutura, atendimentos, faixas etárias atendidas,
+              imagem de capa e fotos do espaço, sem pacientes. Quem está na
+              equipe aparece na página da clínica com o nome, o CRFa, a foto, as
+              áreas, as faixas etárias, as formas de atendimento e a
+              apresentação do seu perfil público. A clínica informa o e-mail das
+              profissionais que convida: usamos esse e-mail apenas para enviar o
+              convite e o apagamos quando o convite é aceito ou expira (14
+              dias). Guardamos também o vínculo de cada profissional com a
+              clínica, quem paga o acesso e as datas de aceite e de saída.
             </li>
           )}
           <li>
@@ -208,6 +227,18 @@ export default function PrivacyPolicyPage() {
             WhatsApp&rdquo; abre o WhatsApp, um serviço da Meta, e a conversa
             acontece direto entre o visitante e a profissional, fora do{' '}
             {COMPANY.brandName}.
+            {CLINICS &&
+              ' Na página de uma clínica, inclusive nos cards da equipe, a conversa é com a clínica, no WhatsApp dela.'}
+          </p>
+        )}
+        {SHORT_LINK && (
+          <p>
+            <strong>Link curto:</strong> quando alguém abre o link curto de um
+            perfil ou de uma clínica, contamos o clique no total do dia e da
+            origem (o parâmetro <code>utm_source</code> do link ou o endereço do
+            site de onde a pessoa veio, sem o caminho da página). Não guardamos
+            o endereço IP nem o navegador junto da contagem. O IP é usado só por
+            alguns minutos, para o mesmo aparelho não inflar o número.
           </p>
         )}
       </Section>
@@ -360,13 +391,24 @@ export default function PrivacyPolicyPage() {
           {CLINICS && (
             <li>
               A página da clínica fica guardada enquanto a conta da responsável
-              existir e é apagada, com a logo, quando ela exclui a conta; as
-              profissionais da equipe são avisadas por e-mail. Convites não
-              aceitos são apagados quando expiram. O vínculo de uma profissional
-              que saiu da equipe é apagado depois do período de acesso que a
-              clínica ainda pagava.
+              existir e é apagada, com a logo, a capa e as fotos, quando ela
+              exclui a conta; as profissionais da equipe são avisadas por
+              e-mail. Convites não aceitos são apagados quando expiram. O
+              vínculo de uma profissional que saiu da equipe é apagado depois do
+              período de acesso que a clínica ainda pagava.
             </li>
           )}
+          {SHORT_LINK && (
+            <li>
+              A contagem de cliques do link curto fica guardada enquanto o nome
+              de usuário existir. Ela é apagada quando o nome muda ou quando o
+              perfil, a clínica ou a conta é excluída.
+            </li>
+          )}
+          <li>
+            Os endereços IP usados para limitar tentativas repetidas são
+            apagados em até uma hora.
+          </li>
           <li>
             Os registros de auditoria (apenas identificadores, sem dados
             pessoais diretos) ficam guardados por 6 meses.

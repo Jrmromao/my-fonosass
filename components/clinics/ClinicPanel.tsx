@@ -77,6 +77,7 @@ interface FormState {
   foundedYear: string;
   techLeadName: string;
   techLeadCrfa: string;
+  techLeadAuthorized: boolean;
   amenities: string[];
   ageGroups: string[];
 }
@@ -105,6 +106,7 @@ const EMPTY: FormState = {
   foundedYear: '',
   techLeadName: '',
   techLeadCrfa: '',
+  techLeadAuthorized: false,
   amenities: [],
   ageGroups: [],
 };
@@ -134,6 +136,7 @@ function toForm(c: ClinicOwnerView): FormState {
     foundedYear: c.foundedYear,
     techLeadName: c.techLeadName,
     techLeadCrfa: c.techLeadCrfa,
+    techLeadAuthorized: c.techLeadAuthorized,
     amenities: c.amenities,
     ageGroups: c.ageGroups,
   };
@@ -195,7 +198,14 @@ export function ClinicPanel() {
   } | null>(null);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((f) => ({
+      ...f,
+      [key]: value,
+      // Another person or number: the authorisation must be declared again.
+      ...(key === 'techLeadName' || key === 'techLeadCrfa'
+        ? { techLeadAuthorized: false }
+        : {}),
+    }));
 
   const reload = useCallback(async () => {
     const res = await fetch('/api/painel/clinica', { cache: 'no-store' }).catch(
@@ -804,6 +814,24 @@ export function ClinicPanel() {
                 placeholder: '3-11387',
               })}
             </div>
+            {(form.techLeadName.trim() || form.techLeadCrfa.trim()) && (
+              <div>
+                <label className="flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
+                  <input
+                    id="clinic-techLeadAuthorized"
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-coral-700"
+                    checked={form.techLeadAuthorized}
+                    onChange={(e) =>
+                      set('techLeadAuthorized', e.target.checked)
+                    }
+                  />
+                  Declaro que a responsável técnica autorizou a publicação do
+                  nome e do CRFa dela na página da clínica.
+                </label>
+                <FieldError messages={fields.techLeadAuthorized} />
+              </div>
+            )}
             <fieldset>
               <legend className={LABEL}>Estrutura</legend>
               <div className="mt-2 flex flex-wrap gap-2">

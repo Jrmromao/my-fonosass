@@ -38,6 +38,7 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     foundedYear: clinic.foundedYear ? String(clinic.foundedYear) : '',
     techLeadName: clinic.techLeadName ?? '',
     techLeadCrfa: clinic.techLeadCrfa ?? '',
+    techLeadAuthorized: !!clinic.techLeadDeclaredAt,
     amenities: knownAmenities(clinic.amenities),
     photos: clinic.photoKeys.map((key) => ({
       id: spacePhotoId(key),

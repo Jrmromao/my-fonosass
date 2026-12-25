@@ -166,6 +166,7 @@ export async function GET(request: NextRequest) {
             foundedYear: user.clinic.foundedYear,
             techLeadName: user.clinic.techLeadName,
             techLeadCrfa: user.clinic.techLeadCrfa,
+            techLeadDeclaredAt: user.clinic.techLeadDeclaredAt,
             amenities: user.clinic.amenities,
             theme: user.clinic.theme,
             services: user.clinic.services,

@@ -192,6 +192,8 @@ export const clinicInputSchema = z
       .optional()
       .transform((v) => v ?? undefined),
     techLeadName: optionalText(CLINIC_LIMITS.name, 'O nome'),
+    // Publishing a third person's name and CRFa needs her authorisation.
+    techLeadAuthorized: z.boolean().default(false),
     techLeadCrfa: z
       .string()
       .max(30)
@@ -218,6 +220,14 @@ export const clinicInputSchema = z
   })
   .strict()
   .superRefine((data, ctx) => {
+    if (data.techLeadName && data.techLeadCrfa && !data.techLeadAuthorized) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['techLeadAuthorized'],
+        message:
+          'Confirme que a responsável técnica autorizou a publicação do nome e do CRFa.',
+      });
+    }
     // Technical lead: name and CRFa together, or neither.
     if (!!data.techLeadName !== !!data.techLeadCrfa) {
       ctx.addIssue({

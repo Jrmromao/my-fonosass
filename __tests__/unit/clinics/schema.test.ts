@@ -98,6 +98,19 @@ describe('clinicInputSchema', () => {
     ).toBeDefined();
   });
 
+  it('should require the technical lead authorisation before publishing her name', () => {
+    const lead = { ...valid, techLeadName: 'Ana', techLeadCrfa: '3-11387' };
+    expect(fieldErrors(lead).techLeadAuthorized?.[0]).toMatch(/autorizou/);
+    expect(
+      fieldErrors({ ...lead, techLeadAuthorized: false }).techLeadAuthorized
+    ).toBeDefined();
+    expect(
+      clinicInputSchema.safeParse({ ...lead, techLeadAuthorized: true }).success
+    ).toBe(true);
+    // Without a technical lead there is nothing to declare.
+    expect(clinicInputSchema.safeParse(valid).success).toBe(true);
+  });
+
   it('should reject unknown fields (strict)', () => {
     const parsed = clinicInputSchema.safeParse({ ...valid, ownerId: 'x' });
     expect(parsed.success).toBe(false);
@@ -117,6 +130,7 @@ describe('clinicInputSchema', () => {
         foundedYear: 2015,
         techLeadName: 'Ana Souza',
         techLeadCrfa: 'CRFa 3-11387',
+        techLeadAuthorized: true,
         amenities: ['ACESSIVEL', 'ONLINE'],
       })
     ).toMatchObject({

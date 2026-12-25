@@ -2,6 +2,7 @@ import { ShareProfileButton } from '@/components/public-profile/ShareProfileButt
 import { WhatsAppIcon } from '@/components/public-profile/WhatsAppIcon';
 import { CLINIC_WHATSAPP_GREETING } from '@/lib/clinics/options';
 import { whatsappLink } from '@/lib/public-profile/whatsapp';
+import { Logo } from '@/components/brand/Logo';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { formatAddress, mapsUrl } from '@/lib/clinics/address';
@@ -461,41 +462,68 @@ export function ClinicPublicPage({
         </div>
       </main>
 
-      {/* Small footer: the page is the clinic's; Almanaque only signs it. */}
-      <footer className="border-t border-neutral-200 bg-neutral-50">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-neutral-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
+      {/* Footer: the clinic first; Almanaque only signs the page. */}
+      <footer className="border-t-4 border-[color:var(--clinic-primary)] bg-neutral-50">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-col gap-6 py-8 md:flex-row md:items-start md:justify-between">
+            <div className="flex min-w-0 items-start gap-4">
+              {clinic.logoUrl && (
+                <img
+                  src={clinic.logoUrl}
+                  alt=""
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  className="h-14 w-14 shrink-0 rounded-xl bg-white object-cover"
+                />
+              )}
+              <div className="min-w-0 text-sm text-neutral-600">
+                <p className="font-display text-lg font-bold text-neutral-900">
+                  {clinic.name}
+                </p>
+                <p className="mt-1 max-w-md">{formatAddress(address)}</p>
+                {clinic.hours && <p>{clinic.hours}</p>}
+              </div>
+            </div>
+            <nav
+              aria-label="Links do rodapé"
+              className="flex flex-col gap-2 text-sm text-neutral-700 md:items-end"
+            >
+              {cityHref && (
+                <Link
+                  href={cityHref}
+                  className={`rounded-sm hover:text-neutral-900 hover:underline ${focusRing}`}
+                >
+                  Fonoaudiologia em {place}
+                </Link>
+              )}
+              <Link
+                href="/privacidade"
+                className={`rounded-sm hover:text-neutral-900 hover:underline ${focusRing}`}
+              >
+                Privacidade
+              </Link>
+              <Link
+                href="/termos"
+                className={`rounded-sm hover:text-neutral-900 hover:underline ${focusRing}`}
+              >
+                Termos de uso
+              </Link>
+            </nav>
+          </div>
+          <div className="flex flex-col gap-4 border-t border-neutral-200 py-5 text-xs text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
             <p>
               © {new Date().getFullYear()} {clinic.name}
               {clinic.cnpj ? ` · CNPJ ${formatCnpj(clinic.cnpj)}` : ''}
+              <span className="block">
+                Conteúdo publicado e mantido pela clínica.
+              </span>
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              Conteúdo publicado e mantido pela clínica.
+            <p className="flex items-center gap-2">
+              Desenvolvido por
+              <Logo size="sm" />
             </p>
           </div>
-          <p className="flex flex-wrap gap-x-4 gap-y-1">
-            {cityHref && (
-              <Link
-                href={cityHref}
-                className={`rounded-sm hover:text-neutral-900 ${focusRing}`}
-              >
-                Fonoaudiologia em {place}
-              </Link>
-            )}
-            <Link
-              href="/privacidade"
-              className={`rounded-sm hover:text-neutral-900 ${focusRing}`}
-            >
-              Privacidade
-            </Link>
-            <Link
-              href="/"
-              className={`rounded-sm hover:text-neutral-900 ${focusRing}`}
-            >
-              Página criada com{' '}
-              <strong className="font-semibold">Almanaque da Fala</strong>
-            </Link>
-          </p>
         </div>
       </footer>
 
