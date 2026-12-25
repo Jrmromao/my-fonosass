@@ -33,6 +33,11 @@ export const AuditAction = {
   ACTIVITY_ARCHIVE: 'admin.activity.archive',
   ACTIVITY_RESTORE: 'admin.activity.restore',
   ACTIVITY_DELETE: 'admin.activity.delete',
+  ACTIVITY_APPROVE: 'admin.activity.approve',
+  ACTIVITY_DISCARD: 'admin.activity.discard',
+  ACTIVITY_PUBLISH: 'admin.activity.publish',
+  ACTIVITY_UNPUBLISH: 'admin.activity.unpublish',
+  ACCOUNT_DELETE: 'user.account.delete',
   MONITORING_CLEAR: 'admin.monitoring.clear',
   CACHE_CLEAR: 'admin.cache.clear',
   USER_INSERT: 'admin.user.insert',
@@ -58,6 +63,7 @@ export const AuditAction = {
   ADMIN_DENIED: 'security.admin_denied',
   APPROVAL_TOKEN_INVALID: 'security.approval_token_invalid',
   CSP_VIOLATION: 'security.csp_violation',
+  WEBHOOK_SIGNATURE_INVALID: 'security.webhook_invalid',
 } as const;
 
 export type AuditActionCode = (typeof AuditAction)[keyof typeof AuditAction];

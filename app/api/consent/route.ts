@@ -2,6 +2,7 @@ import { getDbUserId } from '@/lib/auth/dbUser';
 import { apiError } from '@/lib/api/response';
 import { recordConsentSchema } from '@/lib/consent/requestSchemas';
 import { logger } from '@/lib/logger';
+import { getClientIp } from '@/lib/security/clientIp';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { ConsentService } from '@/lib/services/consentService';
 import { auth } from '@clerk/nextjs/server';
@@ -34,10 +35,7 @@ export async function POST(request: NextRequest) {
     const { preferences } = parsed.data;
 
     // Get client IP and user agent
-    const ipAddress =
-      request.headers.get('x-forwarded-for') ||
-      request.headers.get('x-real-ip') ||
-      'unknown';
+    const ipAddress = getClientIp(request);
     const userAgent = request.headers.get('user-agent') || 'unknown';
 
     const dbUserId = userId ? await getDbUserId(userId) : null;

@@ -4,6 +4,7 @@ import { WebhookEvent, clerkClient } from '@clerk/nextjs/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/db';
 import { logger } from '@/lib/logger';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import {
   parseClerkWebhookEvent,
   primaryVerifiedEmail,
@@ -183,6 +184,14 @@ async function processWebhook(req: Request): Promise<NextResponse> {
       );
     } catch (err) {
       logger.warn('clerk-webhook', 'Webhook verification failed');
+      await recordAudit({
+        action: AuditAction.WEBHOOK_SIGNATURE_INVALID,
+        actorType: 'ANONYMOUS',
+        targetType: 'webhook',
+        targetId: 'clerk',
+        request: req,
+        throttleMs: 60_000,
+      });
       return NextResponse.json(
         { error: 'Invalid webhook signature' },
         { status: 401 }

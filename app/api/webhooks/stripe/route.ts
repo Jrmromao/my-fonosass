@@ -8,6 +8,7 @@ import { clerkClient } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type { Stripe } from 'stripe';
 import { logger } from '@/lib/logger';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 
 /**
  * Clinic side effects of a subscription event (docs/specs/clinicas, R4d).
@@ -144,6 +145,14 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (error) {
     logger.error('stripe', 'Webhook signature verification failed', error);
+    await recordAudit({
+      action: AuditAction.WEBHOOK_SIGNATURE_INVALID,
+      actorType: 'ANONYMOUS',
+      targetType: 'webhook',
+      targetId: 'stripe',
+      request: req,
+      throttleMs: 60_000,
+    });
     return NextResponse.json(
       { error: 'Invalid webhook signature' },
       { status: 401 }

@@ -3,6 +3,7 @@ import { apiError } from '@/lib/api/response';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import {
   EXPORT_LINK_TTL_MS,
+  MAX_REQUESTS_PER_DAY,
   recordExportDownload,
 } from '@/lib/privacy/dataExportRequests';
 import { auth } from '@clerk/nextjs/server';
@@ -37,6 +38,12 @@ export async function GET(request: NextRequest) {
           include: { activity: { select: { id: true, name: true } } },
           orderBy: { downloadedAt: 'desc' },
         },
+        resourceDownloads: { orderBy: { downloadedAt: 'desc' } },
+        resourceViews: { orderBy: { viewedAt: 'desc' } },
+        resourceRatings: { orderBy: { createdAt: 'desc' } },
+        downloads: { orderBy: { downloadedAt: 'desc' } },
+        dataExportRequests: { orderBy: { requestedAt: 'desc' } },
+        dataCorrectionRequests: { orderBy: { requestedAt: 'desc' } },
       },
     });
     if (!user) {
@@ -56,6 +63,19 @@ export async function GET(request: NextRequest) {
         });
       }
     } else {
+      // The direct download obeys the same daily cap as the dashboard
+      // requests (OWASP 2026-12-25, M8).
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const recent = await prisma.dataExportRequest.count({
+        where: { userId: user.id, requestedAt: { gte: since } },
+      });
+      if (recent >= MAX_REQUESTS_PER_DAY) {
+        return apiError(
+          'Limite de exportações por dia atingido. Tente novamente amanhã.',
+          429,
+          { noStore: true }
+        );
+      }
       const now = new Date();
       await prisma.dataExportRequest.create({
         data: {
@@ -170,6 +190,44 @@ export async function GET(request: NextRequest) {
         fileName: d.fileName,
         downloadedAt: d.downloadedAt,
       })),
+      // Resource activity and legacy downloads (OWASP 2026-12-25, M8).
+      resourceDownloads: user.resourceDownloads.map((d) => ({
+        resourceId: d.resourceId,
+        downloadedAt: d.downloadedAt,
+      })),
+      resourceViews: user.resourceViews.map((v) => ({
+        resourceId: v.resourceId,
+        viewedAt: v.viewedAt,
+      })),
+      resourceRatings: user.resourceRatings.map((r) => ({
+        resourceId: r.resourceId,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      })),
+      legacyDownloads: user.downloads.map((d) => ({
+        exerciseId: d.exerciseId,
+        downloadedAt: d.downloadedAt,
+      })),
+      privacyRequests: {
+        exports: user.dataExportRequests.map((r) => ({
+          id: r.id,
+          status: r.status,
+          requestedAt: r.requestedAt,
+          completedAt: r.completedAt,
+          expiresAt: r.expiresAt,
+          reason: r.reason,
+        })),
+        corrections: user.dataCorrectionRequests.map((r) => ({
+          id: r.id,
+          description: r.description,
+          status: r.status,
+          requestedAt: r.requestedAt,
+          resolvedAt: r.resolvedAt,
+          resolutionNote: r.resolutionNote,
+        })),
+      },
     };
 
     return new NextResponse(JSON.stringify(data, null, 2), {
