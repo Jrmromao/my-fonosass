@@ -232,6 +232,30 @@ describe('ClinicPublicPage', () => {
       ).toBeNull();
     });
 
+    it('should put the photos on the left and the story on the right', () => {
+      render(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            story: 'Começamos em 2015.',
+            photos: [{ id: 'p1', url: '/api/clinicas/fotos/clinica.fala/p1' }],
+          }}
+        />
+      );
+      const carousel = screen.getByRole('region', {
+        name: 'Fotos do espaço da Clínica Fala',
+      });
+      const story = screen.getByText('Começamos em 2015.');
+      // Same two-column row, photos first.
+      const row = carousel.parentElement!.parentElement!;
+      expect(row.className).toContain('lg:grid-cols-2');
+      expect(row.contains(story)).toBe(true);
+      expect(
+        carousel.compareDocumentPosition(story) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
     it('should show a single photo without carousel controls', () => {
       render(
         <ClinicPublicPage

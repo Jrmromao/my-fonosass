@@ -300,77 +300,7 @@ export function ClinicPublicPage({
               <h2 id="t-sobre" className={SECTION_TITLE}>
                 Sobre a clínica
               </h2>
-              {/* Facts first, in one row: no empty column next to a short story. */}
-              {(clinic.foundedYear ||
-                clinic.techLead ||
-                amenities.length > 0) && (
-                <dl className="mt-5 grid gap-x-8 gap-y-4 rounded-3xl bg-[color:var(--clinic-soft)] p-5 text-[color:var(--clinic-on-soft)] sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:p-6">
-                  {clinic.foundedYear && (
-                    <div>
-                      <dt className="text-sm font-semibold opacity-80">
-                        Atendendo desde
-                      </dt>
-                      <dd className="font-display text-2xl font-bold">
-                        {clinic.foundedYear}
-                      </dd>
-                    </div>
-                  )}
-                  {clinic.techLead && (
-                    <div>
-                      <dt className="text-sm font-semibold opacity-80">
-                        Responsável técnica
-                      </dt>
-                      <dd className="text-base font-semibold">
-                        {clinic.techLead.name}
-                        <span className="block text-sm font-normal">
-                          CRFa {clinic.techLead.crfa}
-                        </span>
-                      </dd>
-                    </div>
-                  )}
-                  {amenities.length > 0 && (
-                    <div>
-                      <dt className="text-sm font-semibold opacity-80">
-                        Estrutura
-                      </dt>
-                      <dd>
-                        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                          {amenities.map((label) => (
-                            <li
-                              key={label}
-                              className="flex items-center gap-1.5 text-sm"
-                            >
-                              <Check className="h-4 w-4 shrink-0" aria-hidden />
-                              {label}
-                            </li>
-                          ))}
-                        </ul>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              )}
-              {clinic.story && (
-                <div className="mt-6">
-                  <h3 className="text-lg font-semibold text-neutral-900">
-                    Nossa história
-                  </h3>
-                  <p className="mt-2 max-w-3xl whitespace-pre-line text-base leading-relaxed text-neutral-800">
-                    {clinic.story}
-                  </p>
-                </div>
-              )}
-              {clinic.photos.length > 0 && (
-                <div className="mt-6">
-                  <h3 className="text-lg font-semibold text-neutral-900">
-                    Nosso espaço
-                  </h3>
-                  <ClinicPhotoCarousel
-                    photos={clinic.photos}
-                    clinicName={clinic.name}
-                  />
-                </div>
-              )}
+              <AboutBody clinic={clinic} amenities={amenities} />
             </section>
           )}
 
@@ -552,6 +482,97 @@ export function ClinicPublicPage({
           Falar no WhatsApp
         </a>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Body of "Sobre a clínica": with photos, the carousel on the left and the
+ * story and facts on the right; without photos, the facts in one row above
+ * the story (no empty column next to a short text).
+ */
+function AboutBody({
+  clinic,
+  amenities,
+}: {
+  clinic: PublicClinicView;
+  amenities: string[];
+}) {
+  const hasFacts =
+    !!clinic.foundedYear || !!clinic.techLead || amenities.length > 0;
+  const withPhotos = clinic.photos.length > 0;
+  const facts = hasFacts && (
+    <dl
+      className={`grid gap-x-8 gap-y-4 rounded-3xl bg-[color:var(--clinic-soft)] p-5 text-[color:var(--clinic-on-soft)] sm:p-6 ${withPhotos ? 'sm:grid-cols-2' : 'sm:grid-cols-[auto_auto_minmax(0,1fr)]'}`}
+    >
+      {clinic.foundedYear && (
+        <div>
+          <dt className="text-sm font-semibold opacity-80">Atendendo desde</dt>
+          <dd className="font-display text-2xl font-bold">
+            {clinic.foundedYear}
+          </dd>
+        </div>
+      )}
+      {clinic.techLead && (
+        <div>
+          <dt className="text-sm font-semibold opacity-80">
+            Responsável técnica
+          </dt>
+          <dd className="text-base font-semibold">
+            {clinic.techLead.name}
+            <span className="block text-sm font-normal">
+              CRFa {clinic.techLead.crfa}
+            </span>
+          </dd>
+        </div>
+      )}
+      {amenities.length > 0 && (
+        <div className={withPhotos ? 'sm:col-span-2' : ''}>
+          <dt className="text-sm font-semibold opacity-80">Estrutura</dt>
+          <dd>
+            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              {amenities.map((label) => (
+                <li key={label} className="flex items-center gap-1.5 text-sm">
+                  <Check className="h-4 w-4 shrink-0" aria-hidden />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+  const story = clinic.story && (
+    <div>
+      <h3 className="text-lg font-semibold text-neutral-900">Nossa história</h3>
+      <p className="mt-2 max-w-3xl whitespace-pre-line text-base leading-relaxed text-neutral-800">
+        {clinic.story}
+      </p>
+    </div>
+  );
+  if (!withPhotos) {
+    // No photos: facts in one row above the story (no empty column).
+    return (
+      <div className="mt-5 space-y-6">
+        {facts}
+        {story}
+      </div>
+    );
+  }
+  // Photos on the left, the text about the clinic on the right.
+  return (
+    <div className="mt-5 grid items-start gap-8 lg:grid-cols-2">
+      <div>
+        <h3 className="sr-only">Nosso espaço</h3>
+        <ClinicPhotoCarousel photos={clinic.photos} clinicName={clinic.name} />
+      </div>
+      {(story || facts) && (
+        <div className="space-y-6">
+          {story}
+          {facts}
+        </div>
+      )}
     </div>
   );
 }

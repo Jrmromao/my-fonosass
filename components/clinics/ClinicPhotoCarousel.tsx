@@ -45,7 +45,7 @@ export function ClinicPhotoCarousel({
       role="region"
       aria-roledescription="carrossel"
       aria-label={`Fotos do espaço da ${clinicName}`}
-      className="relative mt-3 max-w-3xl"
+      className="relative"
     >
       <ul
         ref={track}
