@@ -13,6 +13,7 @@ Allow: /api/perfil-publico/foto/
 # Clinic logos (/@clinica), same reason.
 Allow: /api/clinicas/logo/
 Allow: /api/clinicas/capa/
+Allow: /api/clinicas/fotos/
 Disallow: /convite-clinica/
 Disallow: /previa/
 Disallow: /admin/

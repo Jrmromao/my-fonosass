@@ -794,6 +794,16 @@ model Clinic {
   services        String[]       @default([])
   /// S3: clinics/<clinicId>/cover-<uuid>.webp
   coverKey        String?
+  /// "Sobre" tab (docs/specs/clinica-site, R6).
+  story           String?
+  foundedYear     Int?
+  techLeadName    String?
+  /// Normalized "<região>-<número>", like the profile CRFa.
+  techLeadCrfa    String?
+  /// Ids of CLINIC_AMENITIES (lib/clinics/amenities.ts).
+  amenities       String[]       @default([])
+  /// S3 keys, in display order: clinics/<clinicId>/photo-<uuid>.webp (max 4).
+  photoKeys       String[]       @default([])
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)

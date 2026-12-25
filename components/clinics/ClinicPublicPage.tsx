@@ -7,6 +7,7 @@ import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
 import { formatAddress, mapsUrl } from '@/lib/clinics/address';
 import { formatCnpj } from '@/lib/clinics/cnpj';
+import { amenityLabel } from '@/lib/clinics/amenities';
 import { serviceLabel } from '@/lib/clinics/services';
 import { themeStyle } from '@/lib/clinics/themes';
 import type { PublicClinicView } from '@/lib/clinics/service';
@@ -16,7 +17,7 @@ import { OUTBOUND_REL } from '@/lib/public-profile/social';
 import { formatWhatsapp } from '@/lib/public-profile/whatsapp';
 import { generateBreadcrumbStructuredData } from '@/lib/seo-utils';
 import { safeJsonLd } from '@/lib/security/jsonLd';
-import { Clock, MapPin, Navigation, Phone } from 'lucide-react';
+import { Check, Clock, MapPin, Navigation, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { ClinicSectionNav, type ClinicSection } from './ClinicSectionNav';
 
@@ -105,8 +106,18 @@ export function ClinicPublicPage({
   ]);
 
   // Tabs only for sections that have content.
+  const amenities = clinic.amenities
+    .map(amenityLabel)
+    .filter((l): l is string => !!l);
+  const hasAbout =
+    !!clinic.story ||
+    !!clinic.foundedYear ||
+    !!clinic.techLead ||
+    amenities.length > 0 ||
+    clinic.photos.length > 0;
   const sections: ClinicSection[] = [
     { id: 'inicio', label: 'Início' },
+    ...(hasAbout ? [{ id: 'sobre', label: 'Sobre' }] : []),
     ...(services.length ? [{ id: 'atendimentos', label: 'Atendimentos' }] : []),
     ...(clinic.team.length ? [{ id: 'equipe', label: 'Equipe' }] : []),
     { id: 'contato', label: 'Contato' },
@@ -269,8 +280,8 @@ export function ClinicPublicPage({
           {clinic.bio && (
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
               <div className={SECTION}>
-                <h2 className={SECTION_TITLE}>Sobre a clínica</h2>
-                <p className="mt-4 max-w-3xl whitespace-pre-line text-lg leading-relaxed text-neutral-800">
+                <h2 className="sr-only">Apresentação</h2>
+                <p className="max-w-3xl whitespace-pre-line text-xl leading-relaxed text-neutral-800">
                   {clinic.bio}
                 </p>
               </div>
@@ -279,6 +290,105 @@ export function ClinicPublicPage({
         </section>
 
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          {hasAbout && (
+            <section
+              id="sobre"
+              aria-labelledby="t-sobre"
+              className={`${SECTION} border-t border-neutral-200`}
+            >
+              <h2 id="t-sobre" className={SECTION_TITLE}>
+                Sobre a clínica
+              </h2>
+              <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="space-y-6">
+                  {clinic.story && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-neutral-900">
+                        Nossa história
+                      </h3>
+                      <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-neutral-800">
+                        {clinic.story}
+                      </p>
+                    </div>
+                  )}
+                  {clinic.photos.length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-neutral-900">
+                        Nosso espaço
+                      </h3>
+                      <ul className="mt-3 grid grid-cols-2 gap-3">
+                        {clinic.photos.map((photo, i) => (
+                          <li key={photo.id}>
+                            <img
+                              src={photo.url}
+                              alt={`Foto ${i + 1} do espaço da ${clinic.name}`}
+                              width={600}
+                              height={450}
+                              loading="lazy"
+                              className="aspect-[4/3] w-full rounded-2xl object-cover"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                {(clinic.foundedYear ||
+                  clinic.techLead ||
+                  amenities.length > 0) && (
+                  <dl className="space-y-5 self-start rounded-3xl bg-[color:var(--clinic-soft)] p-6 text-[color:var(--clinic-on-soft)]">
+                    {clinic.foundedYear && (
+                      <div>
+                        <dt className="text-sm font-semibold opacity-80">
+                          Atendendo desde
+                        </dt>
+                        <dd className="font-display text-3xl font-bold">
+                          {clinic.foundedYear}
+                        </dd>
+                      </div>
+                    )}
+                    {clinic.techLead && (
+                      <div>
+                        <dt className="text-sm font-semibold opacity-80">
+                          Responsável técnica
+                        </dt>
+                        <dd className="text-base font-semibold">
+                          {clinic.techLead.name}
+                          <span className="block text-sm font-normal">
+                            CRFa {clinic.techLead.crfa}
+                          </span>
+                        </dd>
+                      </div>
+                    )}
+                    {amenities.length > 0 && (
+                      <div>
+                        <dt className="text-sm font-semibold opacity-80">
+                          Estrutura
+                        </dt>
+                        <dd>
+                          <ul className="mt-2 space-y-1.5">
+                            {amenities.map((label) => (
+                              <li
+                                key={label}
+                                className="flex items-start gap-2 text-base"
+                              >
+                                <Check
+                                  className="mt-1 h-4 w-4 shrink-0"
+                                  aria-hidden
+                                />
+                                {label}
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </div>
+            </section>
+          )}
+
           {services.length > 0 && (
             <section
               id="atendimentos"

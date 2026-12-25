@@ -140,6 +140,29 @@ acessível e bem indexada.
 - O sistema NÃO DEVE carregar biblioteca nova para tema ou capa (`sharp` e
   `qrcode` já existem).
 
+### R6 — Aba "Sobre" (pedido do dono, 2026-12-25)
+
+**História:** como responsável, quero contar a história da clínica e mostrar
+o espaço, para os pais confiarem antes de chamar no WhatsApp.
+
+**Critérios (EARS):**
+
+- O painel DEVE ter campos opcionais: "Nossa história" (até 1.500
+  caracteres), "Atendendo desde" (ano de 1900 até o atual), responsável
+  técnica (nome e CRFa, os dois juntos ou nenhum; CRFa normalizado como no
+  perfil), "Estrutura" (lista fechada: acessível para cadeira de rodas,
+  estacionamento, sala de espera infantil, atendimento online, atendimento
+  domiciliar) e até 4 fotos do espaço.
+- QUANDO houver qualquer um desses dados, a página DEVE mostrar a aba e a
+  seção "Sobre"; sem nenhum, a aba NÃO DEVE aparecer.
+- As fotos DEVEM ser processadas como a capa (WebP, sem metadados, cabendo em
+  1200x900 sem corte), guardadas em chave privada e servidas só com a clínica
+  visível; o limite de 4 DEVE valer mesmo com envios simultâneos.
+- O sistema NÃO DEVE aceitar convênios, preços ou texto livre na estrutura
+  (publicidade do CFFa); a história segue o Código de Ética (aviso no
+  painel).
+- Esses campos NÃO DEVEM ligar `needsReview` nem exigir nova aprovação.
+
 ## Requisitos não funcionais
 
 - Desempenho: a página da clínica continua com a mesma estratégia de cache e
@@ -206,4 +229,5 @@ acessível e bem indexada.
 | R2 | `__tests__/integration/api/clinics.test.ts` (rotas da capa); `__tests__/unit/clinics/cover.test.ts` (WebP 1600x600 sem metadados); `ui.test.tsx` (com e sem capa); `clinics.docker.test.ts` (capa só com clínica visível) |
 | R3 | `__tests__/unit/clinics/schema.test.ts` (lista, máximo, repetidos); `ui.test.tsx` (seção e estado vazio) |
 | R4 | `clinics.docker.test.ts` (tema/atendimentos sem `needsReview`; nome continua indo para revisão) + `clinics.test.ts` (PUT) |
+| R6 | `__tests__/unit/clinics/schema.test.ts` (campos e regra nome+CRFa); `cover.test.ts` (foto sem corte); `ui.test.tsx` (aba e seção); `__tests__/integration/api/clinics.test.ts` (rotas de fotos); `clinics.docker.test.ts` (sem revisão, limite de 4 em paralelo, foto só com clínica visível) |
 | R5 | `themes.test.ts` (contraste); `ui.test.tsx` (capa decorativa, JSON-LD inalterado); testes de SEO de `clinicas` seguem verdes |

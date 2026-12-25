@@ -138,6 +138,15 @@ describe('GET /api/user-data/export', () => {
         status: 'APPROVED',
         published: true,
         logoKey: 'clinics/c1/x.webp',
+        coverKey: null,
+        theme: 'PADRAO',
+        services: [],
+        story: 'Nossa história.',
+        foundedYear: 2015,
+        techLeadName: 'Ana',
+        techLeadCrfa: '3-11387',
+        amenities: ['ONLINE'],
+        photoKeys: ['clinics/c1/photo-1.webp'],
         createdAt: at,
         updatedAt: at,
       },
@@ -158,7 +167,13 @@ describe('GET /api/user-data/export', () => {
       handle: 'clinica.fala',
       cnpj: '11222333000181',
       hasLogo: true,
+      photoCount: 1,
+      story: 'Nossa história.',
+      foundedYear: 2015,
+      techLeadCrfa: '3-11387',
+      amenities: ['ONLINE'],
     });
+    expect(JSON.stringify(data)).not.toContain('photo-1.webp');
     expect(JSON.stringify(data)).not.toContain('clinics/c1/x.webp');
     expect(data.clinicMemberships).toEqual([
       expect.objectContaining({ clinicHandle: 'outra', billing: 'CLINIC' }),

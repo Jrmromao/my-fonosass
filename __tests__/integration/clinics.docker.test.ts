@@ -412,6 +412,81 @@ describe('clínicas (real DB)', () => {
     });
   });
 
+  describe('Sobre tab (docs/specs/clinica-site, R6)', () => {
+    it('should save the about fields without review and show them on the page', async () => {
+      const { owner } = await approvedClinic('clinica.sobre');
+      const { clinic } = await clinics.saveClinic(owner.id, {
+        ...clinicInput('clinica.sobre'),
+        story: 'Começamos em 2015.',
+        foundedYear: 2015,
+        techLeadName: 'Ana Souza',
+        techLeadCrfa: '3-11387',
+        amenities: ['ONLINE', 'ACESSIVEL'],
+      });
+      expect(clinic.needsReview).toBe(false);
+      const page = await clinics.getVisibleClinicByHandle('clinica.sobre');
+      expect(page).toMatchObject({
+        story: 'Começamos em 2015.',
+        foundedYear: 2015,
+        techLead: { name: 'Ana Souza', crfa: '3-11387' },
+        amenities: ['ACESSIVEL', 'ONLINE'], // list order
+        photos: [],
+      });
+    });
+
+    it('should keep at most 4 photos, even with uploads at the same time, and serve them only while visible', async () => {
+      const sharp = (await import('sharp')).default;
+      const image = await sharp({
+        create: { width: 300, height: 200, channels: 3, background: '#446688' },
+      })
+        .png()
+        .toBuffer();
+      const { owner, clinicId } = await approvedClinic('clinica.fotos');
+      await clinics.addSpacePhoto(owner.id, image);
+      const results = await Promise.allSettled(
+        [1, 2, 3, 4].map(() => clinics.addSpacePhoto(owner.id, image))
+      );
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
+      const row = await prisma.clinic.findUniqueOrThrow({
+        where: { id: clinicId },
+      });
+      expect(row.photoKeys).toHaveLength(4);
+      await expect(
+        clinics.addSpacePhoto(owner.id, image)
+      ).rejects.toMatchObject({
+        status: 422,
+      });
+
+      const page = await clinics.getVisibleClinicByHandle('clinica.fotos');
+      const first = page!.photos[0];
+      expect(first.url).toBe(`/api/clinicas/fotos/clinica.fotos/${first.id}`);
+      expect(
+        await clinics.getVisibleSpacePhotoKey('clinica.fotos', first.id)
+      ).toBe(row.photoKeys[0]);
+      expect(
+        await clinics.getPreviewImageKey(clinicId, `foto-${first.id}`)
+      ).toBe(row.photoKeys[0]);
+
+      await clinics.removeSpacePhoto(owner.id, first.id);
+      expect(
+        (await prisma.clinic.findUniqueOrThrow({ where: { id: clinicId } }))
+          .photoKeys
+      ).toHaveLength(3);
+      await expect(
+        clinics.removeSpacePhoto(owner.id, first.id)
+      ).rejects.toMatchObject({
+        status: 404,
+      });
+
+      const second = (await clinics.getVisibleClinicByHandle('clinica.fotos'))!
+        .photos[0];
+      await clinics.moderateClinic(clinicId, { action: 'suspend' });
+      expect(
+        await clinics.getVisibleSpacePhotoKey('clinica.fotos', second.id)
+      ).toBeNull();
+    });
+  });
+
   describe('preview for the owner and the approver', () => {
     it('should let only the owner and admins preview a clinic, whatever its status', async () => {
       const owner = await makeUser();

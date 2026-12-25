@@ -57,6 +57,11 @@ const clinic: PublicClinicView = {
   theme: 'PADRAO',
   services: [],
   coverUrl: null,
+  story: null,
+  foundedYear: null,
+  techLead: null,
+  amenities: [],
+  photos: [],
   updatedAt: new Date(),
   team: [
     {
@@ -165,6 +170,56 @@ describe('ClinicPublicPage', () => {
         'Página criada com Almanaque da Fala'
       );
       expect(footer.textContent).toContain('Fonoaudiologia em Concórdia/SC');
+    });
+  });
+
+  describe('Sobre tab (docs/specs/clinica-site, R6)', () => {
+    it('should not show the tab or section without content', () => {
+      render(<ClinicPublicPage clinic={clinic} />);
+      expect(document.getElementById('sobre')).toBeNull();
+    });
+
+    it('should show story, year, technical lead, structure and photos', () => {
+      render(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            story: 'Começamos em 2015 com uma sala.',
+            foundedYear: 2015,
+            techLead: { name: 'Ana Souza', crfa: '3-11387' },
+            amenities: ['ACESSIVEL', 'SALA_INFANTIL'],
+            photos: [
+              { id: 'p1', url: '/api/clinicas/fotos/clinica.fala/p1' },
+              { id: 'p2', url: '/api/clinicas/fotos/clinica.fala/p2' },
+            ],
+          }}
+        />
+      );
+      const nav = screen.getAllByRole('navigation', {
+        name: 'Seções da página',
+      })[0];
+      expect(
+        [...nav.querySelectorAll('a')].map((a) => a.textContent)
+      ).toContain('Sobre');
+      const sobre = document.getElementById('sobre')!;
+      expect(sobre.textContent).toContain('Começamos em 2015 com uma sala.');
+      expect(sobre.textContent).toContain('Atendendo desde2015');
+      expect(sobre.textContent).toContain('Responsável técnica');
+      expect(sobre.textContent).toContain('CRFa 3-11387');
+      expect(sobre.textContent).toContain('Acessível para cadeira de rodas');
+      expect(sobre.textContent).toContain('Sala de espera infantil');
+      const photos = sobre.querySelectorAll('img');
+      expect(photos).toHaveLength(2);
+      expect(photos[0].getAttribute('alt')).toBe(
+        'Foto 1 do espaço da Clínica Fala'
+      );
+    });
+
+    it('should leave out the side box when only the story is filled', () => {
+      render(
+        <ClinicPublicPage clinic={{ ...clinic, story: 'Só a história.' }} />
+      );
+      expect(document.getElementById('sobre')!.querySelector('dl')).toBeNull();
     });
   });
 

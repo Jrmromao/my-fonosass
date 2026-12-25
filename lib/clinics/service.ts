@@ -16,7 +16,17 @@ import S3Service from '@/services/S3Service';
 import { Prisma, type Clinic } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { visibleClinicWhere } from './access';
-import { coverPath, newCoverKey, processCover } from './cover';
+import {
+  coverPath,
+  newCoverKey,
+  newSpacePhotoKey,
+  processCover,
+  processSpacePhoto,
+  spacePhotoId,
+  spacePhotoPath,
+} from './cover';
+import { MAX_CLINIC_PHOTOS } from './amenities';
+import { knownAmenities } from './amenities';
 import { knownServices } from './services';
 import type { ClinicThemeId } from './themes';
 import { CLINIC_NOT_FOUND, ClinicError, HANDLE_TAKEN } from './errors';
@@ -73,6 +83,11 @@ export async function saveClinic(
     bio: input.bio ?? null,
     theme: input.theme ?? 'PADRAO',
     services: knownServices(input.services),
+    story: input.story ?? null,
+    foundedYear: input.foundedYear ?? null,
+    techLeadName: input.techLeadName ?? null,
+    techLeadCrfa: input.techLeadCrfa ?? null,
+    amenities: knownAmenities(input.amenities),
   };
   const before = await getOwnClinic(ownerId);
   const sensitiveChanged =
@@ -475,6 +490,12 @@ export interface PublicClinicView {
   theme: ClinicThemeId;
   services: string[];
   coverUrl: string | null;
+  /** "Sobre" tab (docs/specs/clinica-site, R6). */
+  story: string | null;
+  foundedYear: number | null;
+  techLead: { name: string; crfa: string } | null;
+  amenities: string[];
+  photos: { id: string; url: string }[];
   updatedAt: Date;
   team: ClinicTeamMember[];
 }
@@ -502,6 +523,12 @@ const PUBLIC_CLINIC_SELECT = {
   theme: true,
   services: true,
   coverKey: true,
+  story: true,
+  foundedYear: true,
+  techLeadName: true,
+  techLeadCrfa: true,
+  amenities: true,
+  photoKeys: true,
   updatedAt: true,
 } satisfies Prisma.ClinicSelect;
 
@@ -513,7 +540,7 @@ function toPublicClinic(
   row: PublicClinicRow,
   team: ClinicTeamMember[],
   /** Preview: images through the authorised preview route (D: preview). */
-  imageUrl?: (kind: 'logo' | 'capa', key: string) => string
+  imageUrl?: (kind: 'logo' | 'capa' | 'foto', key: string) => string
 ): PublicClinicView {
   const city = findCityByCode(row.uf, row.cityIbgeCode);
   return {
@@ -545,6 +572,17 @@ function toPublicClinic(
       ? (imageUrl?.('capa', row.coverKey) ??
         coverPath(row.handle, row.coverKey))
       : null,
+    story: row.story,
+    foundedYear: row.foundedYear,
+    techLead:
+      row.techLeadName && row.techLeadCrfa
+        ? { name: row.techLeadName, crfa: row.techLeadCrfa }
+        : null,
+    amenities: knownAmenities(row.amenities),
+    photos: (row.photoKeys ?? []).map((key) => ({
+      id: spacePhotoId(key),
+      url: imageUrl?.('foto', key) ?? spacePhotoPath(row.handle, key),
+    })),
     updatedAt: row.updatedAt,
     team,
   };
@@ -739,11 +777,10 @@ export async function getClinicPreview(
       .pop()!
       .replace(/\.webp$/, '')
       .slice(-12);
-  const view = toPublicClinic(
-    row,
-    await visibleTeam(row.id),
-    (kind, key) =>
-      `/api/previa/clinica/${encodeURIComponent(row.id)}/${kind}?v=${version(key)}`
+  const view = toPublicClinic(row, await visibleTeam(row.id), (kind, key) =>
+    kind === 'foto'
+      ? `/api/previa/clinica/${encodeURIComponent(row.id)}/foto-${spacePhotoId(key)}`
+      : `/api/previa/clinica/${encodeURIComponent(row.id)}/${kind}?v=${version(key)}`
   );
   return {
     view,
@@ -755,14 +792,97 @@ export async function getClinicPreview(
   };
 }
 
-/** S3 key of a clinic's logo or cover for the preview (no visibility rule). */
+/**
+ * S3 key of a clinic image for the preview (no visibility rule): 'logo',
+ * 'capa' or 'foto-<photoId>'.
+ */
 export async function getPreviewImageKey(
   clinicId: string,
-  kind: 'logo' | 'capa'
+  kind: string
 ): Promise<string | null> {
   const row = await prisma.clinic.findUnique({
     where: { id: clinicId },
-    select: { logoKey: true, coverKey: true },
+    select: { logoKey: true, coverKey: true, photoKeys: true },
   });
-  return (kind === 'logo' ? row?.logoKey : row?.coverKey) ?? null;
+  if (!row) return null;
+  if (kind === 'logo') return row.logoKey;
+  if (kind === 'capa') return row.coverKey;
+  if (kind.startsWith('foto-')) {
+    const id = kind.slice('foto-'.length);
+    return row.photoKeys.find((k) => spacePhotoId(k) === id) ?? null;
+  }
+  return null;
+}
+
+// --------------------------------- photos of the space (clinica-site, R6)
+
+const TOO_MANY_PHOTOS = `A clínica pode ter até ${MAX_CLINIC_PHOTOS} fotos. Remova uma antes.`;
+
+export async function addSpacePhoto(
+  ownerId: string,
+  bytes: Buffer
+): Promise<Clinic> {
+  const clinic = await requireOwnClinic(ownerId);
+  if (clinic.photoKeys.length >= MAX_CLINIC_PHOTOS) {
+    throw new ClinicError(422, TOO_MANY_PHOTOS);
+  }
+  const image = await processSpacePhoto(bytes);
+  const key = newSpacePhotoKey(clinic.id);
+  await S3Service.getInstance().uploadFile(key, image, 'image/webp');
+  try {
+    // Limit checked again under a row lock: two uploads at once cannot pass 4.
+    return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "public"."clinics" WHERE "id" = ${clinic.id} FOR UPDATE`;
+      const current = await tx.clinic.findUniqueOrThrow({
+        where: { id: clinic.id },
+        select: { photoKeys: true },
+      });
+      if (current.photoKeys.length >= MAX_CLINIC_PHOTOS) {
+        throw new ClinicError(422, TOO_MANY_PHOTOS);
+      }
+      return tx.clinic.update({
+        where: { id: clinic.id },
+        data: { photoKeys: [...current.photoKeys, key] },
+      });
+    });
+  } catch (error) {
+    await deleteLogoObject(key);
+    throw error;
+  }
+}
+
+export async function removeSpacePhoto(
+  ownerId: string,
+  photoId: string
+): Promise<Clinic> {
+  const clinic = await requireOwnClinic(ownerId);
+  const key = clinic.photoKeys.find((k) => spacePhotoId(k) === photoId);
+  if (!key) throw new ClinicError(404, 'Foto não encontrada.');
+  const updated = await prisma.clinic.update({
+    where: { id: clinic.id },
+    data: { photoKeys: clinic.photoKeys.filter((k) => k !== key) },
+  });
+  await deleteLogoObject(key);
+  return updated;
+}
+
+/** S3 key of a photo of a visible clinic. */
+export async function getVisibleSpacePhotoKey(
+  handle: string,
+  photoId: string
+): Promise<string | null> {
+  const row = await prisma.clinic.findFirst({
+    where: { ...visibleClinicWhere(new Date()), handle },
+    select: { photoKeys: true },
+  });
+  return row?.photoKeys.find((k) => spacePhotoId(k) === photoId) ?? null;
+}
+
+/** S3 key of one of the owner's photos (panel preview). */
+export async function getOwnSpacePhotoKey(
+  ownerId: string,
+  photoId: string
+): Promise<string | null> {
+  const clinic = await getOwnClinic(ownerId);
+  return clinic?.photoKeys.find((k) => spacePhotoId(k) === photoId) ?? null;
 }

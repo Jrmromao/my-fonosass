@@ -11,7 +11,9 @@ import { z } from 'zod';
 import { normalizeCep } from './address';
 import { normalizeCnpj } from './cnpj';
 import { CLINIC_LIMITS, INVITE_LIMITS } from './options';
+import { CLINIC_AMENITY_IDS, STORY_MAX } from './amenities';
 import { CLINIC_SERVICE_IDS, MAX_CLINIC_SERVICES } from './services';
+import { normalizeCrfa } from '@/lib/public-profile/crfa';
 import { CLINIC_THEMES } from './themes';
 
 const requiredText = (max: number, empty: string, label: string) =>
@@ -160,9 +162,51 @@ export const clinicInputSchema = z
         message: 'Há atendimentos repetidos.',
       })
       .default([]),
+    // "Sobre" tab (docs/specs/clinica-site, R6).
+    story: optionalText(STORY_MAX, 'A história'),
+    foundedYear: z
+      .number({ error: 'Informe o ano com 4 dígitos.' })
+      .int('Informe o ano com 4 dígitos.')
+      .min(1900, 'Informe um ano a partir de 1900.')
+      .max(new Date().getFullYear(), 'O ano não pode estar no futuro.')
+      .nullable()
+      .optional()
+      .transform((v) => v ?? undefined),
+    techLeadName: optionalText(CLINIC_LIMITS.name, 'O nome'),
+    techLeadCrfa: z
+      .string()
+      .max(30)
+      .optional()
+      .transform((value, ctx) => {
+        if (!value?.trim()) return undefined;
+        const normalized = normalizeCrfa(value);
+        if (!normalized) {
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'Informe o CRFa no formato região-número, por exemplo 3-11387.',
+          });
+          return z.NEVER;
+        }
+        return normalized;
+      }),
+    amenities: z
+      .array(z.enum(CLINIC_AMENITY_IDS, { error: 'Item inválido.' }))
+      .refine((list) => new Set(list).size === list.length, {
+        message: 'Há itens repetidos.',
+      })
+      .default([]),
   })
   .strict()
   .superRefine((data, ctx) => {
+    // Technical lead: name and CRFa together, or neither.
+    if (!!data.techLeadName !== !!data.techLeadCrfa) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [data.techLeadName ? 'techLeadCrfa' : 'techLeadName'],
+        message: 'Informe o nome e o CRFa da responsável técnica.',
+      });
+    }
     if (!findCityByCode(data.uf, data.cityIbgeCode)) {
       ctx.addIssue({
         code: 'custom',

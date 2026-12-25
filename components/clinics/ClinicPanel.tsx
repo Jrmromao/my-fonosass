@@ -4,6 +4,11 @@ import { ShareProfileButton } from '@/components/public-profile/ShareProfileButt
 import { useCSRF } from '@/hooks/useCSRF';
 import type { ClinicOwnerView } from '@/lib/clinics/ownerView';
 import { CLINIC_LIMITS } from '@/lib/clinics/options';
+import {
+  CLINIC_AMENITIES,
+  MAX_CLINIC_PHOTOS,
+  STORY_MAX,
+} from '@/lib/clinics/amenities';
 import { CLINIC_SERVICES } from '@/lib/clinics/services';
 import {
   CLINIC_THEMES,
@@ -53,6 +58,11 @@ interface FormState {
   bio: string;
   theme: ClinicThemeId;
   services: string[];
+  story: string;
+  foundedYear: string;
+  techLeadName: string;
+  techLeadCrfa: string;
+  amenities: string[];
 }
 
 const EMPTY: FormState = {
@@ -75,6 +85,11 @@ const EMPTY: FormState = {
   bio: '',
   theme: 'PADRAO',
   services: [],
+  story: '',
+  foundedYear: '',
+  techLeadName: '',
+  techLeadCrfa: '',
+  amenities: [],
 };
 
 function toForm(c: ClinicOwnerView): FormState {
@@ -98,6 +113,11 @@ function toForm(c: ClinicOwnerView): FormState {
     bio: c.bio,
     theme: c.theme,
     services: c.services,
+    story: c.story,
+    foundedYear: c.foundedYear,
+    techLeadName: c.techLeadName,
+    techLeadCrfa: c.techLeadCrfa,
+    amenities: c.amenities,
   };
 }
 
@@ -151,7 +171,7 @@ export function ClinicPanel() {
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState<
-    'save' | 'submit' | 'unpublish' | 'logo' | 'cover' | null
+    'save' | 'submit' | 'unpublish' | 'logo' | 'cover' | 'photo' | null
   >(null);
   const [consent, setConsent] = useState(false);
   const [handleStatus, setHandleStatus] = useState<{
@@ -248,6 +268,7 @@ export function ClinicPanel() {
       {
         ...form,
         cityIbgeCode: Number(form.cityIbgeCode),
+        foundedYear: form.foundedYear.trim() ? Number(form.foundedYear) : null,
       }
     );
     setBusy(null);
@@ -333,6 +354,40 @@ export function ClinicPanel() {
           (kind === 'logo'
             ? 'Não foi possível salvar a logo.'
             : 'Não foi possível salvar a capa.'),
+      });
+  };
+
+  const changePhotos = async (
+    action: { add: File } | { remove: string },
+    csrf: string
+  ) => {
+    setBusy('photo');
+    setMessage(null);
+    let res: Response | null;
+    if ('add' in action) {
+      const formData = new FormData();
+      formData.append('foto', action.add);
+      res = await fetch('/api/painel/clinica/fotos', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrf },
+        body: formData,
+      }).catch(() => null);
+    } else {
+      res = await fetch(`/api/painel/clinica/fotos/${action.remove}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': csrf },
+      }).catch(() => null);
+    }
+    const body = (await res?.json().catch(() => null)) as {
+      success: boolean;
+      error?: string;
+    } | null;
+    setBusy(null);
+    if (body?.success) await reload();
+    else
+      setMessage({
+        tone: 'error',
+        text: body?.error ?? 'Não foi possível salvar a foto.',
       });
   };
 
@@ -612,6 +667,76 @@ export function ClinicPanel() {
             </p>
           </section>
 
+          <section className="space-y-4" aria-labelledby="sobre-clinica">
+            <h2 id="sobre-clinica" className={H2}>
+              Aba &ldquo;Sobre&rdquo;
+            </h2>
+            <div>
+              <label htmlFor="clinic-story" className={LABEL}>
+                Nossa história (opcional)
+              </label>
+              <textarea
+                id="clinic-story"
+                rows={6}
+                maxLength={STORY_MAX}
+                className={`${inputClass} mt-1 h-auto py-2`}
+                placeholder="Como a clínica começou, como vocês trabalham e o que é importante para a equipe."
+                value={form.story}
+                onChange={(e) => set('story', e.target.value)}
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                {form.story.length} de {STORY_MAX} caracteres. Siga o Código de
+                Ética: sem promessas de resultado, depoimentos ou preços.
+              </p>
+              <FieldError messages={fields.story} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {text('foundedYear', 'Atendendo desde (ano)', {
+                placeholder: '2015',
+                max: 4,
+              })}
+              {text('techLeadName', 'Responsável técnica', {
+                hint: 'Nome e CRFa aparecem juntos na página.',
+              })}
+              {text('techLeadCrfa', 'CRFa da responsável', {
+                placeholder: '3-11387',
+              })}
+            </div>
+            <fieldset>
+              <legend className={LABEL}>Estrutura</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {CLINIC_AMENITIES.map((item) => {
+                  const checked = form.amenities.includes(item.id);
+                  return (
+                    <label
+                      key={item.id}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                        checked
+                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-coral-700"
+                        checked={checked}
+                        onChange={(e) =>
+                          set(
+                            'amenities',
+                            e.target.checked
+                              ? [...form.amenities, item.id]
+                              : form.amenities.filter((x) => x !== item.id)
+                          )
+                        }
+                      />
+                      {item.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </section>
+
           <section className="space-y-2">
             <h2 className={H2}>Sobre</h2>
             <label htmlFor="clinic-bio" className="sr-only">
@@ -742,6 +867,13 @@ export function ClinicPanel() {
           />
         )}
         {clinic && (
+          <PhotosCard
+            clinic={clinic}
+            busy={busy === 'photo'}
+            onChange={changePhotos}
+          />
+        )}
+        {clinic && (
           <CoverCard
             clinic={clinic}
             busy={busy === 'cover'}
@@ -864,6 +996,78 @@ function CoverCard({
       )}
       <p className="mt-2 text-xs text-neutral-500">
         Imagem horizontal, por exemplo 1600 x 600. JPG, PNG ou WebP, até 5 MB.
+      </p>
+    </div>
+  );
+}
+
+function PhotosCard({
+  clinic,
+  busy,
+  onChange,
+}: {
+  clinic: ClinicOwnerView;
+  busy: boolean;
+  onChange: (
+    action: { add: File } | { remove: string },
+    csrf: string
+  ) => Promise<void>;
+}) {
+  const { csrfToken } = useCSRF();
+  const csrf = csrfToken ?? '';
+  const full = clinic.photos.length >= MAX_CLINIC_PHOTOS;
+  return (
+    <div className={CARD}>
+      <h2 className={H2}>Fotos do espaço</h2>
+      <p className="mt-1 text-sm text-neutral-600">
+        Até {MAX_CLINIC_PHOTOS} fotos na aba &ldquo;Sobre&rdquo;. Sem pacientes
+        nas fotos.
+      </p>
+      {clinic.photos.length > 0 && (
+        <ul className="mt-3 grid grid-cols-2 gap-2">
+          {clinic.photos.map((photo, i) => (
+            <li key={photo.id}>
+              <img
+                src={photo.url}
+                alt={`Foto ${i + 1} do espaço`}
+                width={160}
+                height={120}
+                className="aspect-[4/3] w-full rounded-lg object-cover"
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onChange({ remove: photo.id }, csrf)}
+                className="mt-1 w-full text-xs font-medium text-neutral-600 hover:text-neutral-900"
+              >
+                Remover foto {i + 1}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label
+        className={`${SECONDARY} mt-3 w-full ${full ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+      >
+        {busy
+          ? 'Enviando…'
+          : full
+            ? 'Limite de fotos atingido'
+            : 'Adicionar foto'}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={busy || full}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onChange({ add: file }, csrf);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      <p className="mt-2 text-xs text-neutral-500">
+        JPG, PNG ou WebP, até 5 MB cada.
       </p>
     </div>
   );

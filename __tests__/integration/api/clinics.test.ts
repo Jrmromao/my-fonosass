@@ -162,6 +162,12 @@ const clinicRow = {
   theme: 'PADRAO',
   services: [] as string[],
   coverKey: null as string | null,
+  story: null,
+  foundedYear: null,
+  techLeadName: null,
+  techLeadCrfa: null,
+  amenities: [] as string[],
+  photoKeys: [] as string[],
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -211,6 +217,17 @@ const mockService = {
   getPreviewImageKey: jest.fn(
     async (_c: string, _k: string) => 'clinics/c1/x.webp' as string | null
   ),
+  addSpacePhoto: jest.fn(async (_o: string, _b: Buffer) => ({
+    ...clinicRow,
+    photoKeys: ['clinics/c1/photo-11111111-2222-3333-4444-555555555555.webp'],
+  })),
+  removeSpacePhoto: jest.fn(async (_o: string, _id: string) => clinicRow),
+  getVisibleSpacePhotoKey: jest.fn(
+    async (_h: string, _id: string) => null as string | null
+  ),
+  getOwnSpacePhotoKey: jest.fn(
+    async (_o: string, _id: string) => null as string | null
+  ),
 };
 jest.mock('@/lib/clinics/service', () => ({
   getOwnClinic: (o: string) => mockService.getOwnClinic(o),
@@ -229,6 +246,13 @@ jest.mock('@/lib/clinics/service', () => ({
   previewAccess: (u: string, c: string) => mockService.previewAccess(u, c),
   getPreviewImageKey: (c: string, k: string) =>
     mockService.getPreviewImageKey(c, k),
+  addSpacePhoto: (o: string, b: Buffer) => mockService.addSpacePhoto(o, b),
+  removeSpacePhoto: (o: string, id: string) =>
+    mockService.removeSpacePhoto(o, id),
+  getVisibleSpacePhotoKey: (h: string, id: string) =>
+    mockService.getVisibleSpacePhotoKey(h, id),
+  getOwnSpacePhotoKey: (o: string, id: string) =>
+    mockService.getOwnSpacePhotoKey(o, id),
 }));
 const mockS3Send = jest.fn(async (_c: unknown) => ({
   Body: { transformToByteArray: async () => new Uint8Array([82, 73, 70, 70]) },
@@ -1031,5 +1055,106 @@ describe('preview images /api/previa/clinica/[id]/[tipo]', () => {
     expect((await get('cabc1234567890', 'outro')).status).toBe(404);
     expect((await get('../etc', 'capa')).status).toBe(404);
     expect(mockService.previewAccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('photos of the space (docs/specs/clinica-site, R6)', () => {
+  const PHOTO_ID = '11111111-2222-3333-4444-555555555555';
+  const png = async () => {
+    const sharp = (await import('sharp')).default;
+    return sharp({
+      create: { width: 40, height: 30, channels: 3, background: '#557799' },
+    })
+      .png()
+      .toBuffer();
+  };
+  const upload = async (file: Blob | null) => {
+    const { POST } = await import('@/app/api/painel/clinica/fotos/route');
+    const form = new FormData();
+    if (file) form.append('foto', file, 'sala.png');
+    return POST(
+      new Request('http://localhost/api/painel/clinica/fotos', {
+        method: 'POST',
+        headers: {
+          'user-agent': 'jest',
+          accept: '*/*',
+          'accept-language': 'pt-BR',
+        },
+        body: form,
+      }) as never
+    );
+  };
+
+  it('should add a photo and list it in the owner view', async () => {
+    const res = await upload(new Blob([await png()], { type: 'image/png' }));
+    expect(res.status).toBe(201);
+    const { data } = await res.json();
+    expect(data.clinic.photos).toEqual([
+      { id: PHOTO_ID, url: `/api/painel/clinica/fotos/${PHOTO_ID}` },
+    ]);
+  });
+
+  it('should return 400 for no file or a fake image, 401 signed out and 422 over the limit', async () => {
+    expect((await upload(null)).status).toBe(400);
+    expect((await upload(new Blob(['x'], { type: 'image/png' }))).status).toBe(
+      400
+    );
+    mockService.addSpacePhoto.mockRejectedValueOnce(
+      new ClinicError(422, 'Até 4 fotos.')
+    );
+    expect(
+      (await upload(new Blob([await png()], { type: 'image/png' }))).status
+    ).toBe(422);
+    mockAuth.mockResolvedValue({ userId: null });
+    expect(
+      (await upload(new Blob([await png()], { type: 'image/png' }))).status
+    ).toBe(401);
+  });
+
+  it('should remove a photo, and refuse malformed ids', async () => {
+    const del = await call('painel/clinica/fotos/[photoId]', 'DELETE', {
+      params: { photoId: PHOTO_ID },
+    });
+    expect(del.status).toBe(200);
+    expect(mockService.removeSpacePhoto).toHaveBeenCalledWith(
+      'db-user-1',
+      PHOTO_ID
+    );
+    expect(
+      (
+        await call('painel/clinica/fotos/[photoId]', 'DELETE', {
+          params: { photoId: '../x' },
+        })
+      ).status
+    ).toBe(404);
+  });
+
+  it('should serve public photos only for a visible clinic', async () => {
+    const get = () =>
+      call('clinicas/fotos/[handle]/[photoId]', 'GET', {
+        params: { handle: 'clinica.fala', photoId: PHOTO_ID },
+      });
+    expect((await get()).status).toBe(404);
+    mockService.getVisibleSpacePhotoKey.mockResolvedValueOnce(
+      'clinics/c1/photo-x.webp'
+    );
+    const ok = await get();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/webp');
+  });
+
+  it('should accept photo ids in the preview image route', async () => {
+    mockService.previewAccess.mockResolvedValueOnce({
+      clinicId: 'cabc1234567890',
+      isOwner: false,
+    });
+    const res = await call('previa/clinica/[id]/[tipo]', 'GET', {
+      params: { id: 'cabc1234567890', tipo: `foto-${PHOTO_ID}` },
+    });
+    expect(res.status).toBe(200);
+    expect(mockService.getPreviewImageKey).toHaveBeenCalledWith(
+      'cabc1234567890',
+      `foto-${PHOTO_ID}`
+    );
   });
 });

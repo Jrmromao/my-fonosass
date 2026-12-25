@@ -42,3 +42,39 @@ export function coverVersion(coverKey: string): string {
 export function coverPath(handle: string, coverKey: string): string {
   return `/api/clinicas/capa/${encodeURIComponent(handle)}?v=${coverVersion(coverKey)}`;
 }
+
+// ------------------------------------- photos of the space (clinica-site R6)
+
+/** Fits inside 1200x900 (no crop: the whole room stays visible), WebP. */
+export async function processSpacePhoto(bytes: Buffer): Promise<Buffer> {
+  try {
+    return await sharp(bytes, { limitInputPixels: 40_000_000 })
+      .rotate()
+      .resize(1200, 900, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+  } catch {
+    throw new PhotoError('Não foi possível ler a imagem. Tente outra.');
+  }
+}
+
+export function newSpacePhotoKey(clinicId: string): string {
+  return `clinics/${clinicId}/photo-${randomUUID()}.webp`;
+}
+
+/** Public id of a photo: its uuid (no clinic id). */
+export function spacePhotoId(key: string): string {
+  return key
+    .split('/')
+    .pop()!
+    .replace(/^photo-/, '')
+    .replace(/\.webp$/, '');
+}
+
+export function isSpacePhotoId(id: string): boolean {
+  return /^[0-9a-f-]{36}$/.test(id);
+}
+
+export function spacePhotoPath(handle: string, key: string): string {
+  return `/api/clinicas/fotos/${encodeURIComponent(handle)}/${spacePhotoId(key)}`;
+}

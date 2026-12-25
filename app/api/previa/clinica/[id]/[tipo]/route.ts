@@ -21,7 +21,7 @@ export async function GET(
   const { id, tipo } = await params;
   if (
     !isClinicsEnabled() ||
-    (tipo !== 'logo' && tipo !== 'capa') ||
+    !/^(logo|capa|foto-[0-9a-f-]{36})$/.test(tipo) ||
     !/^[a-z0-9]{10,40}$/i.test(id)
   ) {
     return apiError('Não encontrado.', 404, { noStore: true });

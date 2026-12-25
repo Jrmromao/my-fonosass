@@ -85,6 +85,53 @@ describe('clinicInputSchema', () => {
     ).toBeDefined();
   });
 
+  it('should validate the "Sobre" fields (story, year, technical lead, structure)', () => {
+    expect(
+      clinicInputSchema.parse({
+        ...valid,
+        story: '  Começamos em 2015.  ',
+        foundedYear: 2015,
+        techLeadName: 'Ana Souza',
+        techLeadCrfa: 'CRFa 3-11387',
+        amenities: ['ACESSIVEL', 'ONLINE'],
+      })
+    ).toMatchObject({
+      story: 'Começamos em 2015.',
+      foundedYear: 2015,
+      techLeadCrfa: '3-11387',
+      amenities: ['ACESSIVEL', 'ONLINE'],
+    });
+    expect(
+      clinicInputSchema.parse({ ...valid, foundedYear: null }).foundedYear
+    ).toBeUndefined();
+    expect(
+      fieldErrors({ ...valid, story: 'a'.repeat(1501) }).story
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, foundedYear: 1899 }).foundedYear
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, foundedYear: new Date().getFullYear() + 1 })
+        .foundedYear
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, techLeadName: 'Ana' }).techLeadCrfa
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, techLeadCrfa: '3-11387' }).techLeadName
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, techLeadName: 'Ana', techLeadCrfa: 'abc' })
+        .techLeadCrfa
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, amenities: ['CONVENIO'] }).amenities
+    ).toBeDefined();
+    expect(
+      fieldErrors({ ...valid, amenities: ['ONLINE', 'ONLINE'] }).amenities
+    ).toBeDefined();
+  });
+
   it('should default the appearance for clients that do not send it', () => {
     expect(clinicInputSchema.parse(valid)).toMatchObject({
       theme: 'PADRAO',

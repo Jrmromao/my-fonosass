@@ -4,8 +4,13 @@
 import {
   coverPath,
   coverVersion,
+  isSpacePhotoId,
   newCoverKey,
+  newSpacePhotoKey,
   processCover,
+  processSpacePhoto,
+  spacePhotoId,
+  spacePhotoPath,
 } from '@/lib/clinics/cover';
 import { PhotoError } from '@/lib/public-profile/photo';
 import sharp from 'sharp';
@@ -44,5 +49,38 @@ describe('processCover (docs/specs/clinica-site, R2)', () => {
     );
     expect(path).not.toContain('clinic123');
     expect(coverVersion(key)).toHaveLength(12);
+  });
+});
+
+describe('photos of the space (docs/specs/clinica-site, R6)', () => {
+  it('should fit inside 1200x900 without cropping or enlarging', async () => {
+    const tall = await sharp({
+      create: { width: 900, height: 2400, channels: 3, background: '#557799' },
+    })
+      .jpeg()
+      .toBuffer();
+    const meta = await sharp(await processSpacePhoto(tall)).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.height).toBe(900);
+    expect(meta.width).toBe(338); // ratio kept
+    const small = await sharp({
+      create: { width: 300, height: 200, channels: 3, background: '#557799' },
+    })
+      .png()
+      .toBuffer();
+    expect((await sharp(await processSpacePhoto(small)).metadata()).width).toBe(
+      300
+    );
+  });
+
+  it('should expose only the random id publicly', () => {
+    const key = newSpacePhotoKey('clinic123');
+    const id = spacePhotoId(key);
+    expect(isSpacePhotoId(id)).toBe(true);
+    expect(isSpacePhotoId('../x')).toBe(false);
+    expect(spacePhotoPath('clinica.fala', key)).toBe(
+      `/api/clinicas/fotos/clinica.fala/${id}`
+    );
+    expect(spacePhotoPath('clinica.fala', key)).not.toContain('clinic123');
   });
 });

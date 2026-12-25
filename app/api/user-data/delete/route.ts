@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
             name: true,
             logoKey: true,
             coverKey: true,
+            photoKeys: true,
             members: {
               where: { status: 'ACTIVE', userId: { not: null } },
               select: { user: { select: { email: true, fullName: true } } },
@@ -158,6 +159,9 @@ export async function POST(request: NextRequest) {
       if (user.clinic.logoKey) await deleteLogoForErasure(user.clinic.logoKey);
       if (user.clinic.coverKey) {
         await deleteLogoForErasure(user.clinic.coverKey);
+      }
+      for (const key of user.clinic.photoKeys) {
+        await deleteLogoForErasure(key);
       }
       const clinicName = user.clinic.name;
       const { EmailService } = await import('@/services/emailService');

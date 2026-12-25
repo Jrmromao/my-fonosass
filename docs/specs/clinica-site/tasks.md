@@ -62,6 +62,10 @@ Legenda: `[ ]` aberta, `[~]` em andamento, `[x]` concluída.
   requisito: R4, R5 — evidência:
   `npx tsc` + `ui.test.tsx`; verificação manual no UAT
 
+- [x] T7b — Aba "Sobre": história, ano, responsável técnica, estrutura e até
+  4 fotos do espaço (rotas do painel, pública e da prévia; exclusão e
+  exportação de conta) — requisito: R6 — evidência: ver R6 em requisitos
+
 ## Fase 4 — entrega
 
 - [ ] T8 — Smoke manual no UAT (tema, capa, atendimentos em `/@<handle>` e

@@ -5,7 +5,8 @@ import { cityPath, profilePath } from '@/lib/public-profile/options';
 import { SITE_URL } from '@/lib/public-profile/ownerView';
 import type { Clinic } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
-import { coverVersion } from './cover';
+import { knownAmenities } from './amenities';
+import { coverVersion, spacePhotoId } from './cover';
 import { knownServices } from './services';
 
 /** What the owner's panel receives about her clinic. */
@@ -31,6 +32,15 @@ export function toClinicOwnerView(clinic: Clinic, visible: boolean) {
     bio: clinic.bio ?? '',
     theme: clinic.theme,
     services: knownServices(clinic.services),
+    story: clinic.story ?? '',
+    foundedYear: clinic.foundedYear ? String(clinic.foundedYear) : '',
+    techLeadName: clinic.techLeadName ?? '',
+    techLeadCrfa: clinic.techLeadCrfa ?? '',
+    amenities: knownAmenities(clinic.amenities),
+    photos: clinic.photoKeys.map((key) => ({
+      id: spacePhotoId(key),
+      url: `/api/painel/clinica/fotos/${spacePhotoId(key)}`,
+    })),
     status: clinic.status,
     rejectionReason: clinic.rejectionReason,
     needsReview: clinic.needsReview,
