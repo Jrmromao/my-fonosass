@@ -100,6 +100,29 @@ function drawCutMarks(page: PDFPage) {
   }
 }
 
+/** Dashed cutting guides along every card edge (fronts only, so a slightly
+ * misaligned double-sided print does not show stray lines on the backs). */
+function drawCutGuides(page: PDFPage) {
+  const right = ORIGIN.x + CARD.width * GRID.cols;
+  const top = ORIGIN.y + CARD.height * GRID.rows;
+  const dashed = (x1: number, y1: number, x2: number, y2: number) =>
+    page.drawLine({
+      start: { x: x1, y: y1 },
+      end: { x: x2, y: y2 },
+      thickness: 0.5,
+      color: LIGHT,
+      dashArray: [3, 2.5],
+    });
+  for (let c = 0; c <= GRID.cols; c += 1) {
+    const x = ORIGIN.x + c * CARD.width;
+    dashed(x, ORIGIN.y, x, top);
+  }
+  for (let r = 0; r <= GRID.rows; r += 1) {
+    const y = ORIGIN.y + r * CARD.height;
+    dashed(ORIGIN.x, y, right, y);
+  }
+}
+
 /** Largest size (down to `min`) at which `text` fits in `maxWidth`. */
 function fitSize(
   font: PDFFont,
@@ -196,6 +219,7 @@ export async function buildBusinessCardPdf(
   // ---------------------------------------------------------------- fronts
   const front = doc.addPage([A4.width, A4.height]);
   drawCutMarks(front);
+  drawCutGuides(front);
   const nameSize = fitSize(bold, name, 15, 10, inner);
   const nameLines = wrap(bold, name, nameSize, inner).slice(0, 2);
   const icon = 4.2 * MM;

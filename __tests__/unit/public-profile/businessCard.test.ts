@@ -8,7 +8,7 @@ import {
   GRID,
   WHATSAPP_PATH,
 } from '@/lib/public-profile/businessCard';
-import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFPage } from 'pdf-lib';
 import sharp from 'sharp';
 
 const base = {
@@ -33,6 +33,21 @@ describe('buildBusinessCardPdf', () => {
       expect(Math.round(height)).toBe(842);
     }
     expect(doc.getTitle()).toBe('Cartão de visita - Ana Luíza Souza');
+  });
+
+  it('should draw dashed cutting lines along every card edge, on the fronts only', async () => {
+    const spy = jest.spyOn(PDFPage.prototype, 'drawLine');
+    try {
+      await buildBusinessCardPdf(base);
+      const dashed = spy.mock.contexts
+        .map((page, i) => ({ page, opts: spy.mock.calls[i][0] }))
+        .filter(({ opts }) => opts.dashArray?.length);
+      // (cols + 1) vertical + (rows + 1) horizontal lines.
+      expect(dashed).toHaveLength(GRID.cols + 1 + GRID.rows + 1);
+      expect(new Set(dashed.map((d) => d.page)).size).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('should lay out 10 cards of 9 x 5 cm that fit on A4 with room for cut marks', () => {
