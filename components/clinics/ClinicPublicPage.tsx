@@ -481,7 +481,9 @@ export function ClinicPublicPage({
                 <p className="font-display text-lg font-bold text-neutral-900">
                   {clinic.name}
                 </p>
-                <p className="mt-1 max-w-md">{formatAddress(address)}</p>
+                <p className="mt-1 max-w-xl text-pretty">
+                  {formatAddress(address)}
+                </p>
                 {clinic.hours && <p>{clinic.hours}</p>}
               </div>
             </div>
