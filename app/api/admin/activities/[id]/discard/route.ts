@@ -7,6 +7,7 @@ import {
   requireAdmin,
   type ActivityStatus,
 } from '@/lib/activities/approval';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(
@@ -42,6 +43,14 @@ export async function POST(
       },
     });
 
+    await recordAudit({
+      action: AuditAction.ACTIVITY_DISCARD,
+      actorType: 'ADMIN',
+      actorId: dbUserId,
+      targetType: 'activity',
+      targetId: id,
+      request,
+    });
     refreshPublicCatalogPages();
     return NextResponse.json({ success: true });
   } catch (error) {

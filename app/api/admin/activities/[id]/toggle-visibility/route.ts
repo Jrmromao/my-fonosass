@@ -7,6 +7,7 @@ import {
   requireAdmin,
   type ActivityStatus,
 } from '@/lib/activities/approval';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -17,7 +18,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    const { dbUserId } = await requireAdmin();
 
     const { id } = await params;
 
@@ -78,6 +79,16 @@ export async function POST(
       },
     });
 
+    await recordAudit({
+      action: isPublic
+        ? AuditAction.ACTIVITY_PUBLISH
+        : AuditAction.ACTIVITY_UNPUBLISH,
+      actorType: 'ADMIN',
+      actorId: dbUserId,
+      targetType: 'activity',
+      targetId: id,
+      request,
+    });
     refreshPublicCatalogPages();
     return NextResponse.json({ success: true });
   } catch (error) {
