@@ -3,6 +3,7 @@ import SharedNavbar from '@/components/layout/SharedNavbar';
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ProfileChips } from '@/components/public-profile/ProfileChips';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { clinicPageTitle } from '@/lib/clinics/options';
 import { shortHandleUrl } from '@/lib/public-profile/shortLink';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
@@ -75,12 +76,23 @@ export async function generateMetadata({
   const clinic = await loadClinic(slug);
   if (clinic) {
     const place = `${clinic.cityName}/${clinic.uf}`;
-    const title = `${clinic.name}, fonoaudiologia em ${place}`;
+    const title = clinicPageTitle(clinic.name, place);
     const description = `${clinic.name} atende em ${clinic.neighborhood}, ${place}. Veja a equipe e fale pelo WhatsApp.`;
     const path = profilePath(clinic.handle);
     return {
-      title,
+      // Absolute: the clinic's own site, without "| Almanaque da Fala".
+      title: { absolute: title },
       description,
+      // The clinic's own site: not Almanaque's keywords or author (layout).
+      keywords: [
+        'fonoaudiologia',
+        `fonoaudiologia em ${clinic.cityName}`,
+        'fonoaudiólogo',
+        clinic.name,
+      ],
+      authors: [{ name: clinic.name }],
+      creator: clinic.name,
+      publisher: clinic.name,
       alternates: { canonical: path },
       openGraph: {
         title,

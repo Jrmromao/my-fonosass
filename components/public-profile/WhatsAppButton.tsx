@@ -14,15 +14,18 @@ export function WhatsAppButton({
   whatsapp,
   size = 'md',
   className = '',
+  greeting = WHATSAPP_GREETING,
 }: {
   whatsapp: string;
   size?: 'md' | 'lg';
   className?: string;
+  /** First message; the clinic page passes its own (no "perfil"). */
+  greeting?: string;
 }) {
   const sizing = size === 'lg' ? 'h-12 px-6 text-base' : 'h-11 px-5 text-sm';
   return (
     <a
-      href={whatsappLink(whatsapp, WHATSAPP_GREETING)}
+      href={whatsappLink(whatsapp, greeting)}
       target="_blank"
       rel={OUTBOUND_REL}
       className={`inline-flex items-center justify-center gap-2 rounded-md bg-whatsapp-700 font-semibold text-white transition-colors hover:bg-whatsapp-800 ${sizing} ${focusRing} ${className}`}

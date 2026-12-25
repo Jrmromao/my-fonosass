@@ -28,6 +28,7 @@ import {
   clinicJsonLd,
 } from '@/components/clinics/ClinicPublicPage';
 import { ClinicTeam } from '@/components/clinics/ClinicTeam';
+import { CLINIC_WHATSAPP_GREETING } from '@/lib/clinics/options';
 import { MyClinics } from '@/components/clinics/MyClinics';
 import type { PublicClinicView } from '@/lib/clinics/service';
 import { OUTBOUND_REL } from '@/lib/public-profile/social';
@@ -75,6 +76,31 @@ const clinic: PublicClinicView = {
 };
 
 describe('ClinicPublicPage', () => {
+  it('should open WhatsApp with the clinic greeting on every button, never "perfil" or Almanaque', () => {
+    render(<ClinicPublicPage clinic={clinic} />);
+    const links = [
+      ...document.querySelectorAll<HTMLAnchorElement>(
+        'a[href^="https://wa.me/"]'
+      ),
+    ];
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    for (const link of links) {
+      const text = new URL(link.href).searchParams.get('text') ?? '';
+      expect(text).toBe(CLINIC_WHATSAPP_GREETING);
+      expect(text).not.toMatch(/perfil|Almanaque/i);
+    }
+  });
+
+  it('should label the share button as the page, not a profile', () => {
+    render(<ClinicPublicPage clinic={clinic} />);
+    expect(
+      screen.getByRole('button', { name: 'Compartilhar página' })
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Compartilhar perfil' })
+    ).toBeNull();
+  });
+
   it('should send every outbound link with nofollow and keep the address as text', () => {
     const { container } = render(<ClinicPublicPage clinic={clinic} />);
     const outbound = [...container.querySelectorAll('a[href^="http"]')].filter(

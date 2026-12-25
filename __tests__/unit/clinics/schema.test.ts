@@ -66,8 +66,14 @@ describe('clinicInputSchema', () => {
     expect(fieldErrors({ ...valid, handle: 'a' }).handle).toBeDefined();
   });
 
-  it('should enforce the length limits (bio 600, hours 120)', () => {
-    expect(fieldErrors({ ...valid, bio: 'a'.repeat(601) }).bio).toBeDefined();
+  it('should enforce the length limits (bio 280, hours 120)', () => {
+    expect(
+      clinicInputSchema.safeParse({ ...valid, bio: 'a'.repeat(280) }).success
+    ).toBe(true);
+    // Short intro only: the long text belongs in "Nossa história".
+    expect(fieldErrors({ ...valid, bio: 'a'.repeat(281) }).bio?.[0]).toMatch(
+      /até 280 caracteres.*Nossa história/
+    );
     expect(
       fieldErrors({ ...valid, hours: 'a'.repeat(121) }).hours
     ).toBeDefined();

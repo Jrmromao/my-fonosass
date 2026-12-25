@@ -1,7 +1,7 @@
 import { ProfileAvatar } from '@/components/public-profile/ProfileAvatar';
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { WhatsAppIcon } from '@/components/public-profile/WhatsAppIcon';
-import { WHATSAPP_GREETING } from '@/lib/public-profile/options';
+import { CLINIC_WHATSAPP_GREETING } from '@/lib/clinics/options';
 import { whatsappLink } from '@/lib/public-profile/whatsapp';
 import { SocialLinks } from '@/components/public-profile/SocialLinks';
 import { WhatsAppButton } from '@/components/public-profile/WhatsAppButton';
@@ -125,7 +125,7 @@ export function ClinicPublicPage({
     ...(clinic.team.length ? [{ id: 'equipe', label: 'Equipe' }] : []),
     { id: 'contato', label: 'Contato' },
   ];
-  const whatsappHref = whatsappLink(clinic.whatsapp, WHATSAPP_GREETING);
+  const whatsappHref = whatsappLink(clinic.whatsapp, CLINIC_WHATSAPP_GREETING);
   const hasCover = !!clinic.coverUrl;
 
   return (
@@ -261,7 +261,11 @@ export function ClinicPublicPage({
                   ) : null}
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <WhatsAppButton whatsapp={clinic.whatsapp} size="lg" />
+                  <WhatsAppButton
+                    whatsapp={clinic.whatsapp}
+                    greeting={CLINIC_WHATSAPP_GREETING}
+                    size="lg"
+                  />
                   <a
                     href={mapsUrl(address)}
                     target="_blank"
@@ -421,6 +425,7 @@ export function ClinicPublicPage({
                 </p>
                 <WhatsAppButton
                   whatsapp={clinic.whatsapp}
+                  greeting={CLINIC_WHATSAPP_GREETING}
                   size="lg"
                   className="mt-5 w-full"
                 />
@@ -436,6 +441,7 @@ export function ClinicPublicPage({
                 <ShareProfileButton
                   url={shortHandleUrl(clinic.handle) ?? url}
                   title={`${clinic.name} · Fonoaudiologia`}
+                  label="Compartilhar página"
                   className="mt-3 w-full"
                 />
               </div>

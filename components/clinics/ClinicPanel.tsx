@@ -767,20 +767,29 @@ export function ClinicPanel() {
 
           <section className="space-y-2">
             <h2 className={H2}>Sobre</h2>
-            <label htmlFor="clinic-bio" className="sr-only">
-              Apresentação
+            <label
+              htmlFor="clinic-bio"
+              className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+            >
+              Apresentação curta
             </label>
             <textarea
               id="clinic-bio"
-              rows={5}
+              rows={3}
               maxLength={CLINIC_LIMITS.bio}
+              aria-describedby="clinic-bio-hint"
               className={`${inputClass} h-auto py-2`}
-              placeholder="Conte o que a clínica atende, para quem e como é o atendimento."
+              placeholder="Em uma ou duas frases: o que a clínica atende e para quem."
               value={form.bio}
               onChange={(e) => set('bio', e.target.value)}
             />
-            <p className="text-xs text-neutral-500">
-              {form.bio.length} de {CLINIC_LIMITS.bio} caracteres
+            <p
+              id="clinic-bio-hint"
+              className={`text-xs ${form.bio.length > CLINIC_LIMITS.bio ? 'font-semibold text-coral-800' : 'text-neutral-500'}`}
+            >
+              {form.bio.length} de {CLINIC_LIMITS.bio} caracteres. Aparece logo
+              abaixo da capa. O texto longo vai em &ldquo;Nossa história&rdquo;,
+              sem repetir esta apresentação.
             </p>
             <FieldError messages={fields.bio} />
           </section>
@@ -881,6 +890,7 @@ export function ClinicPanel() {
                 <ShareProfileButton
                   url={clinic.shortUrl ?? clinic.clinicUrl}
                   title={`${clinic.name} · Fonoaudiologia`}
+                  label="Compartilhar página"
                   className="mt-3 w-full"
                 />
               </>

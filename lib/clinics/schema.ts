@@ -147,7 +147,15 @@ export const clinicInputSchema = z
         }
         return result.url;
       }),
-    bio: optionalText(CLINIC_LIMITS.bio, 'A apresentação'),
+    bio: z
+      .string()
+      .trim()
+      .max(
+        CLINIC_LIMITS.bio,
+        `A apresentação pode ter até ${CLINIC_LIMITS.bio} caracteres. Use "Nossa história" para o texto longo.`
+      )
+      .optional()
+      .transform((v) => (v ? v : undefined)),
     // Appearance (docs/specs/clinica-site). Defaults keep older clients valid.
     theme: z
       .enum(CLINIC_THEMES, { error: 'Escolha um tema da lista.' })

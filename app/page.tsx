@@ -11,6 +11,7 @@ import { LANGUAGE_TOPIC, OTHER_TOPICS, PHONEMES } from '@/lib/phonemes';
 import { ActivityStatus } from '@prisma/client';
 import type { Metadata } from 'next';
 import { logger } from '@/lib/logger';
+import { safeJsonLd } from '@/lib/security/jsonLd';
 
 // Title and description come from the root layout.
 export const metadata: Metadata = {
@@ -158,7 +159,37 @@ async function getCatalog(): Promise<{
   }
 }
 
+/** What the site is, for search engines (home page only). */
+const SITE_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Almanaque da Fala',
+  description:
+    'Atividades imprimíveis de fonoaudiologia infantil, organizadas por fonema e por tema',
+  url: 'https://www.almanaquedafala.com.br',
+  applicationCategory: 'HealthApplication',
+  operatingSystem: 'Web',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'BRL',
+  },
+  provider: {
+    '@type': 'Organization',
+    name: 'Almanaque da Fala',
+    url: 'https://www.almanaquedafala.com.br',
+  },
+};
+
 export default async function Home() {
   const catalog = await getCatalog();
-  return <HomeLanding {...catalog} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(SITE_JSON_LD) }}
+      />
+      <HomeLanding {...catalog} />
+    </>
+  );
 }
