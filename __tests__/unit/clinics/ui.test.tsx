@@ -256,6 +256,25 @@ describe('ClinicPublicPage', () => {
       ).toBeTruthy();
     });
 
+    it('should show the facts above a long story, next to the photos', () => {
+      render(
+        <ClinicPublicPage
+          clinic={{
+            ...clinic,
+            story: 'Uma história longa.',
+            foundedYear: 1989,
+            photos: [{ id: 'p1', url: '/api/clinicas/fotos/clinica.fala/p1' }],
+          }}
+        />
+      );
+      const facts = document.getElementById('sobre')!.querySelector('dl')!;
+      const story = screen.getByText('Uma história longa.');
+      expect(facts.textContent).toContain('1989');
+      expect(
+        facts.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
     it('should show a single photo without carousel controls', () => {
       render(
         <ClinicPublicPage

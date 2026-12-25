@@ -561,7 +561,8 @@ function AboutBody({
       </div>
     );
   }
-  // Photos on the left, the text about the clinic on the right.
+  // Photos on the left; on the right the short facts first (what families
+  // scan for), then the story, which can be long.
   return (
     <div className="mt-5 grid items-start gap-8 lg:grid-cols-2">
       <div>
@@ -570,8 +571,8 @@ function AboutBody({
       </div>
       {(story || facts) && (
         <div className="space-y-6">
-          {story}
           {facts}
+          {story}
         </div>
       )}
     </div>
