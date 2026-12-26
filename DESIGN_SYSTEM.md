@@ -196,7 +196,7 @@ negative letter-spacing on larger sizes). Use the standard Tailwind size classes
 - No scroll animations (framer-motion) on the landing page
 
 ### Dashboard
-- Sidebar: fixed, `w-56` expanded / `w-16` collapsed, `bg-neutral-900`
+- Sidebar (md and up): fixed, `w-64` expanded / `w-20` collapsed, white with `border-r`. Top: logo and "Almanaque da Fala". Middle: groups with a small uppercase `text-coral-800` label (Materiais, Divulgação, Administração). Current page: solid `bg-coral-700 text-white rounded-xl`, `aria-current="page"`. Bottom, always: Configurações, Assinatura, Reportar problema, account menu (no floating button: it covered page content). Phones use the bottom tab bar.
 - Page header: white bg, `border-b border-neutral-100`, `px-8 py-6`
 - Content area: `p-8`, `bg-neutral-50`
 - Cards: `bg-white border border-neutral-200 rounded-xl`
@@ -278,6 +278,7 @@ Every action the user starts gets visible feedback in under 100 ms and a clear r
 - **While it runs:** the button that started it shows a spinner and a gerund (`Salvando…`, `Enviando…`, `Removendo…`) with `<BusyLabel>` (`components/ui/busy-label.tsx`), gets `disabled` and `aria-busy`, and every other action that could conflict is disabled too (no double submit). The page never blocks.
 - **Result:** a toast via `notify` (`lib/ui/notify.ts`), one short pt-BR sentence in the past tense (`Dados salvos.`, `Foto removida.`, `Convite enviado por e-mail.`), with an optional second line for what happens next (`Falta enviar para aprovação.`). Success closes after 4 s; errors stay 8 s and have a close button. Never `alert()`.
 - **Errors in a form:** the message goes next to each field (`FieldError`), the toast only says `Revise os campos destacados.` (or the API's message), and focus moves to the first field with an error.
+- **Reportar problema:** error toasts in the panel offer it (`notify.error` does it; the form opens with the error text). Pass `{ report: false }` for field validation errors, where the user only has to fix the form.
 - **Errors inside a dialog** (e.g. the photo manager) stay inside the dialog, where the user is looking.
 - **Destructive or hard-to-undo actions** (remover, excluir, despublicar, tirar do ar, sair da equipe, suspender) ask first with `useConfirm()` (`components/ui/use-confirm.tsx`), never `window.confirm`: title as a question (`Remover esta foto?`), one line of consequence, the confirm button repeats the verb (`Remover foto`, red), focus starts on `Cancelar`.
 - **First load of a panel:** `<PanelSkeleton>` (`components/ui/panel-skeleton.tsx`) with the page's shape, not a `Carregando…` line. Inside a card that loads later: `LoadingBlock` or a short `Carregando…` text.

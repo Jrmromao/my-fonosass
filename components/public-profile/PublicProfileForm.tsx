@@ -324,7 +324,7 @@ export function PublicProfileForm() {
       notify.success('Perfil salvo.');
     } else if (!body.success) {
       setFields(body.fields ?? {});
-      notify.error(body.error);
+      notify.error(body.error, undefined, { report: !body.fields });
       // Focus the first field with an error (ids match the field names;
       // cityIbgeCode is #city).
       const first = Object.keys(body.fields ?? {}).find(

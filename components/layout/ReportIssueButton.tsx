@@ -17,34 +17,76 @@ import {
   ISSUE_MESSAGE_MIN,
   type IssueCategory,
 } from '@/lib/support/issueReport';
+import {
+  openReportIssue,
+  registerIssueDialog,
+} from '@/lib/support/reportIssue';
 import { Flag } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const triggerClass = {
-  // Desktop: floating pill, bottom right. Hidden on mobile, where the tab
-  // bar takes the bottom edge and the "Mais" drawer has the menu variant.
-  floating:
-    'fixed bottom-4 right-4 z-40 hidden md:inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 shadow-lg transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 print:hidden',
+  // Desktop sidebar: "Suporte", a row like the other items.
+  sidebar:
+    'flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700',
+  sidebarCompact:
+    'flex h-10 w-full items-center justify-center rounded-xl text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700',
   // Mobile "Mais" sheet: a row like the other sheet items.
   menu: 'flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors hover:bg-violet-50 dark:hover:bg-violet-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700',
 } as const;
 
-/** "Reportar problema" for the signed-in area: a floating button on
- * desktop, or a menu row (`variant="menu"`) inside the mobile drawer. */
+/** "Reportar problema" in the desktop sidebar or the mobile drawer
+ * (`variant="menu"`). Opens the single ReportIssueDialog. */
 export function ReportIssueButton({
-  variant = 'floating',
+  variant = 'sidebar',
 }: {
   variant?: keyof typeof triggerClass;
 }) {
+  return (
+    <button
+      type="button"
+      onClick={() => openReportIssue()}
+      className={triggerClass[variant]}
+      aria-label={
+        variant === 'sidebarCompact' ? 'Reportar problema' : undefined
+      }
+      title={variant === 'sidebarCompact' ? 'Reportar problema' : undefined}
+    >
+      <Flag
+        className={
+          variant === 'menu' ? 'h-5 w-5' : 'h-[18px] w-[18px] shrink-0'
+        }
+        aria-hidden="true"
+      />
+      {variant !== 'sidebarCompact' && 'Reportar problema'}
+    </button>
+  );
+}
+
+/** The report form, mounted once in DashboardShell. */
+export function ReportIssueDialog() {
   const { csrfToken } = useCSRF();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<IssueCategory>('PROBLEMA');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+
+  // Opened from an error message: start from what the screen said.
+  useEffect(
+    () =>
+      registerIssueDialog((errorText) => {
+        if (errorText) {
+          setCategory('PROBLEMA');
+          setStatus('idle');
+          setMessage(`Erro exibido: ${errorText}\n`);
+        }
+        setOpen(true);
+      }),
+    []
+  );
 
   const tooShort = message.trim().length < ISSUE_MESSAGE_MIN;
 
@@ -82,22 +124,6 @@ export function ReportIssueButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={triggerClass[variant]}
-      >
-        <Flag
-          className={
-            variant === 'menu'
-              ? 'h-5 w-5'
-              : 'h-4 w-4 text-neutral-500 dark:text-neutral-400'
-          }
-          aria-hidden="true"
-        />
-        Reportar problema
-      </button>
-
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           {status === 'sent' ? (
