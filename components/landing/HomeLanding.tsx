@@ -1,3 +1,4 @@
+import FamilySearchStrip from '@/components/landing/FamilySearchStrip';
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { freeOfferText } from '@/lib/freeOffer';
@@ -125,6 +126,8 @@ export default function HomeLanding({
             </div>
           </div>
         </section>
+
+        <FamilySearchStrip />
 
         {/* Who makes it */}
         <section
