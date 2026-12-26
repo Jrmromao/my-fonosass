@@ -3,6 +3,8 @@
 // These must match the Stripe prices (docs/stripe-brazil-setup.md, step 5):
 // the checkout charges the Stripe amount, the site only displays these.
 
+import { shortDomain } from '@/lib/public-profile/shortLink';
+
 export const PRO_PLAN = {
   name: 'Profissional',
   description: 'Para fonoaudiólogos trabalhando com exercícios de fonemas',
@@ -17,13 +19,23 @@ export const PRO_PLAN = {
 
 /**
  * Features shown on the pricing card and the subscription panel. The public
- * profile is listed only while its feature flag is on.
+ * profile and what comes with it are listed only while its feature flag is on,
+ * the short link only with a short domain.
  */
 export function planFeatures(): string[] {
+  const domain = shortDomain();
   return [
     ...PRO_PLAN.features,
     ...(process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED === 'true'
-      ? ['Perfil público com link para o WhatsApp, para pais encontrarem você']
+      ? [
+          'Perfil público com link para o WhatsApp, para pais encontrarem você',
+          'Seu nome na busca de fonoaudiologia por cidade',
+          'Cartão de visita para imprimir, com QR code do seu perfil',
+          'Folha "Para a família" com seus contatos e QR code',
+          ...(domain
+            ? [`Link curto ${domain}/@seunome, com contagem de cliques`]
+            : []),
+        ]
       : []),
   ];
 }
