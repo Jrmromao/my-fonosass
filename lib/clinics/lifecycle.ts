@@ -1,3 +1,4 @@
+import { recordAccountEvent } from '@/lib/account/history';
 import 'server-only';
 import { prisma } from '@/app/db';
 import { isClinicsEnabled } from '@/lib/features';
@@ -26,22 +27,23 @@ async function sendQuestion(
   const rows = await prisma.clinicMember.findMany({
     where: { id: { in: memberIds }, userId: { not: null } },
     select: {
+      userId: true,
       ownCancelScheduled: true,
       clinic: { select: { name: true } },
-      user: { select: { email: true, fullName: true } },
     },
   });
-  const { EmailService } = await import('@/services/emailService');
   for (const row of rows) {
-    if (!row.user) continue;
-    await EmailService.sendClinicContinuationQuestion({
-      to: row.user.email,
-      userName: row.user.fullName,
-      clinicName: row.clinic.name,
-      accessUntil,
-      kind,
-      reason,
-      canKeepOwn: row.ownCancelScheduled,
+    if (!row.userId) continue;
+    await recordAccountEvent({
+      userId: row.userId,
+      type: kind === 'question' ? 'access_ending' : 'access_reminder',
+      metadata: {
+        clinicName: row.clinic.name,
+        until: accessUntil.toISOString(),
+        reason,
+        canKeepOwn: row.ownCancelScheduled,
+      },
+      email: true,
     });
   }
 }
@@ -120,9 +122,43 @@ async function paidMembersOfOwner(ownerUserId: string) {
     },
     select: {
       id: true,
-      user: { select: { email: true, fullName: true } },
+      userId: true,
       clinic: { select: { name: true } },
     },
+  });
+}
+
+async function recordResumed(
+  members: { userId: string | null; clinic: { name: string } }[]
+): Promise<void> {
+  for (const m of members) {
+    if (!m.userId) continue;
+    await recordAccountEvent({
+      userId: m.userId,
+      type: 'payment_resumed',
+      metadata: { clinicName: m.clinic.name },
+      email: true,
+    });
+  }
+}
+
+/** Stripe webhook: the charge that pays a clinic failed (R6). */
+export async function onOwnerPaymentFailed(
+  ownerUserId: string,
+  amount: number | null,
+  dedupeKey: string
+): Promise<void> {
+  const clinic = await prisma.clinic.findUnique({
+    where: { ownerId: ownerUserId },
+    select: { id: true },
+  });
+  if (!clinic) return;
+  await recordAccountEvent({
+    userId: ownerUserId,
+    clinicId: clinic.id,
+    type: 'clinic_payment_failed',
+    metadata: { amount },
+    dedupeKey,
   });
 }
 
@@ -158,15 +194,7 @@ export async function onOwnerResumedPaying(
   });
   const ids = new Set(asked.map((m) => m.id));
   await clearContinuation([...ids]);
-  const { EmailService } = await import('@/services/emailService');
-  for (const m of members) {
-    if (!ids.has(m.id) || !m.user) continue;
-    await EmailService.sendClinicPaymentResumed({
-      to: m.user.email,
-      userName: m.user.fullName,
-      clinicName: m.clinic.name,
-    });
-  }
+  await recordResumed(members.filter((m) => ids.has(m.id)));
   return ids.size;
 }
 
@@ -193,20 +221,12 @@ export async function onClinicUnsuspended(clinicId: string): Promise<number> {
     },
     select: {
       id: true,
-      user: { select: { email: true, fullName: true } },
+      userId: true,
       clinic: { select: { name: true } },
     },
   });
   await clearContinuation(members.map((m) => m.id));
-  const { EmailService } = await import('@/services/emailService');
-  for (const m of members) {
-    if (!m.user) continue;
-    await EmailService.sendClinicPaymentResumed({
-      to: m.user.email,
-      userName: m.user.fullName,
-      clinicName: m.clinic.name,
-    });
-  }
+  await recordResumed(members);
   return members.length;
 }
 
@@ -260,22 +280,22 @@ export async function runClinicAccessJob(
     },
     select: {
       id: true,
-      user: { select: { email: true, fullName: true } },
+      userId: true,
       clinic: { select: { name: true } },
     },
     take: 500,
   });
-  const { EmailService } = await import('@/services/emailService');
   for (const m of ended) {
     await prisma.clinicMember.update({
       where: { id: m.id },
       data: { endNoticeSentAt: now },
     });
-    if (m.user) {
-      await EmailService.sendClinicAccessEnded({
-        to: m.user.email,
-        userName: m.user.fullName,
-        clinicName: m.clinic.name,
+    if (m.userId) {
+      await recordAccountEvent({
+        userId: m.userId,
+        type: 'access_ended',
+        metadata: { clinicName: m.clinic.name },
+        email: true,
       });
     }
   }

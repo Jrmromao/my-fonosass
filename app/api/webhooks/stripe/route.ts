@@ -1,3 +1,4 @@
+import { recordAccountEvent } from '@/lib/account/history';
 import { prisma } from '@/app/db';
 import {
   claimWebhookEvent,
@@ -9,6 +10,21 @@ import { NextResponse } from 'next/server';
 import type { Stripe } from 'stripe';
 import { logger } from '@/lib/logger';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
+
+/** The subscription of an invoice, in both API shapes (moved in "basil"). */
+function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const raw = invoice as unknown as {
+    subscription?: string | { id: string } | null;
+    parent?: {
+      subscription_details?: {
+        subscription?: string | { id: string } | null;
+      } | null;
+    } | null;
+  };
+  const value =
+    raw.subscription ?? raw.parent?.subscription_details?.subscription;
+  return typeof value === 'string' ? value : (value?.id ?? null);
+}
 
 /**
  * Clinic side effects of a subscription event (docs/specs/clinicas, R4d).
@@ -102,22 +118,6 @@ function periodDate(
 
 function isCancelScheduled(sub: Partial<Stripe.Subscription>): boolean {
   return Boolean(sub.cancel_at_period_end || sub.cancel_at);
-}
-
-async function findEmailRecipient(userId: string) {
-  return prisma.user.findUnique({
-    where: { id: userId },
-    select: { email: true, fullName: true },
-  });
-}
-
-/** Emails must never fail the webhook (Stripe would retry and re-run it). */
-async function sendSubscriptionEmail(label: string, send: () => Promise<void>) {
-  try {
-    await send();
-  } catch (error) {
-    logger.error('stripe-webhook', 'Email failed', error, { label });
-  }
 }
 
 export async function POST(req: Request) {
@@ -278,28 +278,27 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
           });
         }
 
-        await sendSubscriptionEmail('Subscription confirmed', async () => {
-          const user = await findEmailRecipient(userId);
-          const price = subscription.items.data[0]?.price;
-          if (!user || !price?.unit_amount || !periodEnd) return;
-          const { EmailService } = await import('@/services/emailService');
-          await EmailService.sendSubscriptionConfirmed(
-            user.email,
-            user.fullName,
-            {
-              amount: price.unit_amount / 100,
+        const price = subscription.items.data[0]?.price;
+        if (price?.unit_amount && periodEnd) {
+          await recordAccountEvent({
+            userId,
+            type: 'subscription_started',
+            metadata: {
+              amount: price.unit_amount,
               interval: price.recurring?.interval === 'year' ? 'year' : 'month',
-              renewsAt: periodEnd,
-            }
-          );
-        });
+              until: periodEnd.toISOString(),
+            },
+            dedupeKey: `${event.id}:subscription_started`,
+            email: true,
+          });
+        }
 
         break;
       }
 
       case 'invoice.payment_succeeded': {
         const invoice = event.data.object as Stripe.Invoice;
-        const subscriptionId = (invoice as any).subscription as string;
+        const subscriptionId = invoiceSubscriptionId(invoice);
 
         if (!subscriptionId) {
           break;
@@ -330,6 +329,16 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
           },
         });
 
+        // Trials bill zero: nothing was paid.
+        if (invoice.amount_paid > 0) {
+          await recordAccountEvent({
+            userId,
+            type: 'payment_succeeded',
+            metadata: { amount: invoice.amount_paid },
+            dedupeKey: `${event.id}:payment_succeeded`,
+          });
+        }
+
         // Update Clerk if we have the clerkUserId
         if (clerkUserId) {
           await updateClerkUserMetadata(
@@ -346,7 +355,7 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
 
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
-        const subscriptionId = (invoice as any).subscription as string;
+        const subscriptionId = invoiceSubscriptionId(invoice);
 
         if (!subscriptionId) {
           break;
@@ -373,6 +382,23 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
             status: 'PAST_DUE',
             updatedAt: new Date(),
           },
+        });
+
+        await recordAccountEvent({
+          userId,
+          type: 'payment_failed',
+          metadata: { amount: invoice.amount_due ?? null },
+          dedupeKey: `${event.id}:payment_failed`,
+          email: true,
+        });
+        await clinicHook('owner payment failed', async () => {
+          const { onOwnerPaymentFailed } =
+            await import('@/lib/clinics/lifecycle');
+          await onOwnerPaymentFailed(
+            userId,
+            invoice.amount_due ?? null,
+            `${event.id}:clinic_payment_failed`
+          );
         });
 
         // Update Clerk if we have the clerkUserId
@@ -451,19 +477,14 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
           const accessUntil = subscription.cancel_at
             ? new Date(subscription.cancel_at * 1000)
             : (periodDate(subscription, 'end') ?? null);
-          // A clinic acceptance scheduled it: she was already told (R4c).
-          if (!(await cancelledByClinic(userId))) {
-            await sendSubscriptionEmail('Subscription cancelled', async () => {
-              const user = await findEmailRecipient(userId);
-              if (!user) return;
-              const { EmailService } = await import('@/services/emailService');
-              await EmailService.sendSubscriptionCancelled(
-                user.email,
-                user.fullName,
-                accessUntil
-              );
-            });
-          }
+          await recordAccountEvent({
+            userId,
+            type: 'cancellation_scheduled',
+            metadata: { until: accessUntil?.toISOString() ?? null },
+            dedupeKey: `${event.id}:cancellation_scheduled`,
+            // A clinic acceptance scheduled it: she was already told (R4c).
+            email: !(await cancelledByClinic(userId)),
+          });
           // If she owns a clinic, its paid team is asked now (R4d).
           await clinicHook('owner cancellation scheduled', async () => {
             const { onOwnerStoppedPaying } =
@@ -478,6 +499,11 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
           isCancelScheduled(previous) &&
           !isCancelScheduled(subscription)
         ) {
+          await recordAccountEvent({
+            userId,
+            type: 'cancellation_undone',
+            dedupeKey: `${event.id}:cancellation_undone`,
+          });
           await clinicHook('owner cancellation undone', async () => {
             const { onOwnerResumedPaying } =
               await import('@/lib/clinics/lifecycle');
@@ -518,17 +544,13 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
         // A scheduled cancellation was already emailed when it was scheduled.
         // Otherwise (cancelled immediately, or ended after failed payments)
         // tell the customer it has ended.
+        await recordAccountEvent({
+          userId,
+          type: 'subscription_ended',
+          dedupeKey: `${event.id}:subscription_ended`,
+          email: !isCancelScheduled(subscription),
+        });
         if (!isCancelScheduled(subscription)) {
-          await sendSubscriptionEmail('Subscription cancelled', async () => {
-            const user = await findEmailRecipient(userId);
-            if (!user) return;
-            const { EmailService } = await import('@/services/emailService');
-            await EmailService.sendSubscriptionCancelled(
-              user.email,
-              user.fullName,
-              null
-            );
-          });
           // Ended without notice (failed payments, immediate cancellation):
           // her clinic's paid team keeps 14 days and is asked now (R4d).
           await clinicHook('owner subscription ended', async () => {

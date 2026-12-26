@@ -200,6 +200,14 @@ export default function PrivacyPolicyPage() {
             enviar, com a nossa resposta.
           </li>
           <li>
+            <strong>Histórico da conta:</strong> pagamentos, mudanças na
+            assinatura{CLINICS ? ' e no acesso pela clínica' : ''}, com data,
+            valores e se o e-mail de aviso foi enviado. Sem nomes, e-mails nem
+            endereço IP.{' '}
+            {CLINICS &&
+              'A responsável por uma clínica vê o que muda na equipe, mas não os pagamentos nem a assinatura das profissionais.'}
+          </li>
+          <li>
             <strong>Registros de auditoria:</strong> anotamos as ações de
             administradores sobre dados pessoais (por exemplo, quem consultou a
             lista de espera) e eventos de segurança (por exemplo, tentativas de
@@ -412,6 +420,12 @@ export default function PrivacyPolicyPage() {
           <li>
             Os registros de auditoria (apenas identificadores, sem dados
             pessoais diretos) ficam guardados por 6 meses.
+          </li>
+          <li>
+            O histórico da conta sobre cobrança e acesso fica guardado por 5
+            anos, mesmo depois da exclusão da conta, só com identificadores
+            internos, para cumprir obrigações legais e exercer direitos (LGPD,
+            art. 16). Os demais itens do histórico ficam por 12 meses.
           </li>
           <li>
             Os registros de pagamento ficam com o Stripe pelo prazo exigido pela

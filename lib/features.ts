@@ -23,3 +23,8 @@ export function isClinicsEnabled(): boolean {
 export function isClinicRegistrationOpen(): boolean {
   return process.env.NEXT_PUBLIC_CLINICS_OPEN === 'true';
 }
+
+/** "Histórico" screens (docs/specs/historico-conta). Events are recorded either way. */
+export function isAccountHistoryEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ACCOUNT_HISTORY_ENABLED === 'true';
+}

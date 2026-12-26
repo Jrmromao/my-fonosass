@@ -24,7 +24,7 @@ export function ProfileAvatar({
   return (
     <span
       aria-hidden
-      className={`${box} flex shrink-0 items-center justify-center rounded-full bg-violet-100 font-display font-bold text-violet-950 ring-4 ring-white`}
+      className={`${box} flex shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/50 font-display font-bold text-violet-950 dark:text-violet-100 ring-4 ring-white`}
     >
       {name.trim().charAt(0).toUpperCase()}
     </span>

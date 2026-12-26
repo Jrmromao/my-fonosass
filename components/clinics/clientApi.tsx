@@ -10,8 +10,8 @@ export const focusRing =
 export const inputClass =
   'h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900 focus:border-coral-500 focus:outline-none focus:ring-2 focus:ring-coral-500/20 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100';
 export const PRIMARY = `inline-flex h-11 items-center justify-center rounded-md bg-coral-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-coral-800 disabled:opacity-60 ${focusRing}`;
-export const SECONDARY = `inline-flex h-11 items-center justify-center rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
-export const GHOST = `inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-neutral-600 hover:text-neutral-900 disabled:opacity-60 ${focusRing}`;
+export const SECONDARY = `inline-flex h-11 items-center justify-center rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
+export const GHOST = `inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100 disabled:opacity-60 ${focusRing}`;
 export const CARD = 'rounded-3xl bg-white p-6 dark:bg-neutral-900';
 export const H2 =
   'font-display text-lg font-bold text-neutral-900 dark:text-neutral-100';
@@ -76,5 +76,9 @@ export function formatDateBR(iso: string): string {
 
 export function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) return null;
-  return <p className="mt-1 text-sm text-coral-800">{messages[0]}</p>;
+  return (
+    <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
+      {messages[0]}
+    </p>
+  );
 }

@@ -39,7 +39,7 @@ export function ClinicAccessBanner() {
   return (
     <div
       role="status"
-      className="mx-4 mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-sm text-neutral-900"
+      className="mx-4 mt-4 rounded-2xl bg-sun-100 dark:bg-sun-500/15 px-4 py-3 text-sm text-neutral-900 dark:text-neutral-100"
     >
       {question ? (
         <>

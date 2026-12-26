@@ -1,3 +1,6 @@
+import { findOwnClinic, requireClinic } from './permissions';
+import { recordAccountEvent } from '@/lib/account/history';
+import type { AccountEventType } from '@/lib/account/eventTypes';
 import 'server-only';
 import { prisma } from '@/app/db';
 import { findCityByCode } from '@/lib/geo/municipios';
@@ -50,14 +53,11 @@ const SENSITIVE_FIELDS = [
 ] as const;
 
 export async function getOwnClinic(ownerId: string): Promise<Clinic | null> {
-  return prisma.clinic.findUnique({ where: { ownerId } });
+  return findOwnClinic(ownerId);
 }
 
-async function requireOwnClinic(ownerId: string): Promise<Clinic> {
-  const clinic = await getOwnClinic(ownerId);
-  if (!clinic) throw new ClinicError(404, 'Cadastre a clínica primeiro.');
-  return clinic;
-}
+const requireOwnClinic = (ownerId: string): Promise<Clinic> =>
+  requireClinic(ownerId, 'edit');
 
 /**
  * Create or update the owner's clinic (R1). An approved clinic stays live
@@ -124,6 +124,11 @@ export async function saveClinic(
       });
       return saved;
     });
+    await recordAccountEvent({
+      userId: ownerId,
+      clinicId: clinic.id,
+      type: 'clinic_page_updated',
+    });
     return { clinic, previousHandle: before?.handle ?? null };
   } catch (error) {
     if (error instanceof HandleTakenError || isUniqueViolation(error)) {
@@ -175,6 +180,11 @@ export async function submitClinic(ownerId: string): Promise<Clinic> {
           },
   });
   await ConsentService.recordClinicConsent(ownerId);
+  await recordAccountEvent({
+    userId: ownerId,
+    clinicId: clinic.id,
+    type: 'clinic_submitted',
+  });
   return updated;
 }
 
@@ -190,6 +200,11 @@ export async function unpublishClinic(ownerId: string): Promise<Clinic> {
     'CLINIC_PAGE',
     'Página da clínica tirada do ar pela responsável'
   );
+  await recordAccountEvent({
+    userId: ownerId,
+    clinicId: clinic.id,
+    type: 'clinic_unpublished',
+  });
   return updated;
 }
 
@@ -201,6 +216,15 @@ export interface ModerationResult {
   /** The action restored paid access (unsuspend). */
   resumedPaying: boolean;
 }
+
+const DECISION_EVENTS: Partial<
+  Record<ModerateClinicInput['action'], AccountEventType>
+> = {
+  approve: 'clinic_approved',
+  reject: 'clinic_rejected',
+  suspend: 'clinic_suspended',
+  unsuspend: 'clinic_unsuspended',
+};
 
 export async function moderateClinic(
   clinicId: string,
@@ -254,6 +278,14 @@ export async function moderateClinic(
       break;
   }
   const clinic = await prisma.clinic.update({ where: { id: clinicId }, data });
+  const decision = DECISION_EVENTS[input.action];
+  if (decision) {
+    await recordAccountEvent({
+      userId: clinic.ownerId,
+      clinicId: clinic.id,
+      type: decision,
+    });
+  }
   return {
     clinic,
     stoppedPaying: input.action === 'suspend' && current.status === 'APPROVED',

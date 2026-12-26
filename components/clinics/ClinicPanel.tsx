@@ -33,7 +33,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2 } from 'lucide-react';
-import { isClinicRegistrationOpen } from '@/lib/features';
+import { AccountHistory } from '@/components/account/AccountHistory';
+import {
+  isAccountHistoryEnabled,
+  isClinicRegistrationOpen,
+} from '@/lib/features';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -145,10 +149,12 @@ function toForm(c: ClinicOwnerView): FormState {
 
 /** Status line at the top of the panel (R2). */
 function StatusBanner({ clinic }: { clinic: ClinicOwnerView }) {
-  let tone = 'bg-neutral-100 text-neutral-800';
+  let tone =
+    'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100';
   let text: string;
   if (clinic.suspended) {
-    tone = 'bg-coral-100 text-coral-900';
+    tone =
+      'bg-coral-100 dark:bg-coral-900/50 text-coral-900 dark:text-coral-100';
     text =
       'Clínica suspensa pela equipe do Almanaque. Ela está fora do ar. Fale com o suporte.';
   } else if (clinic.status === 'DRAFT') {
@@ -157,17 +163,20 @@ function StatusBanner({ clinic }: { clinic: ClinicOwnerView }) {
   } else if (clinic.status === 'PENDING_REVIEW') {
     text = 'Aguardando aprovação. Avisamos por e-mail quando terminar.';
   } else if (clinic.status === 'REJECTED') {
-    tone = 'bg-coral-100 text-coral-900';
+    tone =
+      'bg-coral-100 dark:bg-coral-900/50 text-coral-900 dark:text-coral-100';
     text = `Precisa de ajustes: ${clinic.rejectionReason ?? ''} Corrija e envie de novo.`;
   } else if (!clinic.published) {
     text = 'Aprovada, mas fora do ar. Coloque de volta quando quiser.';
   } else if (clinic.visible) {
-    tone = 'bg-violet-100 text-violet-950';
+    tone =
+      'bg-violet-100 dark:bg-violet-900/50 text-violet-950 dark:text-violet-100';
     text = clinic.needsReview
       ? 'No ar. As últimas mudanças de nome, CNPJ ou endereço estão em revisão.'
       : 'No ar.';
   } else {
-    tone = 'bg-coral-100 text-coral-900';
+    tone =
+      'bg-coral-100 dark:bg-coral-900/50 text-coral-900 dark:text-coral-100';
     text = 'Aprovada, mas fora do ar porque a sua assinatura não está ativa.';
   }
   return (
@@ -466,7 +475,7 @@ export function ClinicPanel() {
             ? 'Cadastro de clínica para assinantes'
             : 'Cadastro de clínicas fechado'}
         </h2>
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
           {isClinicRegistrationOpen()
             ? 'Assine o Almanaque da Fala para cadastrar a sua clínica e dar acesso à equipe.'
             : 'O cadastro de clínicas ainda não está aberto.'}
@@ -512,7 +521,10 @@ export function ClinicPanel() {
         aria-describedby={opts.hint ? `clinic-${key}-hint` : undefined}
       />
       {opts.hint && (
-        <p id={`clinic-${key}-hint`} className="mt-1 text-xs text-neutral-500">
+        <p
+          id={`clinic-${key}-hint`}
+          className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
+        >
           {opts.hint}
         </p>
       )}
@@ -538,7 +550,7 @@ export function ClinicPanel() {
                 {handleStatus && !fields.handle && (
                   <p
                     role="status"
-                    className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
+                    className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
                   >
                     {handleStatus.text}
                   </p>
@@ -546,7 +558,7 @@ export function ClinicPanel() {
                 {data?.clinic.published &&
                   normalizeHandle(form.handle) &&
                   normalizeHandle(form.handle) !== data.clinic.handle && (
-                    <p className="mt-1 text-sm text-coral-800">
+                    <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
                       {data.clinic.shortUrl
                         ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
                         : 'Ao trocar, o link antigo deixa de funcionar.'}
@@ -705,7 +717,7 @@ export function ClinicPanel() {
             </fieldset>
             <fieldset>
               <legend className={LABEL}>Atendimentos</legend>
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 Aparecem na página da clínica. Sem nenhum marcado, a seção não
                 aparece.
               </p>
@@ -717,7 +729,7 @@ export function ClinicPanel() {
                       key={svc.id}
                       className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
                         checked
-                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
                           : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
                       }`}
                     >
@@ -743,7 +755,7 @@ export function ClinicPanel() {
             </fieldset>
             <fieldset>
               <legend className={LABEL}>Quem a clínica atende</legend>
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 Aparece no topo da página, por exemplo &ldquo;Fonoaudiologia
                 para crianças e adolescentes&rdquo;.
               </p>
@@ -755,7 +767,7 @@ export function ClinicPanel() {
                       key={group.id}
                       className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
                         checked
-                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
                           : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
                       }`}
                     >
@@ -779,7 +791,7 @@ export function ClinicPanel() {
               </div>
               <FieldError messages={fields.ageGroups} />
             </fieldset>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Tema, atendimentos, faixas etárias, logo e capa não passam por
               nova aprovação.
             </p>
@@ -802,7 +814,7 @@ export function ClinicPanel() {
                 value={form.story}
                 onChange={(e) => set('story', e.target.value)}
               />
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 {form.story.length} de {STORY_MAX} caracteres. Siga o Código de
                 Ética: sem promessas de resultado, depoimentos ou preços.
               </p>
@@ -848,7 +860,7 @@ export function ClinicPanel() {
                       key={item.id}
                       className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
                         checked
-                          ? 'border-coral-700 bg-coral-50 text-coral-900'
+                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
                           : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
                       }`}
                     >
@@ -893,7 +905,7 @@ export function ClinicPanel() {
             />
             <p
               id="clinic-bio-hint"
-              className={`text-xs ${form.bio.length > CLINIC_LIMITS.bio ? 'font-semibold text-coral-800' : 'text-neutral-500'}`}
+              className={`text-xs ${form.bio.length > CLINIC_LIMITS.bio ? 'font-semibold text-coral-800 dark:text-coral-300' : 'text-neutral-500'}`}
             >
               {form.bio.length} de {CLINIC_LIMITS.bio} caracteres. Aparece logo
               abaixo da capa. O texto longo vai em &ldquo;Nossa história&rdquo;,
@@ -918,8 +930,16 @@ export function ClinicPanel() {
           clinic.status === 'APPROVED' &&
           !clinic.suspended &&
           data && <ClinicTeam team={data.team} onChange={reload} />}
+        {clinic && isAccountHistoryEnabled() && (
+          <section className={`space-y-3 ${CARD}`} aria-labelledby="historico">
+            <h2 id="historico" className={H2}>
+              Histórico da clínica
+            </h2>
+            <AccountHistory url="/api/painel/clinica/historico" />
+          </section>
+        )}
         {clinic && clinic.status !== 'APPROVED' && (
-          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-900">
+          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:text-neutral-300 dark:bg-neutral-900">
             Os convites para a equipe ficam disponíveis depois que a clínica for
             aprovada.
           </p>
@@ -965,7 +985,7 @@ export function ClinicPanel() {
                 </button>
               </>
             ) : (
-              <p className="mt-2 text-sm text-neutral-600">
+              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
                 {clinic.status === 'PENDING_REVIEW'
                   ? 'Em análise.'
                   : clinic.suspended
@@ -1072,7 +1092,7 @@ function LogoCard({
           className="mt-3 h-24 w-24 rounded-full object-cover"
         />
       ) : (
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
           Sem logo. A página mostra a inicial do nome.
         </p>
       )}
@@ -1095,14 +1115,14 @@ function LogoCard({
       {clinic.logoUrl && (
         <button
           type="button"
-          className="mt-2 w-full text-sm font-medium text-neutral-600 hover:text-neutral-900"
+          className="mt-2 w-full text-sm font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100"
           disabled={busy}
           onClick={() => void onUpload(null, csrf)}
         >
           Remover logo
         </button>
       )}
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
         JPG, PNG ou WebP, até 5 MB.
       </p>
     </div>
@@ -1132,7 +1152,7 @@ function CoverCard({
           className="mt-3 aspect-[8/3] w-full rounded-xl object-cover"
         />
       ) : (
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
           Sem capa. A página começa direto pelo nome da clínica.
         </p>
       )}
@@ -1155,14 +1175,14 @@ function CoverCard({
       {clinic.coverUrl && (
         <button
           type="button"
-          className="mt-2 w-full text-sm font-medium text-neutral-600 hover:text-neutral-900"
+          className="mt-2 w-full text-sm font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100"
           disabled={busy}
           onClick={() => void onUpload(null, csrf)}
         >
           Remover capa
         </button>
       )}
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
         Imagem horizontal, por exemplo 1600 x 600. JPG, PNG ou WebP, até 5 MB.
       </p>
     </div>
@@ -1233,7 +1253,7 @@ function PhotosCard({
   return (
     <div className={CARD}>
       <h2 className={H2}>Fotos do espaço</h2>
-      <p className="mt-1 text-sm text-neutral-600">
+      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
         {photos.length === 0
           ? 'Nenhuma foto ainda.'
           : `${photos.length} de ${MAX_CLINIC_PHOTOS} fotos.`}{' '}
@@ -1266,7 +1286,7 @@ function PhotosCard({
             {photos.length === 0 ? 'Adicionar fotos' : 'Gerenciar fotos'}
           </button>
         </DialogTrigger>
-        <DialogContent className="max-w-2xl bg-white">
+        <DialogContent className="max-w-2xl bg-white dark:bg-neutral-900">
           <DialogHeader>
             <DialogTitle>Fotos do espaço</DialogTitle>
             <DialogDescription>
@@ -1278,7 +1298,7 @@ function PhotosCard({
             {photos.map((photo, i) => (
               <li
                 key={photo.id}
-                className="rounded-xl border border-neutral-200 p-1.5"
+                className="rounded-xl border border-neutral-200 dark:border-neutral-700 p-1.5"
               >
                 <div className="relative">
                   <img
@@ -1298,7 +1318,7 @@ function PhotosCard({
                     disabled={busy || i === 0}
                     onClick={() => move(i, i - 1)}
                     aria-label={`Mover foto ${i + 1} para antes`}
-                    className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+                    className="rounded-md p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-30"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden />
                   </button>
@@ -1307,7 +1327,7 @@ function PhotosCard({
                     disabled={busy}
                     onClick={() => void run({ remove: photo.id })}
                     aria-label={`Remover foto ${i + 1}`}
-                    className="rounded-md p-1.5 text-neutral-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                    className="rounded-md p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-30"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
@@ -1316,7 +1336,7 @@ function PhotosCard({
                     disabled={busy || i === photos.length - 1}
                     onClick={() => move(i, i + 1)}
                     aria-label={`Mover foto ${i + 1} para depois`}
-                    className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+                    className="rounded-md p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-30"
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden />
                   </button>
@@ -1326,7 +1346,7 @@ function PhotosCard({
             {!full && (
               <li>
                 <label
-                  className={`flex aspect-[4/3] h-full min-h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-neutral-300 text-sm font-medium text-neutral-600 hover:border-neutral-400 hover:text-neutral-900 ${busy ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}
+                  className={`flex aspect-[4/3] h-full min-h-28 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 text-sm font-medium text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 ${busy ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}
                 >
                   <ImagePlus className="h-5 w-5" aria-hidden />
                   <BusyLabel busy={busy} busyText="Salvando…">
@@ -1348,11 +1368,14 @@ function PhotosCard({
             )}
           </ul>
           {error && (
-            <p role="alert" className="text-sm font-medium text-red-700">
+            <p
+              role="alert"
+              className="text-sm font-medium text-red-700 dark:text-red-300"
+            >
               {error}
             </p>
           )}
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             JPG, PNG ou WebP, até 5 MB cada. As mudanças são salvas na hora.
           </p>
         </DialogContent>

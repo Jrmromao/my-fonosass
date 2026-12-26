@@ -188,6 +188,9 @@ async function cleanup() {
   });
   await prisma.consentRecord.deleteMany({ where: { userId: { in: ids } } });
   await prisma.clinic.deleteMany({ where: { ownerId: { in: ids } } });
+  await prisma.accountEvent.deleteMany({
+    where: { OR: [{ userId: { in: ids } }, { dedupeKey: 'evt_1:x' }] },
+  });
   await prisma.subscription.deleteMany({ where: { userId: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 }
@@ -1115,6 +1118,87 @@ describe('clínicas (real DB)', () => {
       });
       await expect(accept(owner, id)).rejects.toMatchObject({ status: 422 });
       expect(mockStripeUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should refuse every responsible-only action to a professional and a stranger', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const memberId = await join(owner.id, pro);
+      const stranger = await makeUser();
+      const before = await prisma.clinic.findUniqueOrThrow({
+        where: { id: clinicId },
+      });
+      const { requireClinic } = await import('@/lib/clinics/permissions');
+
+      for (const userId of [pro.id, stranger.id, '']) {
+        for (const action of ['view', 'edit', 'team', 'history'] as const) {
+          await expect(requireClinic(userId, action)).rejects.toMatchObject({
+            status: 404,
+          });
+        }
+        const attempts = [
+          () => clinics.submitClinic(userId),
+          () => clinics.unpublishClinic(userId),
+          () => team.createInvite(userId, 'x@example.com', 'SELF'),
+          () => team.removeMember(userId, memberId),
+          () => team.changeBilling(userId, memberId, 'SELF'),
+          () => team.resendInvite(userId, memberId),
+        ];
+        for (const attempt of attempts) {
+          await expect(attempt()).rejects.toMatchObject({ status: 404 });
+        }
+        // These answer "nothing to remove" and change nothing.
+        expect(await clinics.removeCover(userId)).toBeNull();
+        expect(await clinics.removeLogo(userId)).toBeNull();
+      }
+      expect(
+        await prisma.clinic.findUniqueOrThrow({ where: { id: clinicId } })
+      ).toEqual(before);
+      expect(
+        await prisma.clinicMember.findUniqueOrThrow({ where: { id: memberId } })
+      ).toMatchObject({ status: 'ACTIVE', billing: 'CLINIC' });
+    });
+
+    it('should write one history event per change, on her account and on the clinic', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const memberId = await join(owner.id, pro);
+      await team.removeMember(owner.id, memberId);
+
+      const types = async (where: object) =>
+        (await prisma.accountEvent.findMany({ where })).map((e) => e.type);
+      const hers = await types({ userId: pro.id });
+      expect(hers).toEqual(
+        expect.arrayContaining([
+          'seat_accepted',
+          'removed_from_clinic',
+          'access_ending',
+        ])
+      );
+      expect(hers).toHaveLength(3);
+      const theirs = await types({ clinicId });
+      expect(theirs).toEqual(
+        expect.arrayContaining([
+          'clinic_invite_sent',
+          'clinic_member_joined',
+          'clinic_member_removed',
+        ])
+      );
+      // Nothing about her own payments reaches the clinic.
+      expect(theirs.filter((t) => t.startsWith('payment_'))).toEqual([]);
+
+      await prisma.accountEvent.create({
+        data: { userId: pro.id, type: 'payment_failed', dedupeKey: 'evt_1:x' },
+      });
+      await expect(
+        prisma.accountEvent.create({
+          data: {
+            userId: pro.id,
+            type: 'payment_failed',
+            dedupeKey: 'evt_1:x',
+          },
+        })
+      ).rejects.toMatchObject({ code: 'P2002' });
     });
 
     it('should leave nothing changed when Stripe fails, and undo Stripe when the database fails', async () => {
