@@ -143,7 +143,7 @@
     "qrcode": "^1.5.4",
     "react": "~19.3.1",
     "react-beautiful-dnd": "^13.1.1",
-    "react-day-picker": "^8.10.1",
+    "react-day-picker": "^10.0.3",
     "react-dom": "~19.3.1",
     "react-dropzone": "^20.2.2",
     "react-hook-form": "^7.93.0",
