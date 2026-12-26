@@ -2,7 +2,7 @@ import 'server-only';
 import { apiError } from '@/lib/api/response';
 import { getOrCreateDbUser, type DbUser } from '@/lib/auth/dbUser';
 import { getEffectiveAccess } from '@/lib/auth/viewAs';
-import { isClinicsEnabled } from '@/lib/features';
+import { isClinicRegistrationOpen, isClinicsEnabled } from '@/lib/features';
 import { logger } from '@/lib/logger';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth, clerkClient } from '@clerk/nextjs/server';
@@ -55,6 +55,15 @@ export async function guardClinicRoute(
   }
   if (subscriber) {
     const access = await getEffectiveAccess(user);
+    if (!access.isAdmin && !isClinicRegistrationOpen()) {
+      return {
+        response: apiError(
+          'O cadastro de clínicas ainda não está aberto.',
+          403,
+          { noStore: true }
+        ),
+      };
+    }
     if (!access.subscribed && !access.isAdmin) {
       return {
         response: apiError(

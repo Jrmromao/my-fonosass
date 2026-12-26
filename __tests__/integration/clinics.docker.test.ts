@@ -531,6 +531,57 @@ describe('clínicas (real DB)', () => {
     });
   });
 
+  describe("an admin's own clinic (R13)", () => {
+    it('should show and cover its seats without a subscription, and never start a grace period', async () => {
+      const owner = await makeUser({ sub: null });
+      await prisma.user.update({
+        where: { id: owner.id },
+        data: { role: 'ADMIN' },
+      });
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.propria')
+      );
+      await clinics.submitClinic(owner.id);
+      await clinics.moderateClinic(clinic.id, { action: 'approve' });
+      expect(
+        await clinics.getVisibleClinicByHandle('clinica.propria')
+      ).not.toBeNull();
+
+      const pro = await makeUser({ sub: null });
+      await join(owner.id, pro, 'CLINIC');
+      await makeProfile(pro.id, 'fono.propria');
+      expect(await hasAccess(pro.id)).toBe(true);
+      const page = await clinics.getVisibleClinicByHandle('clinica.propria');
+      expect(page?.team.map((t) => t.slug)).toEqual(['fono.propria']);
+
+      // Cancelling a subscription of her own changes nothing for the team.
+      expect(await life.onOwnerStoppedPaying(owner.id, new Date())).toBe(0);
+      expect(mockEmail.sendClinicContinuationQuestion).not.toHaveBeenCalled();
+    });
+
+    it('should stop showing when the owner is no longer an admin and does not pay', async () => {
+      const owner = await makeUser({ sub: null });
+      await prisma.user.update({
+        where: { id: owner.id },
+        data: { role: 'ADMIN' },
+      });
+      const { clinic } = await clinics.saveClinic(
+        owner.id,
+        clinicInput('clinica.exadmin')
+      );
+      await clinics.submitClinic(owner.id);
+      await clinics.moderateClinic(clinic.id, { action: 'approve' });
+      await prisma.user.update({
+        where: { id: owner.id },
+        data: { role: 'USER' },
+      });
+      expect(
+        await clinics.getVisibleClinicByHandle('clinica.exadmin')
+      ).toBeNull();
+    });
+  });
+
   describe('preview for the owner and the approver', () => {
     it('should let only the owner and admins preview a clinic, whatever its status', async () => {
       const owner = await makeUser();

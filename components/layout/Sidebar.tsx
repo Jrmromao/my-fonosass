@@ -14,7 +14,11 @@ import {
   Contact,
   ShieldCheck,
 } from 'lucide-react';
-import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -46,7 +50,8 @@ export function Sidebar({ className }: SidebarProps) {
           },
         ]
       : []),
-    ...(isClinicsEnabled()
+    ...(isClinicsEnabled() &&
+    (isClinicRegistrationOpen() || userRole.role === 'ADMIN')
       ? [{ title: 'Minha clínica', icon: Building2, href: '/painel/clinica' }]
       : []),
     // Admin only

@@ -5,7 +5,11 @@ import {
   Section,
 } from '@/components/legal/LegalPage';
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
-import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import { PRO_PLAN, formatBRL } from '@/lib/pricing';
 import type { Metadata } from 'next';
@@ -223,9 +227,12 @@ export default function TermsPage() {
       {clinics && (
         <Section id="clinicas" title={t('Clínicas e equipe')}>
           <p>
-            Assinantes podem cadastrar uma clínica com página própria
-            (&ldquo;@clinica&rdquo;) e convidar profissionais para a equipe. Ao
-            cadastrar, a responsável declara e se compromete que:
+            {isClinicRegistrationOpen()
+              ? 'Assinantes podem cadastrar uma clínica'
+              : 'O cadastro de clínicas ainda não está aberto ao público. Uma clínica cadastrada tem'}{' '}
+            {isClinicRegistrationOpen() ? 'com' : ''} página própria
+            (&ldquo;@clinica&rdquo;) e pode convidar profissionais para a
+            equipe. Ao cadastrar, a responsável declara e se compromete que:
           </p>
           <ul>
             <li>

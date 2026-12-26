@@ -107,7 +107,13 @@ export async function clearContinuation(memberIds: string[]): Promise<void> {
 async function paidMembersOfOwner(ownerUserId: string) {
   return prisma.clinicMember.findMany({
     where: {
-      clinic: { ownerId: ownerUserId, status: 'APPROVED' },
+      // An admin's own clinic never depends on her subscription (R13): no
+      // grace period or e-mails when she cancels one.
+      clinic: {
+        ownerId: ownerUserId,
+        status: 'APPROVED',
+        owner: { role: { not: 'ADMIN' } },
+      },
       status: 'ACTIVE',
       billing: 'CLINIC',
       userId: { not: null },

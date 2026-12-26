@@ -10,7 +10,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useUserRole } from '@/hooks/useUserRole';
-import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
@@ -55,10 +59,13 @@ const moreItems: NavItem[] = [
         },
       ]
     : []),
-  ...(isClinicsEnabled()
-    ? [{ title: 'Minha clínica', href: '/painel/clinica', icon: Building2 }]
-    : []),
 ];
+
+const clinicItem: NavItem = {
+  title: 'Minha clínica',
+  href: '/painel/clinica',
+  icon: Building2,
+};
 
 const adminItems: NavItem[] = [
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
@@ -101,8 +108,13 @@ export function MobileTabBar() {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const isAdmin = role === 'ADMIN';
+  // Until registration opens, only admins see the clinic panel.
+  const visibleMore =
+    isClinicsEnabled() && (isClinicRegistrationOpen() || isAdmin)
+      ? [...moreItems, clinicItem]
+      : moreItems;
   // "Mais" is the current tab on pages that only it links to.
-  const onMorePage = [...moreItems, ...adminItems].some((item) =>
+  const onMorePage = [...visibleMore, ...adminItems].some((item) =>
     isActive(pathname, item.href)
   );
 
@@ -238,7 +250,7 @@ export function MobileTabBar() {
             </>
           )}
 
-          {moreItems.map((item) => {
+          {visibleMore.map((item) => {
             const active = isActive(pathname, item.href);
             return (
               <Link

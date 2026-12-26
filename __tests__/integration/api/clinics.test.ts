@@ -390,6 +390,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'true';
   process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
+  // Most tests exercise open registration; the closed default has its own.
+  process.env.NEXT_PUBLIC_CLINICS_OPEN = 'true';
   mockAuth.mockResolvedValue({ userId: 'user_1' });
   mockAccess.mockResolvedValue({
     isAdmin: false,
@@ -1235,5 +1237,36 @@ describe('short link clicks /api/painel/clinica/cliques (docs/specs/encurtador-p
     process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
     const after = await (await call('painel/clinica', 'GET')).json();
     expect(after.data.clinic.shortUrl).toBe('https://almq.link/@clinica.fala');
+  });
+});
+
+describe('clinic registration closed (the default, R13)', () => {
+  beforeEach(() => {
+    delete process.env.NEXT_PUBLIC_CLINICS_OPEN;
+  });
+
+  it('should refuse a subscriber who is not an admin, on reads and writes', async () => {
+    const read = await call('painel/clinica', 'GET');
+    expect(read.status).toBe(403);
+    expect((await read.json()).error).toBe(
+      'O cadastro de clínicas ainda não está aberto.'
+    );
+    expect(
+      (await call('painel/clinica', 'PUT', { body: validClinic })).status
+    ).toBe(403);
+    expect(mockService.saveClinic).not.toHaveBeenCalled();
+  });
+
+  it('should let an admin register without a subscription', async () => {
+    mockAccess.mockResolvedValue({
+      isAdmin: true,
+      subscribed: false,
+      viewAs: null,
+    });
+    expect((await call('painel/clinica', 'GET')).status).toBe(200);
+  });
+
+  it('should still let an invited professional answer her invitations', async () => {
+    expect((await call('painel/convites-clinica', 'GET')).status).toBe(200);
   });
 });

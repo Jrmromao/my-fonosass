@@ -33,6 +33,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2 } from 'lucide-react';
+import { isClinicRegistrationOpen } from '@/lib/features';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -461,15 +462,20 @@ export function ClinicPanel() {
     return (
       <div className={`mx-4 my-6 ${CARD}`}>
         <h2 className="font-display text-xl font-bold text-neutral-900 dark:text-neutral-100">
-          Cadastro de clínica para assinantes
+          {isClinicRegistrationOpen()
+            ? 'Cadastro de clínica para assinantes'
+            : 'Cadastro de clínicas fechado'}
         </h2>
         <p className="mt-2 text-sm text-neutral-600">
-          Assine o Almanaque da Fala para cadastrar a sua clínica e dar acesso à
-          equipe.
+          {isClinicRegistrationOpen()
+            ? 'Assine o Almanaque da Fala para cadastrar a sua clínica e dar acesso à equipe.'
+            : 'O cadastro de clínicas ainda não está aberto.'}
         </p>
-        <Link href="/painel/assinar" className={`${PRIMARY} mt-4`}>
-          Assinar
-        </Link>
+        {isClinicRegistrationOpen() && (
+          <Link href="/painel/assinar" className={`${PRIMARY} mt-4`}>
+            Assinar
+          </Link>
+        )}
       </div>
     );
   }

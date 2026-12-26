@@ -294,6 +294,17 @@ como falar com ela.
 - Com `NEXT_PUBLIC_CLINICS_ENABLED` diferente de `true`, painel, rotas,
   páginas e trechos novos das políticas DEVEM ficar ocultos (404).
 
+### R13 — Cadastro fechado no lançamento (2026-12-25)
+
+- QUANDO `NEXT_PUBLIC_CLINICS_OPEN` não for `true`, o sistema DEVE permitir
+  cadastrar e manter clínica somente a admin, e NÃO DEVE mostrar "Minha
+  clínica" no menu das demais pessoas.
+- A clínica cuja responsável é admin DEVE aparecer e cobrir suas vagas sem
+  assinatura, e NÃO DEVE gerar carência nem e-mails quando ela cancelar uma
+  assinatura própria.
+- Convites, aceite e saída da equipe continuam para qualquer profissional.
+- Evidência: `clinics.test.ts`, `clinics.docker.test.ts`.
+
 ## Requisitos não funcionais
 
 - Desempenho: páginas públicas renderizadas no servidor com cache de até 5

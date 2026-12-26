@@ -22,12 +22,23 @@ export function ownerPayingSubscription(
   };
 }
 
+/**
+ * A clinic owned by an admin is our own: it counts as paying without a
+ * subscription, so its page shows and its seats work (R13).
+ */
+const OWN_CLINIC_OWNER: Prisma.UserWhereInput = { role: 'ADMIN' };
+
 /** Clinic that is paying right now: approved, not suspended, owner active. */
 export function clinicPayingWhere(now: Date): Prisma.ClinicWhereInput {
   return {
     status: 'APPROVED',
     suspended: false,
-    owner: { subscriptions: { is: ownerPayingSubscription(now) } },
+    owner: {
+      OR: [
+        OWN_CLINIC_OWNER,
+        { subscriptions: { is: ownerPayingSubscription(now) } },
+      ],
+    },
   };
 }
 
@@ -47,16 +58,25 @@ export function clinicCoversWhere(now: Date): Prisma.ClinicWhereInput {
     status: 'APPROVED',
     OR: [{ suspended: false }, { suspendedAt: { gt: since } }],
     owner: {
-      subscriptions: {
-        is: {
-          OR: [
-            { status: 'ACTIVE', tier: 'PRO', currentPeriodEnd: null },
-            { status: 'ACTIVE', tier: 'PRO', currentPeriodEnd: { gt: since } },
-            // subscription.deleted also sets tier FREE, so no tier here.
-            { status: { not: 'ACTIVE' }, updatedAt: { gt: since } },
-          ],
+      OR: [
+        OWN_CLINIC_OWNER,
+        {
+          subscriptions: {
+            is: {
+              OR: [
+                { status: 'ACTIVE', tier: 'PRO', currentPeriodEnd: null },
+                {
+                  status: 'ACTIVE',
+                  tier: 'PRO',
+                  currentPeriodEnd: { gt: since },
+                },
+                // subscription.deleted also sets tier FREE, so no tier here.
+                { status: { not: 'ACTIVE' }, updatedAt: { gt: since } },
+              ],
+            },
+          },
         },
-      },
+      ],
     },
   };
 }

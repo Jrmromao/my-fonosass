@@ -154,22 +154,22 @@ export default function PrivacyPolicyPage() {
           )}
           {CLINICS && (
             <li>
-              <strong>Clínicas (opcional, para assinantes):</strong> nome da
-              clínica, nome de usuário, CNPJ, endereço, WhatsApp, telefone,
-              horário, apresentação, links opcionais e logo. O CNPJ é usado para
-              conferir a clínica e só aparece na página se a responsável
-              escolher. A página também pode mostrar o que a responsável
-              preencher sobre a clínica: história, ano de fundação, nome e CRFa
-              da responsável técnica (publicados com a declaração de que ela
-              autorizou), estrutura, atendimentos, faixas etárias atendidas,
-              imagem de capa e fotos do espaço, sem pacientes. Quem está na
-              equipe aparece na página da clínica com o nome, o CRFa, a foto, as
-              áreas, as faixas etárias, as formas de atendimento e a
-              apresentação do seu perfil público. A clínica informa o e-mail das
-              profissionais que convida: usamos esse e-mail apenas para enviar o
-              convite e o apagamos quando o convite é aceito ou expira (14
-              dias). Guardamos também o vínculo de cada profissional com a
-              clínica, quem paga o acesso e as datas de aceite e de saída.
+              <strong>Clínicas (opcional):</strong> nome da clínica, nome de
+              usuário, CNPJ, endereço, WhatsApp, telefone, horário,
+              apresentação, links opcionais e logo. O CNPJ é usado para conferir
+              a clínica e só aparece na página se a responsável escolher. A
+              página também pode mostrar o que a responsável preencher sobre a
+              clínica: história, ano de fundação, nome e CRFa da responsável
+              técnica (publicados com a declaração de que ela autorizou),
+              estrutura, atendimentos, faixas etárias atendidas, imagem de capa
+              e fotos do espaço, sem pacientes. Quem está na equipe aparece na
+              página da clínica com o nome, o CRFa, a foto, as áreas, as faixas
+              etárias, as formas de atendimento e a apresentação do seu perfil
+              público. A clínica informa o e-mail das profissionais que convida:
+              usamos esse e-mail apenas para enviar o convite e o apagamos
+              quando o convite é aceito ou expira (14 dias). Guardamos também o
+              vínculo de cada profissional com a clínica, quem paga o acesso e
+              as datas de aceite e de saída.
             </li>
           )}
           <li>

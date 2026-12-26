@@ -15,3 +15,11 @@ export function isClinicsEnabled(): boolean {
     process.env.NEXT_PUBLIC_CLINICS_ENABLED === 'true'
   );
 }
+
+/**
+ * Whether subscribers may register a clinic. Off by default: clinics start
+ * with our own, registered by an admin (docs/specs/clinicas, R13).
+ */
+export function isClinicRegistrationOpen(): boolean {
+  return process.env.NEXT_PUBLIC_CLINICS_OPEN === 'true';
+}
