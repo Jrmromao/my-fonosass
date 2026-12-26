@@ -61,7 +61,27 @@ describe.each([true, false])('with the feature flag %p', (on) => {
       on,
       () => require('@/lib/pricing').planFeatures() as string[]
     );
-    expect(features.some((f) => f.includes('Perfil público'))).toBe(on);
+    for (const item of [
+      'Perfil público',
+      'por cidade',
+      'Cartão de visita',
+      'Para a família',
+    ]) {
+      expect(features.some((f) => f.includes(item))).toBe(on);
+    }
+  });
+
+  it('should list the short link only with a short domain and the flag on', () => {
+    const features = () =>
+      withFlag(
+        on,
+        () => require('@/lib/pricing').planFeatures() as string[]
+      ).join('\n');
+    delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
+    expect(features()).not.toContain('Link curto');
+    process.env.NEXT_PUBLIC_SHORT_DOMAIN = 'almq.link';
+    expect(features().includes('Link curto almq.link/@seunome')).toBe(on);
+    delete process.env.NEXT_PUBLIC_SHORT_DOMAIN;
   });
 
   it('should show the landing section only when on', () => {
