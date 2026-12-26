@@ -1282,6 +1282,24 @@ describe('clínicas (real DB)', () => {
       expect(await hasAccess(pro.id)).toBe(false);
     });
 
+    it('should clear the question and tell the team when a suspension is lifted', async () => {
+      const { owner, clinicId } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const id = await join(owner.id, pro);
+      await clinics.moderateClinic(clinicId, { action: 'suspend' });
+      await life.onClinicSuspended(clinicId);
+      await clinics.moderateClinic(clinicId, { action: 'unsuspend' });
+      mockEmail.sendClinicPaymentResumed.mockClear();
+
+      expect(await life.onClinicUnsuspended(clinicId)).toBe(1);
+
+      expect(
+        await prisma.clinicMember.findUniqueOrThrow({ where: { id } })
+      ).toMatchObject({ accessUntil: null, continuationAskedAt: null });
+      expect(mockEmail.sendClinicPaymentResumed).toHaveBeenCalledTimes(1);
+      expect(await hasAccess(pro.id)).toBe(true);
+    });
+
     it('should keep access for 14 days after a suspension and ask the team', async () => {
       const { owner, clinicId } = await approvedClinic();
       const pro = await makeUser({ sub: null });

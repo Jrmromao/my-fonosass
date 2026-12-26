@@ -73,13 +73,11 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
-      - name: Unit tests
-        run: npx jest --ci --coverage=false
-
-      # Real-database tests on the migrated CI database (the seed wipes it,
-      # so this runs after everything else that uses it).
-      - name: Database tests
-        run: yarn test:db --ci
+      # Unit, integration and real-database tests (the database ones run last,
+      # their seed wipes it). Fails if overall coverage drops below the floor
+      # in scripts/coverage.js.
+      - name: Tests and coverage
+        run: node scripts/coverage.js --ci
         env:
           TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
