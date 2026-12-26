@@ -101,7 +101,7 @@ const focusRing =
 const inputClass =
   'h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900 focus:border-coral-500 focus:outline-none focus:ring-2 focus:ring-coral-500/20 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100';
 const PRIMARY = `inline-flex h-11 items-center justify-center rounded-md bg-coral-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-coral-800 disabled:opacity-60 ${focusRing}`;
-const SECONDARY = `inline-flex h-11 items-center justify-center rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
+const SECONDARY = `inline-flex h-11 items-center justify-center rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
 
 function toForm(view: OwnerView): FormState {
   return {
@@ -124,7 +124,11 @@ function toForm(view: OwnerView): FormState {
 
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) return null;
-  return <p className="mt-1 text-sm text-coral-800">{messages[0]}</p>;
+  return (
+    <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
+      {messages[0]}
+    </p>
+  );
 }
 
 function CheckboxGroup({
@@ -155,7 +159,7 @@ function CheckboxGroup({
               key={option.value}
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
                 checked
-                  ? 'border-coral-500 bg-coral-50 text-coral-800'
+                  ? 'border-coral-500 bg-coral-50 dark:bg-coral-900/30 text-coral-800 dark:text-coral-300'
                   : 'border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200'
               }`}
             >
@@ -491,7 +495,10 @@ export function PublicProfileForm() {
               Nome de usuário
             </label>
             <div className="mt-1 flex items-center rounded-md border border-neutral-200 bg-white focus-within:border-coral-500 focus-within:ring-2 focus-within:ring-coral-500/20 dark:border-neutral-700 dark:bg-neutral-900">
-              <span className="pl-3 text-sm text-neutral-500" aria-hidden>
+              <span
+                className="pl-3 text-sm text-neutral-500 dark:text-neutral-400"
+                aria-hidden
+              >
                 @
               </span>
               <input
@@ -509,7 +516,10 @@ export function PublicProfileForm() {
                 aria-describedby="username-hint"
               />
             </div>
-            <p id="username-hint" className="mt-1 text-xs text-neutral-500">
+            <p
+              id="username-hint"
+              className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
+            >
               Seu link: almanaquedafala.com.br/@
               {normalizeHandle(form.username) || 'usuario'}
               {view?.published &&
@@ -522,7 +532,7 @@ export function PublicProfileForm() {
             </p>
             {usernameStatus && !fields.username && (
               <p
-                className={`mt-1 text-sm ${usernameStatus.tone === 'ok' ? 'text-neutral-700' : 'text-coral-800'}`}
+                className={`mt-1 text-sm ${usernameStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
               >
                 {usernameStatus.text}
               </p>
@@ -712,7 +722,7 @@ export function PublicProfileForm() {
             value={form.bio}
             onChange={(e) => set('bio', e.target.value)}
           />
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {form.bio.length}/{PROFILE_LIMITS.bio}
           </p>
           <FieldError messages={fields.bio} />
@@ -776,7 +786,7 @@ export function PublicProfileForm() {
                 {view.photoUrl && (
                   <button
                     type="button"
-                    className={`text-left text-sm text-neutral-600 underline ${focusRing}`}
+                    className={`text-left text-sm text-neutral-600 dark:text-neutral-300 underline ${focusRing}`}
                     disabled={busy !== null}
                     onClick={deletePhoto}
                   >
@@ -790,12 +800,14 @@ export function PublicProfileForm() {
               Salve o perfil para enviar uma foto.
             </p>
           )}
-          <p className="mt-3 text-xs text-neutral-500">
+          <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
             Uma foto de rosto, de frente, passa mais confiança. JPG, PNG ou
             WebP, até 5 MB.
           </p>
           {photoMessage && (
-            <p className="mt-2 text-sm text-coral-800">{photoMessage}</p>
+            <p className="mt-2 text-sm text-coral-800 dark:text-coral-300">
+              {photoMessage}
+            </p>
           )}
         </div>
 
@@ -816,7 +828,7 @@ export function PublicProfileForm() {
                 href={view.profileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className={`text-coral-800 underline ${focusRing}`}
+                className={`text-coral-800 dark:text-coral-300 underline ${focusRing}`}
               >
                 {view.profileUrl.replace(/^https:\/\/www\./, '')}
               </a>

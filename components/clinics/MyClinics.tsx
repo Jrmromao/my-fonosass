@@ -100,13 +100,13 @@ export function MyClinics() {
       {data.clinics.filter(openQuestion).map((c) => (
         <div
           key={`q-${c.id}`}
-          className="rounded-2xl bg-sun-100 p-4 text-neutral-900"
+          className="rounded-2xl bg-sun-100 dark:bg-sun-500/15 p-4 text-neutral-900 dark:text-neutral-100"
         >
           <p className="font-semibold">
             A {c.clinicName} deixou de pagar o seu acesso. Ele continua até{' '}
             {formatDateBR(c.accessUntil!)}. Quer continuar?
           </p>
-          <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+          <ul className="mt-2 space-y-1 text-sm text-neutral-800 dark:text-neutral-100">
             <li>
               {c.canKeepOwn
                 ? 'Manter minha assinatura: desfazemos o cancelamento agendado e nada muda.'
@@ -165,7 +165,7 @@ export function MyClinics() {
               Excluir minha conta
             </Link>
           </div>
-          <p className="mt-2 text-xs text-neutral-600">
+          <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-300">
             Se você não escolher, a conta continua gratuita. Nada é apagado nem
             cobrado sem você pedir.
           </p>
@@ -194,7 +194,7 @@ export function MyClinics() {
               para o WhatsApp da clínica.
             </p>
             {needsConfirm && (
-              <div className="mt-3 rounded-xl bg-sun-100 p-3 text-sm text-neutral-900">
+              <div className="mt-3 rounded-xl bg-sun-100 dark:bg-sun-500/15 p-3 text-sm text-neutral-900 dark:text-neutral-100">
                 {inv.ownSubscriptionOverdue ? (
                   <p>
                     Sua assinatura tem um pagamento pendente. Ao aceitar, ela é
@@ -271,7 +271,7 @@ export function MyClinics() {
                 Recusar
               </button>
             </div>
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
               Vale até {formatDateBR(inv.expiresAt)}.
             </p>
           </div>
@@ -296,7 +296,7 @@ export function MyClinics() {
                   >
                     {c.clinicName}
                   </Link>
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-300">
                     {c.status === 'ENDED'
                       ? 'Você saiu desta equipe.'
                       : c.billing === 'CLINIC'

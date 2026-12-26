@@ -64,12 +64,17 @@ export function ClickStats({
         Cliques (últimos 30 dias)
       </h2>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-coral-800">
+        <p
+          role="alert"
+          className="mt-2 text-sm text-coral-800 dark:text-coral-300"
+        >
           {error}
         </p>
       )}
       {!data && !error && (
-        <p className="mt-2 text-sm text-neutral-600">Carregando…</p>
+        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+          Carregando…
+        </p>
       )}
       {data && data.total === 0 && (
         <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
@@ -81,7 +86,7 @@ export function ClickStats({
         <>
           <p className="mt-2 font-display text-3xl font-bold text-neutral-900 dark:text-neutral-100">
             {data.total.toLocaleString('pt-BR')}
-            <span className="ml-2 text-sm font-normal text-neutral-600">
+            <span className="ml-2 text-sm font-normal text-neutral-600 dark:text-neutral-300">
               {data.total === 1 ? 'clique' : 'cliques'}
             </span>
           </p>
@@ -110,7 +115,7 @@ export function ClickStats({
           </ol>
           <div
             aria-hidden
-            className="mt-1 flex justify-between text-xs text-neutral-500"
+            className="mt-1 flex justify-between text-xs text-neutral-500 dark:text-neutral-400"
           >
             <span>{shortDate(data.porDia[0].dia)}</span>
             <span>{shortDate(data.porDia[data.porDia.length - 1].dia)}</span>
