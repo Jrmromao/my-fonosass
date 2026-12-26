@@ -86,7 +86,11 @@ export function seatAccessWhere(now: Date): Prisma.ClinicMemberWhereInput {
   return {
     OR: [
       { status: 'ACTIVE', billing: 'CLINIC', clinic: clinicCoversWhere(now) },
-      { status: { in: ['ACTIVE', 'ENDED'] }, accessUntil: { gt: now } },
+      // INVITED covers a former member invited again during her grace period.
+      {
+        status: { in: ['ACTIVE', 'ENDED', 'INVITED'] },
+        accessUntil: { gt: now },
+      },
     ],
   };
 }

@@ -42,15 +42,23 @@ const mockStripeUpdate = jest.fn(
   async (_id: string, _p: { cancel_at_period_end: boolean }) => ({})
 );
 const mockStripeRetrieve = jest.fn(async (_id: string) => ({
+  status: 'active',
   cancel_at_period_end: false,
   cancel_at: null as number | null,
 }));
+const mockStripeCancel = jest.fn(async (_id: string) => ({}));
+const mockStripeVoid = jest.fn(async (_id: string) => ({}));
 jest.mock('@/lib/stripe', () => ({
   stripe: {
     subscriptions: {
       update: (id: string, p: { cancel_at_period_end: boolean }) =>
         mockStripeUpdate(id, p),
       retrieve: (id: string) => mockStripeRetrieve(id),
+      cancel: (id: string) => mockStripeCancel(id),
+    },
+    invoices: {
+      list: async () => ({ data: [{ id: 'in_open' }] }),
+      voidInvoice: (id: string) => mockStripeVoid(id),
     },
   },
 }));
@@ -952,11 +960,160 @@ describe('clínicas (real DB)', () => {
       const testSub = await makeUser({ sub: {} }); // no paymentId
       await join(owner.id, testSub, 'CLINIC');
       mockStripeRetrieve.mockResolvedValueOnce({
+        status: 'active',
         cancel_at_period_end: true,
         cancel_at: null,
       });
       const cancelled = await makeUser({ sub: { paymentId: 'sub_already' } });
       await join(owner.id, cancelled, 'CLINIC');
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+    });
+
+    const accept = (
+      pro: { id: string; email: string },
+      memberId: string,
+      confirmOwnCancel = true
+    ) =>
+      team.acceptInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId,
+        confirmOwnCancel,
+      });
+    const row = (id: string) =>
+      prisma.clinicMember.findUniqueOrThrow({ where: { id } });
+
+    it('should refuse a paid seat when the clinic is not paid up, without touching her subscription', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: { paymentId: 'sub_hers' } });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: { status: 'INACTIVE' },
+      });
+
+      await expect(accept(pro, id)).rejects.toMatchObject({ status: 409 });
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+      expect((await row(id)).status).toBe('INVITED');
+    });
+
+    it('should refuse a paid seat when the clinic subscription is set to end', async () => {
+      const { owner } = await approvedClinic();
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: { paymentId: 'sub_owner' },
+      });
+      const pro = await makeUser({ sub: null });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      mockStripeRetrieve.mockResolvedValueOnce({
+        status: 'active',
+        cancel_at_period_end: true,
+        cancel_at: null,
+      });
+
+      await expect(accept(pro, id)).rejects.toMatchObject({ status: 409 });
+    });
+
+    it('should cancel an overdue subscription now and void the unpaid invoice, only with consent', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: { paymentId: 'sub_late' } });
+      await prisma.subscription.update({
+        where: { userId: pro.id },
+        data: { status: 'PAST_DUE' },
+      });
+      const { id } = await team.createInvite(owner.id, pro.email, 'CLINIC');
+      const overdue = {
+        status: 'past_due',
+        cancel_at_period_end: false,
+        cancel_at: null,
+      };
+      mockStripeRetrieve.mockResolvedValueOnce(overdue);
+      mockStripeRetrieve.mockResolvedValueOnce(overdue);
+
+      const mine = await team.getMyClinics(pro.id, pro.email);
+      expect(mine.invites[0].ownSubscriptionOverdue).toBe(true);
+      await expect(accept(pro, id, false)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(mockStripeCancel).not.toHaveBeenCalled();
+
+      await accept(pro, id);
+      expect(mockStripeCancel).toHaveBeenCalledWith('sub_late');
+      expect(mockStripeVoid).toHaveBeenCalledWith('in_open');
+      expect(mockStripeUpdate).not.toHaveBeenCalled();
+      expect((await row(id)).status).toBe('ACTIVE');
+    });
+
+    it('should keep the grace period of a former member who is invited again', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const id = await join(owner.id, pro);
+      await team.removeMember(owner.id, id);
+      const until = (await row(id)).accessUntil;
+      expect(until).not.toBeNull();
+
+      await team.createInvite(owner.id, pro.email, 'CLINIC');
+      expect((await row(id)).accessUntil).toEqual(until);
+      expect(await hasAccess(pro.id)).toBe(true);
+      expect(
+        (await team.getMyClinics(pro.id, pro.email)).clinics[0]
+      ).toMatchObject({ status: 'ENDED' });
+
+      // Declining the new invitation returns her to the earlier state.
+      await team.declineInvite({
+        userId: pro.id,
+        verifiedEmail: pro.email,
+        memberId: id,
+      });
+      expect(await row(id)).toMatchObject({
+        status: 'ENDED',
+        accessUntil: until,
+      });
+
+      // So does letting it expire.
+      await team.createInvite(owner.id, pro.email, 'CLINIC');
+      await prisma.clinicMember.update({
+        where: { id },
+        data: { expiresAt: new Date(Date.now() - DAY) },
+      });
+      await life.runClinicAccessJob();
+      expect((await row(id)).status).toBe('ENDED');
+      expect(await hasAccess(pro.id)).toBe(true);
+    });
+
+    it('should keep the grace period when "Só vincular" is followed by removal', async () => {
+      const { owner } = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const id = await join(owner.id, pro);
+      await team.changeBilling(owner.id, id, 'SELF');
+      await team.removeMember(owner.id, id);
+
+      expect((await row(id)).status).toBe('ENDED');
+      expect(await hasAccess(pro.id)).toBe(true);
+    });
+
+    it('should never give the clinic owner a paid seat, so her subscription is not cancelled', async () => {
+      const { owner } = await approvedClinic();
+      await prisma.subscription.update({
+        where: { userId: owner.id },
+        data: { paymentId: 'sub_owner_self' },
+      });
+      await expect(
+        team.createInvite(owner.id, owner.email, 'CLINIC')
+      ).rejects.toMatchObject({ status: 422 });
+
+      // Joining her own team as "Só vincular" still works.
+      const id = await join(owner.id, owner, 'SELF');
+      await expect(
+        team.changeBilling(owner.id, id, 'CLINIC')
+      ).rejects.toMatchObject({ status: 422 });
+
+      // Nor through a request that was already waiting.
+      await prisma.clinicMember.update({
+        where: { id },
+        data: { pendingBilling: 'CLINIC' },
+      });
+      await expect(accept(owner, id)).rejects.toMatchObject({ status: 422 });
       expect(mockStripeUpdate).not.toHaveBeenCalled();
     });
 

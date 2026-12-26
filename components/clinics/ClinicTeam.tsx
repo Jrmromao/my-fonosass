@@ -190,6 +190,10 @@ export function ClinicTeam({
               );
             })}
           </div>
+          <p className="mt-2 rounded-xl bg-sun-100 p-3 text-sm text-neutral-900">
+            Vai adicionar a si mesma? Escolha &quot;Só vincular&quot;. A sua
+            assinatura já paga a clínica e não pode ser trocada por uma vaga.
+          </p>
           {seatsFull && (
             <p className="mt-2 text-sm text-coral-800">
               Vagas esgotadas. Remova alguém ou peça mais vagas ao suporte.
@@ -237,6 +241,12 @@ export function ClinicTeam({
                   </span>
                   {rowStatus(m)}
                 </p>
+                {m.isOwner && (
+                  <p className="text-sm text-neutral-600">
+                    É você. Mantenha a sua própria assinatura: ela paga a
+                    clínica.
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-1">
                 {m.status === 'INVITED' && (
@@ -251,26 +261,28 @@ export function ClinicTeam({
                     </BusyLabel>
                   </button>
                 )}
-                {m.status === 'ACTIVE' && !m.pendingBilling && (
-                  <button
-                    type="button"
-                    className={GHOST}
-                    disabled={
-                      busy !== null || (m.billing === 'SELF' && seatsFull)
-                    }
-                    onClick={() =>
-                      act(
-                        m.id,
-                        'billing',
-                        m.billing === 'CLINIC' ? 'SELF' : 'CLINIC'
-                      )
-                    }
-                  >
-                    {m.billing === 'CLINIC'
-                      ? 'Mudar para "Só vincular"'
-                      : 'Mudar para "A clínica paga"'}
-                  </button>
-                )}
+                {m.status === 'ACTIVE' &&
+                  !m.pendingBilling &&
+                  !(m.isOwner && m.billing === 'SELF') && (
+                    <button
+                      type="button"
+                      className={GHOST}
+                      disabled={
+                        busy !== null || (m.billing === 'SELF' && seatsFull)
+                      }
+                      onClick={() =>
+                        act(
+                          m.id,
+                          'billing',
+                          m.billing === 'CLINIC' ? 'SELF' : 'CLINIC'
+                        )
+                      }
+                    >
+                      {m.billing === 'CLINIC'
+                        ? 'Mudar para "Só vincular"'
+                        : 'Mudar para "A clínica paga"'}
+                    </button>
+                  )}
                 <button
                   type="button"
                   className={`${GHOST} text-coral-800 hover:text-coral-900`}
