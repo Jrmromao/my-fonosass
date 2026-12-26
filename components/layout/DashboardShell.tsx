@@ -1,6 +1,7 @@
 'use client';
 
 import { ReportIssueButton } from '@/components/layout/ReportIssueButton';
+import { ClinicAccessBanner } from '@/components/clinics/ClinicAccessBanner';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ViewAsBanner } from '@/components/layout/ViewAsBanner';
 import { DashboardThemeProvider } from '@/components/theme/DashboardThemeProvider';
@@ -33,6 +34,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               from md, the floating "Reportar problema" button. */}
           <main className="flex-1 overflow-x-clip min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-20">
             <ViewAsBanner />
+            <ClinicAccessBanner />
             {children}
           </main>
           <ReportIssueButton />

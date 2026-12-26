@@ -1,5 +1,6 @@
 import { prisma } from '@/app/db';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
+import { isClinicsEnabled } from '@/lib/features';
 import { stripe } from '@/lib/stripe';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
@@ -50,8 +51,17 @@ async function findLiveSubscription(
 }
 
 const bodySchema = z
-  .object({ interval: z.enum(['monthly', 'yearly']).default('monthly') })
+  .object({
+    interval: z.enum(['monthly', 'yearly']).default('monthly'),
+    // Subscribing after a clinic stopped paying (docs/specs/clinicas, R4d):
+    // the first charge waits until the clinic access ends.
+    origin: z.enum(['clinic']).optional(),
+  })
+  .strict()
   .default({ interval: 'monthly' });
+
+/** Stripe needs trial_end at least 48 hours ahead; keep a margin. */
+const MIN_TRIAL_MS = 49 * 3_600_000;
 
 export async function POST(req: Request) {
   try {
@@ -123,6 +133,18 @@ export async function POST(req: Request) {
       );
     }
 
+    // Clinic access still running: start billing when it ends (R4d). Pix
+    // Automático is left out while there is a trial (not documented for
+    // trials); card only. Below 48 hours there is no trial.
+    let trialEnd: number | null = null;
+    if (parsed.data.origin === 'clinic' && isClinicsEnabled()) {
+      const { pendingClinicAccessEnd } = await import('@/lib/clinics/team');
+      const accessEnd = await pendingClinicAccessEnd(user.id);
+      if (accessEnd && accessEnd.getTime() - Date.now() > MIN_TRIAL_MS) {
+        trialEnd = Math.floor(accessEnd.getTime() / 1000);
+      }
+    }
+
     // Create the checkout session
     const params: CheckoutParams = {
       line_items: [
@@ -134,21 +156,26 @@ export async function POST(req: Request) {
       mode: 'subscription',
       // Explicit list (valid on the pinned API version). Pix confirms
       // asynchronously: access is granted by the webhook only once paid.
-      payment_method_types: ['card', 'pix'],
-      payment_method_options: {
-        pix: {
-          mandate_options: {
-            amount: price.unit_amount,
-            payment_schedule:
-              parsed.data.interval === 'yearly' ? 'yearly' : 'monthly',
-          },
-        },
-      },
+      payment_method_types: trialEnd ? ['card'] : ['card', 'pix'],
+      ...(trialEnd
+        ? { subscription_data: { trial_end: trialEnd } }
+        : {
+            payment_method_options: {
+              pix: {
+                mandate_options: {
+                  amount: price.unit_amount,
+                  payment_schedule:
+                    parsed.data.interval === 'yearly' ? 'yearly' : 'monthly',
+                },
+              },
+            },
+          }),
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura&checkout=success`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura&checkout=canceled`,
       metadata: {
         clerkUserId: userId, // Clerk user ID
         userId: user.id, // Your database user ID
+        ...(parsed.data.origin ? { origin: parsed.data.origin } : {}),
       },
       customer_email: user.email, // Pre-fill customer email
     };

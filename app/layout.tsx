@@ -1,8 +1,8 @@
-import { safeJsonLd } from '@/lib/security/jsonLd';
 import { SHARE_IMAGES } from '@/lib/shareImage';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import AnalyticsConsentBanner from '@/components/cookies/AnalyticsConsentBanner';
 import { Providers } from '@/components/Providers';
+import { AppToaster } from '@/components/ui/app-toaster';
 import AccessibilityAudit from '@/components/accessibility/AccessibilityAudit';
 import WebVitals from '@/components/analytics/WebVitals';
 import WebVitalsDashboard from '@/components/analytics/WebVitalsDashboard';
@@ -53,7 +53,7 @@ export const metadata = {
     'LGPD',
     'CFFa',
   ],
-  authors: [{ name: 'Almanaque da Fala Team' }],
+  authors: [{ name: 'Almanaque da Fala' }],
   creator: 'Almanaque da Fala',
   publisher: 'Almanaque da Fala',
   formatDetection: {
@@ -155,32 +155,9 @@ export default function RootLayout({
           {/* No hand-written robots meta: it rendered on every page next to
               the one from `metadata.robots`, including pages set to noindex. */}
 
-          {/* Structured Data for Better SEO */}
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: safeJsonLd({
-                '@context': 'https://schema.org',
-                '@type': 'SoftwareApplication',
-                name: 'Almanaque da Fala',
-                description:
-                  'Atividades imprimíveis de fonoaudiologia infantil, organizadas por fonema e por tema',
-                url: 'https://www.almanaquedafala.com.br',
-                applicationCategory: 'HealthApplication',
-                operatingSystem: 'Web',
-                offers: {
-                  '@type': 'Offer',
-                  price: '0',
-                  priceCurrency: 'BRL',
-                },
-                provider: {
-                  '@type': 'Organization',
-                  name: 'Almanaque da Fala',
-                  url: 'https://www.almanaquedafala.com.br',
-                },
-              }),
-            }}
-          />
+          {/* The SoftwareApplication JSON-LD lives on the home page only:
+              here it was also on clinic and profile pages, describing
+              Almanaque da Fala instead of the clinic. */}
         </head>
         <body
           className={`${inter.variable} ${nunito.variable} font-sans flex flex-col min-h-screen bg-white`}
@@ -202,6 +179,7 @@ export default function RootLayout({
           <Providers>
             <StructuredData type="website" />
             {children}
+            <AppToaster />
             <Analytics />
           </Providers>
           <SpeedInsights />

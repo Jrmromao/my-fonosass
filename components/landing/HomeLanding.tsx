@@ -15,6 +15,7 @@ import PhonemeLibrary, {
   type TopicCount,
 } from './PhonemeLibrary';
 import PricingSection from './PricingSection';
+import PublicProfileTeaser from '@/components/landing/PublicProfileTeaser';
 import RoletaTeaser from './RoletaTeaser';
 import { isChristmasSeason } from '@/lib/seasonal';
 import { SeasonalOrnaments, SeasonalSnow } from './SeasonalDecor';
@@ -203,6 +204,8 @@ export default function HomeLanding({
 
         <RoletaTeaser />
 
+        <PublicProfileTeaser />
+
         <PricingSection />
 
         {/* Library */}
@@ -381,6 +384,15 @@ function buildFaqs(freeAvailable: boolean, freeText: string) {
       answer:
         'Acesso a todas as atividades da biblioteca, com downloads ilimitados prontos para impressão. Todo mês entram atividades novas no seu plano, sem custo extra.',
     },
+    ...(process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED === 'true'
+      ? [
+          {
+            question: 'O que é o perfil público?',
+            answer:
+              'Uma página profissional incluída na assinatura, com seu nome de usuário (@seu.nome), foto, áreas de atuação e um botão para falar no WhatsApp. Pais e responsáveis encontram você pela busca por cidade. Você decide quando publicar e pode tirar do ar a qualquer momento.',
+          },
+        ]
+      : []),
     {
       question: 'Posso cancelar a assinatura?',
       answer:

@@ -32,6 +32,33 @@ extra.
 - **Before saying work is done:** run the related tests and report the
   counts; `yarn test` and `yarn build` per `.kiro/rules.md`.
 
+## Bugs
+
+Every bug, however it was found (the owner on UAT, review, logs), gets:
+
+1. a test that **fails first**, reproducing what was seen;
+2. the fix, and the same test passing;
+3. a short comment in the test saying what broke ("Regression: ...").
+
+If jsdom cannot see it (layout, overlap, a missing provider, environment),
+write the test in `__tests__/e2e-uat/`.
+
+## Mocks in UI tests
+
+Fake only the outer edge: `fetch`, Clerk, CSRF. Do **not** mock our own
+toaster, dialogs, `notify` or `use-toast`: render `<AppToaster />` and assert
+what is on the screen. A mocked `use-toast` once hid that no toaster was
+mounted, so four screens never showed a message.
+
+## End to end
+
+`__tests__/e2e-uat/` (`playwright.uat.config.ts`, `yarn test:e2e`). CI runs
+all of it on a production build against a throwaway Postgres: sign in, save
+and publish a profile, the clinic page, the team popup, the short link. New
+flows seed their data in `global-setup.ts`, never rely on UAT data. Run by
+hand with no variables, it checks the clinic page and short link on UAT,
+read-only.
+
 ## Where things go
 
 | Kind | Location | Run |

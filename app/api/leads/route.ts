@@ -52,7 +52,11 @@ export async function POST(request: NextRequest) {
 
     if (canSendEmail) {
       try {
-        const origin = new URL(request.url).origin;
+        // Never trust the Host header for links sent by e-mail (OWASP
+        // 2026-12-25, L1).
+        const origin = (
+          process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
+        ).replace(/\/+$/, '');
         // Lazy import: emailService builds a Resend client at module load.
         const { EmailService } = await import('@/services/emailService');
         await EmailService.sendLeadConfirmation({

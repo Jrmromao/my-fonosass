@@ -1,6 +1,13 @@
 import { prisma } from '@/app/db';
 import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
+import {
+  CITY_PAGES_PATH,
+  cityPath,
+  profilePath,
+} from '@/lib/public-profile/options';
+import { sitemapEntries as publicProfileSitemap } from '@/lib/public-profile/service';
 import { getPublicTopicCounts } from '@/lib/publicCatalog';
 import { PUBLIC_ACTIVITIES_PATH, listPublicTopics } from '@/lib/publicTopics';
 import { ROLETA_PHONEME_KEYS } from '@/lib/games/roletaWords';
@@ -58,9 +65,54 @@ async function getResourceEntries(): Promise<SitemapEntry[]> {
   }
 }
 
+// Public profiles and city pages with enough profiles (perfil público, R8).
+async function getPublicProfileEntries(): Promise<SitemapEntry[]> {
+  if (!isPublicProfileEnabled()) return [];
+  try {
+    const { profiles, cities } = await publicProfileSitemap();
+    const states = [...new Set(cities.map((c) => c.uf))];
+    return [
+      { url: `${BASE_URL}${CITY_PAGES_PATH}` },
+      ...states.map((uf) => ({
+        url: `${BASE_URL}${CITY_PAGES_PATH}/${uf.toLowerCase()}`,
+      })),
+      ...cities.map((c) => ({
+        url: `${BASE_URL}${cityPath(c.uf, c.citySlug)}`,
+        lastModified: c.lastModified.toISOString(),
+      })),
+      ...profiles.map((p) => ({
+        url: `${BASE_URL}${profilePath(p.slug)}`,
+        lastModified: p.updatedAt.toISOString(),
+      })),
+    ];
+  } catch (error) {
+    logger.error(
+      'sitemap-xml',
+      'Sitemap: could not load public profiles',
+      error
+    );
+    return [];
+  }
+}
+
 // Topic pages appear once they have activities; refresh hourly so new ones
 // show up without a deploy.
 export const revalidate = 3600;
+
+// Visible clinics (docs/specs/clinicas, R9).
+async function getClinicEntries(): Promise<SitemapEntry[]> {
+  if (!isClinicsEnabled()) return [];
+  try {
+    const { listSitemapClinics } = await import('@/lib/clinics/service');
+    return (await listSitemapClinics()).map((c) => ({
+      url: `${BASE_URL}${profilePath(c.handle)}`,
+      lastModified: c.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    logger.error('sitemap-xml', 'Sitemap: could not load clinics', error);
+    return [];
+  }
+}
 
 async function getTopicEntries(): Promise<SitemapEntry[]> {
   const counts = await getPublicTopicCounts();
@@ -107,6 +159,8 @@ export async function GET() {
     })),
     ...(await getTopicEntries()),
     ...(await getResourceEntries()),
+    ...(await getPublicProfileEntries()),
+    ...(await getClinicEntries()),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

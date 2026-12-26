@@ -1,4 +1,5 @@
 import CookiePreferencesLink from '@/components/cookies/CookiePreferencesLink';
+import { isPublicProfileEnabled } from '@/lib/features';
 import Link from 'next/link';
 
 const linkClass =
@@ -29,6 +30,13 @@ export default function LandingFooter() {
                   Atividades por fonema e tema
                 </Link>
               </li>
+              {isPublicProfileEnabled() && (
+                <li>
+                  <Link href="/fonoaudiologia" className={linkClass}>
+                    Encontre fonoaudiologia
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/blog" className={linkClass}>
                   Blog

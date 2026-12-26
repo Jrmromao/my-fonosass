@@ -3,7 +3,12 @@
 import { UpgradeDialog } from '@/components/dashboard/UpgradeDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PRO_PLAN, formatBRL, yearlyDiscountText } from '@/lib/pricing';
+import {
+  PRO_PLAN,
+  formatBRL,
+  yearlyDiscountText,
+  planFeatures,
+} from '@/lib/pricing';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -180,7 +185,7 @@ export function SubscriptionPanel() {
                 {yearlyDiscountText()}.
               </p>
               <ul className="space-y-1.5 pt-1">
-                {PRO_PLAN.features.map((f) => (
+                {planFeatures().map((f) => (
                   <li
                     key={f}
                     className="flex items-start gap-2 text-sm text-neutral-900 dark:text-neutral-100"

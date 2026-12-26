@@ -9,7 +9,14 @@ import { formatBRL } from '@/lib/pricing';
 import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID } from './emailLogo';
 import { logger } from '@/lib/logger';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first send: without RESEND_API_KEY (e.g. a preview) the
+// constructor throws, which must fail that one e-mail (logged below), not
+// every route or job that imports this module.
+let resendClient: Resend | null = null;
+function resend(): Resend {
+  resendClient ??= new Resend(process.env.RESEND_API_KEY);
+  return resendClient;
+}
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL || 'https://www.almanaquedafala.com.br';
 
@@ -49,7 +56,7 @@ async function sendFromEliane(
   options: { throwOnError?: boolean } = {}
 ) {
   try {
-    const { error } = await resend.emails.send({
+    const { error } = await resend().emails.send({
       from: WELCOME_FROM,
       ...(REPLY_TO ? { replyTo: REPLY_TO } : {}),
       attachments: LOGO_ATTACHMENTS,
@@ -373,6 +380,225 @@ export class EmailService {
         }</p>
         ${infoBox(escapeHtml(input.resolutionNote).replace(/\n/g, '<br>'))}
         <p style="color: #64748b; font-size: 12px;">Dúvidas? Responda este email.</p>
+      `),
+    });
+  }
+
+  // ─── Clínicas (docs/specs/clinicas) ───────────────────────────
+
+  /**
+   * Invitation to a clinic team (R3). Same text whether the address has an
+   * account or not, so the clinic cannot tell (R3).
+   */
+  static async sendClinicInvite(input: {
+    to: string;
+    clinicName: string;
+    inviteUrl: string;
+    billing: 'CLINIC' | 'SELF';
+    expiresAt: Date;
+  }) {
+    const clinic = escapeHtml(input.clinicName);
+    await sendFromEliane('Clinic invite', {
+      to: input.to,
+      subject: `Convite para a equipe da ${input.clinicName}`,
+      html: baseTemplate(`
+        <p>Olá!</p>
+        <p>A <strong>${clinic}</strong> convidou você para a equipe dela no Almanaque da Fala.</p>
+        ${infoBox(
+          input.billing === 'CLINIC'
+            ? 'A clínica paga o seu acesso completo à biblioteca de atividades e ao perfil público enquanto você estiver na equipe.'
+            : 'Você aparece na equipe da clínica e mantém a sua própria assinatura.'
+        )}
+        <p>Você decide se aceita. Sua conta e seu perfil continuam sendo seus, e a clínica não pode editá-los.</p>
+        ${button(input.inviteUrl, 'Ver o convite')}
+        <p style="color: #64748b; font-size: 12px;">O convite vale até ${formatDateBR(input.expiresAt)}. Se você não conhece esta clínica, ignore este email.</p>
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /**
+   * A professional accepted the invitation: tell the owner how billing turned
+   * out (sent only after she accepted, so nothing leaks before, R3).
+   */
+  static async sendClinicInviteAccepted(input: {
+    to: string;
+    ownerName: string;
+    memberName: string;
+    clinicName: string;
+    result: 'paid' | 'paid_after_own' | 'self';
+    ownSubscriptionEndsAt: Date | null;
+  }) {
+    const name = escapeHtml(input.memberName);
+    const outcome =
+      input.result === 'paid_after_own' && input.ownSubscriptionEndsAt
+        ? `Ela já tinha assinatura própria, que termina em <strong>${formatDateBR(input.ownSubscriptionEndsAt)}</strong>. Depois disso, o acesso dela passa a ser pela clínica.`
+        : input.result === 'self'
+          ? 'Ela preferiu manter a própria assinatura: aparece na equipe como "Só vincular" e não ocupa vaga da clínica.'
+          : 'A partir de agora, o acesso dela é pago pela clínica.';
+    await sendFromEliane('Clinic invite accepted', {
+      to: input.to,
+      subject: `${input.memberName} entrou na equipe da ${input.clinicName}`,
+      html: baseTemplate(`
+        ${greeting(input.ownerName)}
+        <p><strong>${name}</strong> aceitou o convite e já faz parte da equipe da <strong>${escapeHtml(input.clinicName)}</strong>.</p>
+        ${infoBox(outcome)}
+        ${button(`${APP_URL}/painel/clinica`, 'Ver a equipe')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** The clinic wants to start paying for an existing team member (R4c). */
+  static async sendClinicBillingRequest(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+  }) {
+    await sendFromEliane('Clinic billing request', {
+      to: input.to,
+      subject: `A ${input.clinicName} quer pagar o seu acesso`,
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>A <strong>${escapeHtml(input.clinicName)}</strong> quer pagar o seu acesso ao Almanaque da Fala.</p>
+        <p>Nada muda na sua cobrança até você aceitar. Antes do aceite mostramos o que acontece com a sua assinatura atual.</p>
+        ${button(`${APP_URL}/painel/perfil-publico`, 'Ver e decidir')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /**
+   * The clinic stopped paying: ask whether she wants to continue (R4d).
+   * `kind` decides the opening line; the options are always the same.
+   */
+  static async sendClinicContinuationQuestion(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+    accessUntil: Date;
+    kind: 'question' | 'reminder';
+    reason:
+      | 'owner_cancelled'
+      | 'clinic_suspended'
+      | 'removed'
+      | 'billing_self'
+      | 'left';
+    canKeepOwn: boolean;
+  }) {
+    const clinic = escapeHtml(input.clinicName);
+    const date = formatDateBR(input.accessUntil);
+    const why: Record<typeof input.reason, string> = {
+      owner_cancelled: `A <strong>${clinic}</strong> encerrou a assinatura que pagava o seu acesso.`,
+      clinic_suspended: `A <strong>${clinic}</strong> deixou de pagar o seu acesso por enquanto.`,
+      removed: `A <strong>${clinic}</strong> removeu você da equipe.`,
+      billing_self: `A <strong>${clinic}</strong> deixou de pagar o seu acesso. Você continua na equipe.`,
+      left: `Você saiu da equipe da <strong>${clinic}</strong>.`,
+    };
+    await sendFromEliane(`Clinic continuation ${input.kind}`, {
+      to: input.to,
+      subject:
+        input.kind === 'reminder'
+          ? `Seu acesso pela ${input.clinicName} termina em ${date}`
+          : 'Quer continuar usando o Almanaque da Fala?',
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>${input.kind === 'reminder' ? `Lembrete: seu acesso pela clínica termina em <strong>${date}</strong>.` : why[input.reason]}</p>
+        <p>Seu acesso completo continua até <strong>${date}</strong>. Depois disso, você escolhe:</p>
+        ${infoBox(`
+          <strong>${input.canKeepOwn ? 'Manter minha assinatura' : 'Assinar por conta própria'}</strong>: ${
+            input.canKeepOwn
+              ? 'desfazemos o cancelamento que estava agendado e nada muda para você.'
+              : `a primeira cobrança só acontece em ${date}, sem pagar em dobro.`
+          }<br><br>
+          <strong>Continuar com a conta gratuita</strong>: sua conta, suas atividades salvas, seu perfil e o seu @ ficam guardados. O perfil público sai do ar até você voltar a ter acesso.<br><br>
+          <strong>Excluir minha conta</strong>: apagamos os seus dados, com confirmação.
+        `)}
+        <p>Se você não responder, sua conta continua gratuita. Nada é apagado nem cobrado sem você pedir.</p>
+        ${button(`${APP_URL}/painel/perfil-publico`, 'Escolher agora')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** Clinic access has ended (R4d). */
+  static async sendClinicAccessEnded(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+  }) {
+    await sendFromEliane('Clinic access ended', {
+      to: input.to,
+      subject: 'Seu acesso pela clínica terminou',
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>O acesso que a <strong>${escapeHtml(input.clinicName)}</strong> pagava terminou. Sua conta continua gratuita, com os seus dados e o seu @ guardados.</p>
+        <p>Quando quiser, você pode assinar e o seu perfil público volta ao ar.</p>
+        ${button(`${APP_URL}/painel/perfil?tab=assinatura`, 'Assinar')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** The clinic resumed paying before the date (R4d). */
+  static async sendClinicPaymentResumed(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+  }) {
+    await sendFromEliane('Clinic payment resumed', {
+      to: input.to,
+      subject: 'Tudo certo: a clínica continua pagando o seu acesso',
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>A <strong>${escapeHtml(input.clinicName)}</strong> voltou a pagar o seu acesso. Nada muda para você e não é preciso fazer nada.</p>
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** Clinic review result for the owner (R2). */
+  static async sendClinicReviewResult(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+    approved: boolean;
+    reason?: string;
+  }) {
+    await sendFromEliane('Clinic review result', {
+      to: input.to,
+      subject: input.approved
+        ? 'Sua clínica foi aprovada'
+        : 'Sua clínica precisa de ajustes',
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        ${
+          input.approved
+            ? `<p>A página da <strong>${escapeHtml(input.clinicName)}</strong> foi aprovada e já está no ar. Agora você pode convidar a sua equipe.</p>`
+            : `<p>Revisamos a <strong>${escapeHtml(input.clinicName)}</strong> e ela ainda não pode ir ao ar.</p>${infoBox(escapeHtml(input.reason ?? '').replace(/\n/g, '<br>'))}<p>Ajuste os dados e envie de novo.</p>`
+        }
+        ${button(`${APP_URL}/painel/clinica`, 'Abrir minha clínica')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** The clinic was deleted with the owner's account (R10). */
+  static async sendClinicDeleted(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+    accessUntil: Date | null;
+  }) {
+    await sendFromEliane('Clinic deleted', {
+      to: input.to,
+      subject: `A ${input.clinicName} saiu do Almanaque da Fala`,
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>A <strong>${escapeHtml(input.clinicName)}</strong> encerrou a conta no Almanaque da Fala e não aparece mais no site.</p>
+        <p>Sua conta e o seu perfil continuam sendo seus.${input.accessUntil ? ` Seu acesso completo continua até <strong>${formatDateBR(input.accessUntil)}</strong>.` : ''}</p>
+        ${button(`${APP_URL}/painel/perfil-publico`, 'Abrir meu painel')}
+        ${SIGNATURE}
       `),
     });
   }

@@ -219,6 +219,22 @@ export const rateLimiters = {
     keyGenerator: (req) => `resourceDownload:${getClientIp(req)}`,
   }),
 
+  // Short link clicks (docs/specs/encurtador-perfil, R3): caps the COUNT per
+  // IP and handle; the redirect itself is never limited. The handle is the
+  // last path segment (/@ana or the rewritten /s/ana).
+  shortLinkClick: RateLimiter.getInstance('shortLinkClick', {
+    windowMs: 10 * 60 * 1000, // 10 minutes
+    maxRequests: 30,
+    keyGenerator: (req) => {
+      const segment = new URL(req.url).pathname.split('/').pop() ?? '';
+      const handle = segment
+        .replace(/^(@|%40)/i, '')
+        .toLowerCase()
+        .slice(0, 40);
+      return `shortLinkClick:${getClientIp(req)}:${handle}`;
+    },
+  }),
+
   // Payment processing (very strict)
   payment: RateLimiter.getInstance('payment', {
     windowMs: 60 * 60 * 1000, // 1 hour

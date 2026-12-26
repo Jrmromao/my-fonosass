@@ -1,15 +1,17 @@
 import { prisma } from '@/app/db';
+import { apiError, apiOk } from '@/lib/api/response';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
+import { deleteLogoForErasure } from '@/lib/clinics/service';
+import { deletePhotoForErasure } from '@/lib/public-profile/service';
 import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { stripe } from '@/lib/stripe';
 import { auth, clerkClient } from '@clerk/nextjs/server';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({ confirmDeletion: z.literal(true) });
-
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * LGPD erasure: flags the Clerk user, cancels the Stripe subscription,
@@ -29,23 +31,34 @@ export async function POST(request: NextRequest) {
 
     const { userId: clerkUserId } = await auth();
     if (!clerkUserId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return apiError('Unauthorized', 401, { noStore: true });
     }
 
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) {
-      return NextResponse.json(
-        { error: 'Deletion confirmation required' },
-        { status: 400, headers: NO_STORE }
-      );
+      return apiError('Deletion confirmation required', 400, { noStore: true });
     }
 
     const user = await prisma.user.findUnique({
       where: { clerkUserId },
       select: {
         id: true,
+        email: true,
         role: true,
         subscriptions: { select: { paymentId: true } },
+        publicProfile: { select: { photoKey: true } },
+        clinic: {
+          select: {
+            name: true,
+            logoKey: true,
+            coverKey: true,
+            photoKeys: true,
+            members: {
+              where: { status: 'ACTIVE', userId: { not: null } },
+              select: { user: { select: { email: true, fullName: true } } },
+            },
+          },
+        },
         _count: {
           select: {
             createdActivities: true,
@@ -56,10 +69,7 @@ export async function POST(request: NextRequest) {
       },
     });
     if (!user) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404, headers: NO_STORE }
-      );
+      return apiError('User not found', 404, { noStore: true });
     }
 
     const authoredContent =
@@ -67,10 +77,7 @@ export async function POST(request: NextRequest) {
       user._count.reviewedActivities +
       user._count.createdResources;
     if (user.role === 'ADMIN' || authoredContent > 0) {
-      return NextResponse.json(
-        { error: 'ACCOUNT_HAS_CONTENT' },
-        { status: 409, headers: NO_STORE }
-      );
+      return apiError('ACCOUNT_HAS_CONTENT', 409, { noStore: true });
     }
 
     const clerk = await clerkClient();
@@ -84,10 +91,7 @@ export async function POST(request: NextRequest) {
       });
     } catch (error) {
       logger.error('delete', 'Could not flag Clerk user for deletion', error);
-      return NextResponse.json(
-        { error: 'DELETION_FLAG_FAILED' },
-        { status: 502, headers: NO_STORE }
-      );
+      return apiError('DELETION_FLAG_FAILED', 502, { noStore: true });
     }
     const unflag = async () => {
       try {
@@ -113,10 +117,7 @@ export async function POST(request: NextRequest) {
             error
           );
           await unflag();
-          return NextResponse.json(
-            { error: 'BILLING_CANCEL_FAILED' },
-            { status: 502, headers: NO_STORE }
-          );
+          return apiError('BILLING_CANCEL_FAILED', 502, { noStore: true });
         }
       }
     }
@@ -135,14 +136,66 @@ export async function POST(request: NextRequest) {
       prisma.resourceRating.deleteMany({ where: { userId: user.id } }),
       prisma.dataRetentionLog.deleteMany({ where: { userId: user.id } }),
       prisma.subscription.deleteMany({ where: { userId: user.id } }),
+      // Also cascades with the user; explicit so the list stays complete.
+      prisma.publicProfile.deleteMany({ where: { userId: user.id } }),
+      // Clinics (docs/specs/clinicas, R10): her clinic (cascades to its team
+      // and handle) and her memberships in other clinics.
+      prisma.clinic.deleteMany({ where: { ownerId: user.id } }),
+      prisma.clinicMember.deleteMany({ where: { userId: user.id } }),
+      // Pending invitations sent to this e-mail still hold it (userId null);
+      // erase them too instead of waiting for expiry (OWASP 2026-12-25, M8).
+      prisma.clinicMember.deleteMany({
+        where: {
+          userId: null,
+          invitedEmail: user.email.toLowerCase(),
+          status: 'INVITED',
+        },
+      }),
       prisma.user.delete({ where: { id: user.id } }),
       // Anonymous proof of the deletion (no id, email or name).
       prisma.accountDeletion.create({
         data: { hadSubscription: !!subscriptionId },
       }),
     ]);
+    // Proof of the erasure in the audit trail (ids only; OWASP 2026-12-25, M3).
+    await recordAudit({
+      action: AuditAction.ACCOUNT_DELETE,
+      actorType: 'USER',
+      actorId: user.id,
+      targetType: 'user',
+      targetId: user.id,
+      request,
+    });
+
     // Anonymous monthly download counters (ActivityDownloadStat) are kept:
     // they never referenced the user.
+
+    // Public profile photo in S3 (perfil público). Best effort: the row that
+    // pointed at it is gone, so the object is never served again.
+    const photoKey = user.publicProfile?.photoKey;
+    if (photoKey) await deletePhotoForErasure(photoKey);
+
+    // Clinic logo and a notice to the team (R10). Best effort.
+    if (user.clinic) {
+      if (user.clinic.logoKey) await deleteLogoForErasure(user.clinic.logoKey);
+      if (user.clinic.coverKey) {
+        await deleteLogoForErasure(user.clinic.coverKey);
+      }
+      for (const key of user.clinic.photoKeys) {
+        await deleteLogoForErasure(key);
+      }
+      const clinicName = user.clinic.name;
+      const { EmailService } = await import('@/services/emailService');
+      for (const member of user.clinic.members) {
+        if (!member.user) continue;
+        await EmailService.sendClinicDeleted({
+          to: member.user.email,
+          userName: member.user.fullName,
+          clinicName,
+          accessUntil: null,
+        });
+      }
+    }
 
     // 4. Last step: the login. Data is already gone if this fails; the flag
     //    stops it from being recreated until support finishes the deletion.
@@ -154,18 +207,12 @@ export async function POST(request: NextRequest) {
         'Clerk user deletion failed after data deletion',
         error
       );
-      return NextResponse.json(
-        { error: 'LOGIN_DELETE_FAILED' },
-        { status: 500, headers: NO_STORE }
-      );
+      return apiError('LOGIN_DELETE_FAILED', 500, { noStore: true });
     }
 
-    return NextResponse.json({ success: true }, { headers: NO_STORE });
+    return apiOk(undefined, { noStore: true });
   } catch (error) {
     logger.error('delete', 'Error deleting account', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError('Internal server error', 500, { noStore: true });
   }
 }

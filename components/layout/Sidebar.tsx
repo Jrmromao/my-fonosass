@@ -6,12 +6,19 @@ import { useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
+  Building2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   FolderCog,
+  Contact,
   ShieldCheck,
 } from 'lucide-react';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -34,6 +41,19 @@ export function Sidebar({ className }: SidebarProps) {
   const sidebarItems = [
     { title: 'Painel', icon: BarChart2, href: '/painel' },
     { title: 'Biblioteca', icon: BookOpen, href: '/painel/biblioteca' },
+    ...(isPublicProfileEnabled()
+      ? [
+          {
+            title: 'Perfil público',
+            icon: Contact,
+            href: '/painel/perfil-publico',
+          },
+        ]
+      : []),
+    ...(isClinicsEnabled() &&
+    (isClinicRegistrationOpen() || userRole.role === 'ADMIN')
+      ? [{ title: 'Minha clínica', icon: Building2, href: '/painel/clinica' }]
+      : []),
     // Admin only
     ...(userRole.role === 'ADMIN'
       ? [

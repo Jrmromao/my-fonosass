@@ -8,6 +8,38 @@ import { clerkClient } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import type { Stripe } from 'stripe';
 import { logger } from '@/lib/logger';
+import { AuditAction, recordAudit } from '@/lib/audit/audit';
+
+/**
+ * Clinic side effects of a subscription event (docs/specs/clinicas, R4d).
+ * Logged, never thrown: the billing update above must not be replayed
+ * because of them (the clinic job and the access rule are the safety net).
+ */
+async function clinicHook(label: string, fn: () => Promise<unknown>) {
+  try {
+    const { isClinicsEnabled } = await import('@/lib/features');
+    if (!isClinicsEnabled()) return;
+    await fn();
+  } catch (error) {
+    logger.error('stripe-webhook', `Clinic hook failed: ${label}`, error);
+  }
+}
+
+/** Whether the cancellation was scheduled by a clinic acceptance (D4b). */
+async function cancelledByClinic(userId: string): Promise<boolean> {
+  try {
+    const { isClinicsEnabled } = await import('@/lib/features');
+    if (!isClinicsEnabled()) return false;
+    const { prisma } = await import('@/app/db');
+    return (
+      (await prisma.clinicMember.count({
+        where: { userId, ownCancelScheduled: true, status: 'ACTIVE' },
+      })) > 0
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Helper function to update Clerk user metadata with subscription details
 async function updateClerkUserMetadata(
@@ -113,6 +145,14 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (error) {
     logger.error('stripe', 'Webhook signature verification failed', error);
+    await recordAudit({
+      action: AuditAction.WEBHOOK_SIGNATURE_INVALID,
+      actorType: 'ANONYMOUS',
+      targetType: 'webhook',
+      targetId: 'stripe',
+      request: req,
+      throttleMs: 60_000,
+    });
     return NextResponse.json(
       { error: 'Invalid webhook signature' },
       { status: 401 }
@@ -228,6 +268,15 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
 
         // Confirmation only once paid (Pix sends it on async_payment_succeeded).
         if (!paid) break;
+
+        // She subscribed after a clinic stopped paying for her (R4d).
+        if (session.metadata?.origin === 'clinic') {
+          await clinicHook('own subscription started', async () => {
+            const { onOwnSubscriptionStarted } =
+              await import('@/lib/clinics/team');
+            await onOwnSubscriptionStarted(userId);
+          });
+        }
 
         await sendSubscriptionEmail('Subscription confirmed', async () => {
           const user = await findEmailRecipient(userId);
@@ -399,18 +448,40 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
           !isCancelScheduled(previous) &&
           isCancelScheduled(subscription)
         ) {
-          await sendSubscriptionEmail('Subscription cancelled', async () => {
-            const user = await findEmailRecipient(userId);
-            if (!user) return;
-            const accessUntil = subscription.cancel_at
-              ? new Date(subscription.cancel_at * 1000)
-              : (periodDate(subscription, 'end') ?? null);
-            const { EmailService } = await import('@/services/emailService');
-            await EmailService.sendSubscriptionCancelled(
-              user.email,
-              user.fullName,
-              accessUntil
-            );
+          const accessUntil = subscription.cancel_at
+            ? new Date(subscription.cancel_at * 1000)
+            : (periodDate(subscription, 'end') ?? null);
+          // A clinic acceptance scheduled it: she was already told (R4c).
+          if (!(await cancelledByClinic(userId))) {
+            await sendSubscriptionEmail('Subscription cancelled', async () => {
+              const user = await findEmailRecipient(userId);
+              if (!user) return;
+              const { EmailService } = await import('@/services/emailService');
+              await EmailService.sendSubscriptionCancelled(
+                user.email,
+                user.fullName,
+                accessUntil
+              );
+            });
+          }
+          // If she owns a clinic, its paid team is asked now (R4d).
+          await clinicHook('owner cancellation scheduled', async () => {
+            const { onOwnerStoppedPaying } =
+              await import('@/lib/clinics/lifecycle');
+            await onOwnerStoppedPaying(userId, accessUntil ?? new Date());
+          });
+        }
+
+        // Cancellation undone before the date (e.g. in the billing portal).
+        if (
+          cancelFieldsChanged &&
+          isCancelScheduled(previous) &&
+          !isCancelScheduled(subscription)
+        ) {
+          await clinicHook('owner cancellation undone', async () => {
+            const { onOwnerResumedPaying } =
+              await import('@/lib/clinics/lifecycle');
+            await onOwnerResumedPaying(userId);
           });
         }
 
@@ -457,6 +528,13 @@ async function handleStripeEvent(event: Stripe.Event): Promise<NextResponse> {
               user.fullName,
               null
             );
+          });
+          // Ended without notice (failed payments, immediate cancellation):
+          // her clinic's paid team keeps 14 days and is asked now (R4d).
+          await clinicHook('owner subscription ended', async () => {
+            const { onOwnerStoppedPaying } =
+              await import('@/lib/clinics/lifecycle');
+            await onOwnerStoppedPaying(userId, new Date());
           });
         }
 

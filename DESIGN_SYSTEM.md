@@ -112,6 +112,12 @@ Text on every tone is `violet-950` / `neutral-600`. Groups sit in white
 `rounded-2xl` cards on the lavender page. Entries without published activities
 are not shown on the landing page.
 
+### WhatsApp button (exception to "buttons stay coral")
+- Only on links that open a WhatsApp chat (`wa.me`), e.g. "Falar no WhatsApp" on public profiles.
+- `bg-whatsapp-700 hover:bg-whatsapp-800 text-white` + the WhatsApp glyph (`components/public-profile/WhatsAppIcon.tsx`).
+- `whatsapp-700` is #075E54 (white text 7.7:1). Never the light brand greens (#25D366, #128C7E) behind white text: they fail AA.
+- On a screen with this button, it is the main action; other buttons use the outline style.
+
 ### Forbidden colors
 - ❌ NO hardcoded hex values in classes (`bg-[#...]`): use tokens
 - ❌ NO `gray-*` or `slate-*`: the neutral family is `neutral-*`
@@ -266,6 +272,17 @@ Phoneme badge: font-mono text-xs px-2 py-0.5 bg-neutral-100 text-neutral-600 rou
 - Name `font-semibold`, then role and CRFa in `text-sm text-neutral-600`, under the photo on desktop and beside it on mobile
 - Heading "Quem cria os materiais" as `h2`, quote in `font-display text-xl md:text-2xl`, then the `founderBio` paragraph
 - Founder details come from `FOUNDER` in `lib/founder.ts`; the plans section repeats the trust line under the pricing card
+
+### Feedback de ações (salvar, excluir, enviar)
+Every action the user starts gets visible feedback in under 100 ms and a clear result.
+- **While it runs:** the button that started it shows a spinner and a gerund (`Salvando…`, `Enviando…`, `Removendo…`) with `<BusyLabel>` (`components/ui/busy-label.tsx`), gets `disabled` and `aria-busy`, and every other action that could conflict is disabled too (no double submit). The page never blocks.
+- **Result:** a toast via `notify` (`lib/ui/notify.ts`), one short pt-BR sentence in the past tense (`Dados salvos.`, `Foto removida.`, `Convite enviado por e-mail.`), with an optional second line for what happens next (`Falta enviar para aprovação.`). Success closes after 4 s; errors stay 8 s and have a close button. Never `alert()`.
+- **Errors in a form:** the message goes next to each field (`FieldError`), the toast only says `Revise os campos destacados.` (or the API's message), and focus moves to the first field with an error.
+- **Errors inside a dialog** (e.g. the photo manager) stay inside the dialog, where the user is looking.
+- **Destructive or hard-to-undo actions** (remover, excluir, despublicar, tirar do ar, sair da equipe, suspender) ask first with `useConfirm()` (`components/ui/use-confirm.tsx`), never `window.confirm`: title as a question (`Remover esta foto?`), one line of consequence, the confirm button repeats the verb (`Remover foto`, red), focus starts on `Cancelar`.
+- **First load of a panel:** `<PanelSkeleton>` (`components/ui/panel-skeleton.tsx`) with the page's shape, not a `Carregando…` line. Inside a card that loads later: `LoadingBlock` or a short `Carregando…` text.
+- **Copy feedback** (`Link copiado!`) stays next to the button in an `aria-live` region; no toast.
+- One toaster for the app (`components/ui/app-toaster.tsx`, root layout). `hooks/use-toast` is legacy and forwards to it; new code calls `notify`.
 
 ---
 

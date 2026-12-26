@@ -13,11 +13,13 @@ export default function AnalyticsConsentBanner() {
   if (consent !== 'unset') return null;
 
   return (
+    // On phones, a page with a fixed bottom bar (data-bottom-bar: WhatsApp on
+    // clinic and profile pages, the panel's tabs) pushes the banner above it.
     <div
       role="dialog"
       aria-labelledby="analytics-consent-title"
       aria-describedby="analytics-consent-text"
-      className="fixed inset-x-4 bottom-4 z-50 rounded-md border border-neutral-200 bg-white p-5 sm:left-auto sm:right-4 sm:max-w-sm"
+      className="fixed inset-x-4 bottom-4 z-50 rounded-md border border-neutral-200 bg-white p-5 sm:left-auto sm:right-4 sm:max-w-sm max-md:[body:has([data-bottom-bar])_&]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
     >
       <h2
         id="analytics-consent-title"

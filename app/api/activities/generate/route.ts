@@ -12,7 +12,7 @@ import { logger } from '@/lib/logger';
 // The puzzle layout (grids, board, answers) is built deterministically by our
 // code and validated in lib/activities, never taken from the AI as an image.
 const schema = z.object({
-  type: z.enum(['FIND_CIRCLE', 'WORD_SEARCH', 'BOARD_GAME', 'CROSSWORD']),
+  type: z.enum(['FIND_CIRCLE', 'WORD_SEARCH', 'BOARD_GAME']),
   // Letters only: also lands in the Content-Disposition filename.
   phoneme: z
     .string()
@@ -102,7 +102,6 @@ export async function POST(request: NextRequest) {
       items: content.items,
       answers: content.answers,
       grid: content.grid,
-      crossword: content.crossword,
     });
 
     return new NextResponse(Buffer.from(pdfBytes), {

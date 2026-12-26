@@ -4,7 +4,6 @@ import React from 'react';
 
 const mockReload = jest.fn(async () => undefined);
 const mockOpenUserProfile = jest.fn();
-const mockToast = jest.fn();
 
 jest.mock('@clerk/nextjs', () => ({
   useUser: () => ({
@@ -19,11 +18,9 @@ jest.mock('@clerk/nextjs', () => ({
 jest.mock('@/hooks/useCSRF', () => ({
   useCSRF: () => ({ csrfToken: 'tok' }),
 }));
-jest.mock('@/hooks/use-toast', () => ({
-  useToast: () => ({ toast: mockToast }),
-}));
 
 import { AccountDetails } from '@/components/settings/AccountDetails';
+import { AppToaster } from '@/components/ui/app-toaster';
 
 const fetchMock = jest.fn<(...args: unknown[]) => Promise<{ ok: boolean }>>();
 
@@ -47,7 +44,12 @@ describe('AccountDetails', () => {
 
   it('saves a new name through PUT /api/user/profile with the CSRF token', async () => {
     fetchMock.mockResolvedValue({ ok: true });
-    render(<AccountDetails />);
+    render(
+      <>
+        <AccountDetails />
+        <AppToaster />
+      </>
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Nome completo'), {
@@ -64,7 +66,8 @@ describe('AccountDetails', () => {
     expect(init.method).toBe('PUT');
     expect(init.headers['X-CSRF-Token']).toBe('tok');
     expect(JSON.parse(init.body)).toEqual({ fullName: 'Maria Souza' });
-    expect(mockToast).toHaveBeenCalledWith({ title: 'Nome atualizado' });
+    // The real toaster: the message has to be on the screen.
+    expect(await screen.findByText('Nome atualizado')).toBeTruthy();
   });
 
   it('rejects a name that is too short without calling the API', async () => {

@@ -10,12 +10,19 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useUserRole } from '@/hooks/useUserRole';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
   BarChart2,
   BookOpen,
+  Building2,
   ClipboardList,
+  Contact,
   FolderCog,
   HelpCircle,
   LogOut,
@@ -40,6 +47,25 @@ const tabs: NavItem[] = [
   { title: 'Biblioteca', href: '/painel/biblioteca', icon: BookOpen },
   { title: 'Perfil', href: '/painel/perfil', icon: UserRound },
 ];
+
+// In "Mais" for everyone (behind its feature flag).
+const moreItems: NavItem[] = [
+  ...(isPublicProfileEnabled()
+    ? [
+        {
+          title: 'Perfil público',
+          href: '/painel/perfil-publico',
+          icon: Contact,
+        },
+      ]
+    : []),
+];
+
+const clinicItem: NavItem = {
+  title: 'Minha clínica',
+  href: '/painel/clinica',
+  icon: Building2,
+};
 
 const adminItems: NavItem[] = [
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
@@ -82,8 +108,15 @@ export function MobileTabBar() {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const isAdmin = role === 'ADMIN';
+  // Until registration opens, only admins see the clinic panel.
+  const visibleMore =
+    isClinicsEnabled() && (isClinicRegistrationOpen() || isAdmin)
+      ? [...moreItems, clinicItem]
+      : moreItems;
   // "Mais" is the current tab on pages that only it links to.
-  const onMorePage = adminItems.some((item) => isActive(pathname, item.href));
+  const onMorePage = [...visibleMore, ...adminItems].some((item) =>
+    isActive(pathname, item.href)
+  );
 
   useEffect(() => {
     setMoreOpen(false);
@@ -103,6 +136,7 @@ export function MobileTabBar() {
     <>
       <nav
         aria-label="Navegação principal"
+        data-bottom-bar
         className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/95 md:hidden print:hidden"
       >
         <ul className="flex">
@@ -215,6 +249,26 @@ export function MobileTabBar() {
               <div className="mx-2 my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
             </>
           )}
+
+          {visibleMore.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  rowClass,
+                  active
+                    ? 'bg-sun-300 text-violet-950'
+                    : 'text-neutral-700 hover:bg-violet-50 dark:text-neutral-300 dark:hover:bg-violet-950/40'
+                )}
+              >
+                <item.icon className="h-5 w-5" aria-hidden />
+                {item.title}
+              </Link>
+            );
+          })}
 
           <Link
             href="/contato"

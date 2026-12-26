@@ -28,6 +28,10 @@ model User {
   createdResources       Resource[]
   dataExportRequests     DataExportRequest[]
   dataCorrectionRequests DataCorrectionRequest[]
+  publicProfile          PublicProfile?
+  /// Clínica de que a usuária é responsável (no máximo uma na v1).
+  clinic                 Clinic?
+  clinicMemberships      ClinicMember[]
 
   @@index([createdAt])
   @@index([role])
@@ -451,6 +455,8 @@ enum ConsentType {
   DATA_DELETION
   PROFILING
   AUTOMATED_DECISION_MAKING
+  PUBLIC_PROFILE
+  CLINIC_PAGE
 }
 
 enum LegalBasis {
@@ -673,4 +679,249 @@ model FreeSampleSelection {
   @@unique([month, position])
   @@unique([month, activityId])
   @@map("free_sample_selections")
+}
+
+/// Public profile of a subscriber (docs/specs/perfil-publico). Professional
+/// data only, shown at /fono/<slug> when published and the subscription is
+/// active. Deleted with the user (LGPD erasure).
+model PublicProfile {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  /// Username chosen by the subscriber ("ana.souza"); the profile is at /@<slug>.
+  slug              String?            @unique
+  displayName       String
+  /// Normalized "<região>-<número>", e.g. "3-11387".
+  crfa              String
+  uf                String
+  /// IBGE municipality code (lib/geo/municipios.json).
+  cityIbgeCode      Int
+  neighborhood      String?
+  specialties       ProfileSpecialty[]
+  ageGroups         ProfileAgeGroup[]
+  modalities        ProfileModality[]
+  bio               String?
+  /// Digits only, DDD + number, without the 55 country code.
+  whatsapp          String
+  published         Boolean            @default(false)
+  publishedAt       DateTime?
+  /// Instagram username, without "@" (link built by us, never pasted).
+  instagram         String?
+  /// Own website, https only (lib/public-profile/social.ts).
+  website           String?
+  /// S3 key of the profile photo (public-profiles/<userId>/<uuid>.webp).
+  photoKey          String?
+  /// Extra "Para a família" sheet offered for download in the panel.
+  includeFamilyPage Boolean            @default(true)
+  /// Set by an admin; the owner cannot publish while true.
+  moderationBlocked Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicHandle      PublicHandle?
+
+  @@index([uf, cityIbgeCode, published])
+  @@map("public_profiles")
+}
+
+enum ProfileSpecialty {
+  LINGUAGEM
+  FALA
+  MOTRICIDADE_OROFACIAL
+  VOZ
+  AUDIOLOGIA
+  DISFAGIA
+  FLUENCIA
+  APRENDIZAGEM
+  TEA
+  NEUROLOGIA
+}
+
+enum ProfileAgeGroup {
+  BEBES
+  CRIANCAS
+  ADOLESCENTES
+  ADULTOS
+  IDOSOS
+}
+
+enum ProfileModality {
+  PRESENCIAL
+  ONLINE
+  DOMICILIO
+}
+
+/// Clínica com página pública em /@<handle> (docs/specs/clinicas).
+model Clinic {
+  id                 String         @id @default(cuid())
+  ownerId            String         @unique
+  /// Mesmo espaço de nomes dos perfis; garantido por PublicHandle.
+  handle             String         @unique
+  name               String
+  /// Só dígitos, validado (dígitos verificadores).
+  cnpj               String
+  showCnpj           Boolean        @default(false)
+  cep                String
+  street             String
+  number             String
+  complement         String?
+  neighborhood       String
+  uf                 String
+  cityIbgeCode       Int
+  /// Só dígitos, DDD + número, sem o 55.
+  whatsapp           String
+  phone              String?
+  hours              String?
+  instagram          String?
+  website            String?
+  bio                String?
+  /// S3: clinics/<clinicId>/<uuid>.webp
+  logoKey            String?
+  status             ClinicStatus   @default(DRAFT)
+  rejectionReason    String?
+  /// Clínica aprovada mudou nome, CNPJ ou endereço: admin revisa sem tirar do ar.
+  needsReview        Boolean        @default(false)
+  suspended          Boolean        @default(false)
+  suspendedAt        DateTime?
+  /// false = a responsável tirou do ar.
+  published          Boolean        @default(false)
+  submittedAt        DateTime?
+  approvedAt         DateTime?
+  /// Vagas pagas pela clínica, definidas pelo admin.
+  seatLimit          Int            @default(5)
+  /// Tema visual da página (lista fechada, lib/clinics/themes.ts).
+  theme              ClinicTheme    @default(PADRAO)
+  /// Ids do catálogo CLINIC_SERVICES (lib/clinics/services.ts).
+  services           String[]       @default([])
+  /// S3: clinics/<clinicId>/cover-<uuid>.webp
+  coverKey           String?
+  /// "Sobre" tab (docs/specs/clinica-site, R6).
+  story              String?
+  foundedYear        Int?
+  techLeadName       String?
+  /// Normalized "<região>-<número>", like the profile CRFa.
+  techLeadCrfa       String?
+  /// Quando a responsável pela clínica declarou que a técnica autorizou a publicação.
+  techLeadDeclaredAt DateTime?
+  /// Ids of CLINIC_AMENITIES (lib/clinics/amenities.ts).
+  amenities          String[]       @default([])
+  /// Faixas etárias atendidas, ids de AGE_GROUPS (lib/public-profile/options.ts).
+  ageGroups          String[]       @default([])
+  /// S3 keys, in display order: clinics/<clinicId>/photo-<uuid>.webp (max 4).
+  photoKeys          String[]       @default([])
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members            ClinicMember[]
+  publicHandle       PublicHandle?
+
+  @@index([uf, cityIbgeCode, status])
+  @@index([status, needsReview])
+  @@map("clinics")
+}
+
+/// Convite ou vínculo de uma profissional com uma clínica.
+model ClinicMember {
+  id                  String              @id @default(cuid())
+  clinicId            String
+  /// Vazio até o vínculo pelo e-mail confirmado.
+  userId              String?
+  /// Minúsculas; apagado quando o convite vira vínculo ou expira.
+  invitedEmail        String?
+  /// SHA-256 (hex) do token do link do convite.
+  tokenHash           String?             @unique
+  status              ClinicMemberStatus  @default(INVITED)
+  billing             ClinicBilling       @default(CLINIC)
+  /// "Só vincular" -> "A clínica paga" aguardando o aceite da profissional.
+  pendingBilling      ClinicBilling?
+  /// O aceite agendou cancel_at_period_end na assinatura própria.
+  ownCancelScheduled  Boolean             @default(false)
+  invitedAt           DateTime            @default(now())
+  expiresAt           DateTime
+  acceptedAt          DateTime?
+  endedAt             DateTime?
+  /// Fim do acesso pago pela clínica, já com a carência de 14 dias.
+  accessUntil         DateTime?
+  continuationAskedAt DateTime?
+  continuationChoice  ContinuationChoice?
+  reminderSentAt      DateTime?
+  endNoticeSentAt     DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  clinic              Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user                User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, userId])
+  @@unique([clinicId, invitedEmail])
+  @@index([userId, status])
+  @@index([invitedEmail])
+  @@map("clinic_members")
+}
+
+/// Todo @ público (perfil ou clínica) tem uma linha; a chave primária impede
+/// que dois donos tenham o mesmo nome.
+model PublicHandle {
+  handle     String                 @id
+  kind       HandleKind
+  profileId  String?                @unique
+  clinicId   String?                @unique
+  createdAt  DateTime               @default(now())
+  profile    PublicProfile?         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  clinic     Clinic?                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  linkClicks PublicLinkClickDaily[]
+
+  @@map("public_handles")
+}
+
+/// Cliques no link curto (docs/specs/encurtador-perfil, D5), por dia no fuso
+/// America/Sao_Paulo e origem. Sem IP, user-agent ou cookie (LGPD): origem ""
+/// é direto/desconhecido. Vale para perfil e clínica; as linhas saem junto
+/// com o handle (troca de @, exclusão de perfil, clínica ou conta).
+model PublicLinkClickDaily {
+  id           String       @id @default(cuid())
+  handle       String
+  day          DateTime     @db.Date
+  source       String       @default("")
+  count        Int          @default(0)
+  publicHandle PublicHandle @relation(fields: [handle], references: [handle], onDelete: Cascade)
+
+  @@unique([handle, day, source])
+  @@index([handle, day])
+  @@map("public_link_click_daily")
+}
+
+enum ClinicStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ClinicMemberStatus {
+  INVITED
+  ACTIVE
+  ENDED
+}
+
+enum ClinicBilling {
+  CLINIC
+  SELF
+}
+
+enum ContinuationChoice {
+  OWN_SUBSCRIPTION
+  FREE_ACCOUNT
+}
+
+enum HandleKind {
+  PROFILE
+  CLINIC
+}
+
+enum ClinicTheme {
+  PADRAO
+  OCEANO
+  ESMERALDA
+  AMETISTA
+  TERRA
+  GRAFITE
 }

@@ -1,6 +1,5 @@
 import {
   ActivityValidationError,
-  validateCrosswordActivity,
   validateWordListActivity,
   validateWordSearchActivity,
   type ValidatedActivity,
@@ -11,7 +10,7 @@ const GEMINI_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
 const GEMINI_KEY = process.env.GOOGLE_CLOUD_API_KEY!;
 
-type ActivityType = 'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME' | 'CROSSWORD';
+type ActivityType = 'FIND_CIRCLE' | 'WORD_SEARCH' | 'BOARD_GAME';
 
 const prompts: Record<
   ActivityType,
@@ -67,24 +66,6 @@ Cada palavra será uma casa do tabuleiro. A criança joga o dado, avança e diz 
 
 Responda em JSON:
 {"titulo":"...","instrucoes":"Jogue o dado, avance as casas e diga a palavra em voz alta!","items":["palavra1","palavra2"...]}`,
-
-  CROSSWORD: (
-    phoneme,
-    topic,
-    age
-  ) => `Crie uma Palavra-Cruzada para fonoaudiologia infantil.
-
-Fonema alvo: /${phoneme}/
-Tema: ${topic}
-Idade: ${age} anos
-
-Gere 8 palavras em português brasileiro com o fonema /${phoneme}/ relacionadas ao tema.
-- Cada palavra deve ter no mínimo 3 letras.
-- Para cada palavra, escreva uma dica curta e simples (adequada para ${age} anos), SEM usar a própria palavra.
-- Prefira palavras que compartilhem letras entre si (para se cruzarem melhor).
-
-Responda em JSON:
-{"titulo":"...","instrucoes":"Use as dicas para completar a cruzadinha!","items":["palavra1","palavra2"...],"clues":["dica da palavra1","dica da palavra2"...]}`,
 };
 
 async function callGemini(prompt: string): Promise<unknown> {
@@ -147,12 +128,6 @@ function validate(
         phoneme,
         minWords: 6,
         gridSize: 10,
-        age,
-      });
-    case 'CROSSWORD':
-      return validateCrosswordActivity(obj, {
-        phoneme,
-        minWords: 6,
         age,
       });
   }

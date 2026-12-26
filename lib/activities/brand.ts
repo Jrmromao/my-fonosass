@@ -14,6 +14,5 @@ export const activityBrand = {
     text: 'almanaquedafala.com.br',
     opacity: 0.08,
   },
-  footer:
-    'Exercício gerado por IA • Validado por fonoaudiólogo • almanaquedafala.com.br',
+  footer: 'Validado por fonoaudiólogo • almanaquedafala.com.br',
 } as const;

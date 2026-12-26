@@ -5,6 +5,11 @@ import {
   Section,
 } from '@/components/legal/LegalPage';
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
+import {
+  isClinicRegistrationOpen,
+  isClinicsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import { PRO_PLAN, formatBRL } from '@/lib/pricing';
 import type { Metadata } from 'next';
@@ -22,6 +27,13 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  // Sections are numbered in order; the public profile section exists only
+  // while the feature is enabled (docs/specs/perfil-publico).
+  const publicProfile = isPublicProfileEnabled();
+  const clinics = isClinicsEnabled();
+  let n = 0;
+  const t = (title: string) => `${++n}. ${title}`;
+
   return (
     <LegalPage
       title="Termos de Uso"
@@ -34,7 +46,7 @@ export default function TermsPage() {
         </p>
       }
     >
-      <Section id="servico" title="1. O serviço">
+      <Section id="servico" title={t('O serviço')}>
         <p>
           O {COMPANY.brandName} é uma biblioteca on-line de atividades de
           fonoaudiologia para baixar e imprimir, organizadas por fonema e por
@@ -45,7 +57,7 @@ export default function TermsPage() {
         <ControllerInfo />
       </Section>
 
-      <Section id="conta" title="2. Sua conta">
+      <Section id="conta" title={t('Sua conta')}>
         <ul>
           <li>
             O serviço é para profissionais e estudantes que trabalham com a
@@ -65,7 +77,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="gratis" title="3. O que é grátis">
+      <Section id="gratis" title={t('O que é grátis')}>
         <p>
           Com uma conta gratuita, você baixa as {FREE_SAMPLE_COUNT} atividades
           marcadas como &ldquo;Grátis&rdquo;. As demais atividades exigem
@@ -73,7 +85,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="assinatura" title="4. Assinatura e pagamento">
+      <Section id="assinatura" title={t('Assinatura e pagamento')}>
         <ul>
           <li>
             Plano {PRO_PLAN.name}: {formatBRL(PRO_PLAN.monthlyPrice)} por mês ou{' '}
@@ -97,7 +109,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="cancelamento" title="5. Cancelamento e arrependimento">
+      <Section id="cancelamento" title={t('Cancelamento e arrependimento')}>
         <ul>
           <li>
             Você cancela quando quiser, sem multa, em{' '}
@@ -118,7 +130,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="licenca" title="6. Uso das atividades">
+      <Section id="licenca" title={t('Uso das atividades')}>
         <p>
           As atividades, imagens e textos são protegidos por direitos autorais
           (Lei nº 9.610/1998) e pertencem ao {COMPANY.brandName}. Ao baixar uma
@@ -156,7 +168,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="responsabilidade" title="7. Uso profissional">
+      <Section id="responsabilidade" title={t('Uso profissional')}>
         <p>
           As atividades são material de apoio. A escolha, a adaptação e o uso
           com cada paciente dependem da avaliação e do julgamento do
@@ -165,7 +177,121 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="disponibilidade" title="8. Disponibilidade">
+      {publicProfile && (
+        <Section id="perfil-publico" title={t('Perfil público')}>
+          <p>
+            Assinantes podem criar um perfil público com nome de usuário
+            (&ldquo;@usuario&rdquo;), que aparece em uma página própria e nas
+            páginas de busca por cidade. Ao publicar, você declara e se
+            compromete que:
+          </p>
+          <ul>
+            <li>
+              é fonoaudióloga ou fonoaudiólogo, e o número do CRFa informado é
+              seu e está ativo;
+            </li>
+            <li>
+              as informações são verdadeiras e você as mantém atualizadas;
+            </li>
+            <li>
+              o conteúdo segue o Código de Ética da Fonoaudiologia e as normas
+              do CFFa sobre publicidade: sem promessa de resultado, sem
+              depoimentos ou imagens de pacientes, sem preços e sem títulos de
+              especialista que você não tenha;
+            </li>
+            <li>
+              a foto é sua e você tem o direito de usá-la, e o nome de usuário
+              não imita outra pessoa, marca ou instituição.
+            </li>
+            <li>
+              o Instagram e o site informados são seus, e o conteúdo deles
+              também segue essas regras.
+            </li>
+          </ul>
+          <p>
+            O {COMPANY.brandName} não verifica o registro no conselho, não
+            indica nem recomenda profissionais e não participa do atendimento: o
+            contato pelo WhatsApp e qualquer acordo são diretamente entre você e
+            quem procura atendimento.
+          </p>
+          <p>
+            Podemos ocultar ou suspender um perfil que descumpra estas regras ou
+            receba denúncia fundamentada, retirar um nome de usuário que imite
+            outra pessoa e remover links para redes ou sites que descumpram
+            estas regras. O perfil sai do site quando você o despublica, quando
+            a assinatura termina ou quando você exclui a conta.
+          </p>
+        </Section>
+      )}
+
+      {clinics && (
+        <Section id="clinicas" title={t('Clínicas e equipe')}>
+          <p>
+            {isClinicRegistrationOpen()
+              ? 'Assinantes podem cadastrar uma clínica'
+              : 'O cadastro de clínicas ainda não está aberto ao público. Uma clínica cadastrada tem'}{' '}
+            {isClinicRegistrationOpen() ? 'com' : ''} página própria
+            (&ldquo;@clinica&rdquo;) e pode convidar profissionais para a
+            equipe. Ao cadastrar, a responsável declara e se compromete que:
+          </p>
+          <ul>
+            <li>
+              responde pela clínica, e o CNPJ e o endereço informados são
+              verdadeiros e da clínica;
+            </li>
+            <li>
+              só convida profissionais que atendem na clínica, com o e-mail que
+              elas usam, e só para aparecerem na equipe se aceitarem;
+            </li>
+            <li>
+              a responsável técnica informada autorizou a publicação do nome e
+              do CRFa dela, e o registro está ativo;
+            </li>
+            <li>
+              a logo, a capa e as fotos são da clínica ou podem ser usadas por
+              ela, e não mostram pacientes;
+            </li>
+            <li>
+              o conteúdo segue as mesmas regras de publicidade do perfil
+              público.
+            </li>
+          </ul>
+          <p>
+            Toda clínica passa por aprovação antes de ir ao ar. Podemos recusar
+            ou suspender uma clínica que descumpra estas regras; suspensa, ela
+            sai do site.
+          </p>
+          <p>
+            <strong>Equipe na página da clínica.</strong> Ao aceitar o convite,
+            a profissional concorda que a página da clínica mostre o nome, o
+            CRFa, a foto, as áreas, as faixas etárias, as formas de atendimento
+            e a apresentação do perfil público dela. Nessa página o contato é
+            feito pelo WhatsApp da clínica, e não pelo dela. Ela pode sair da
+            equipe a qualquer momento.
+          </p>
+          <p>
+            <strong>Acesso pago pela clínica.</strong> A clínica escolhe, para
+            cada profissional, entre &ldquo;A clínica paga&rdquo; (a
+            profissional tem acesso completo enquanto estiver na equipe) e
+            &ldquo;Só vincular&rdquo; (ela aparece na equipe e paga a própria
+            assinatura). A conta, o perfil e o @ da profissional continuam sendo
+            dela, e a clínica não pode editá-los.
+          </p>
+          <p>
+            Se a profissional já assina e aceita &ldquo;A clínica paga&rdquo;, a
+            assinatura dela é cancelada no fim do período já pago, só com o
+            aceite dela, sem novas cobranças e sem reembolso do período em
+            curso. Quando a clínica deixa de pagar (saída, remoção, troca para
+            &ldquo;Só vincular&rdquo;, suspensão ou fim da assinatura da
+            responsável), a profissional mantém o acesso por mais 14 dias e
+            escolhe entre assinar por conta própria, manter a conta gratuita ou
+            excluir a conta. Sem resposta, a conta continua gratuita: nada é
+            apagado nem cobrado sem pedido dela.
+          </p>
+        </Section>
+      )}
+
+      <Section id="disponibilidade" title={t('Disponibilidade')}>
         <p>
           Trabalhamos para manter o serviço no ar, mas ele pode ficar
           indisponível em manutenções ou falhas de fornecedores. Podemos
@@ -173,7 +299,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="suspensao" title="9. Suspensão">
+      <Section id="suspensao" title={t('Suspensão')}>
         <p>
           Se você descumprir estes termos, por exemplo distribuindo os arquivos,
           podemos suspender ou encerrar sua conta, depois de avisar por email
@@ -181,7 +307,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="alteracoes" title="10. Alterações destes termos">
+      <Section id="alteracoes" title={t('Alterações destes termos')}>
         <p>
           Quando estes termos mudarem, atualizaremos a data no topo da página e
           avisaremos por email sobre mudanças relevantes. Se não concordar, você
@@ -189,14 +315,14 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="lei" title="11. Lei e foro">
+      <Section id="lei" title={t('Lei e foro')}>
         <p>
           Estes termos seguem as leis do Brasil. Eventuais disputas serão
           resolvidas no foro do seu domicílio.
         </p>
       </Section>
 
-      <Section id="contato" title="12. Contato">
+      <Section id="contato" title={t('Contato')}>
         <p>
           Dúvidas sobre estes termos, a assinatura ou pagamentos:{' '}
           <MailLink email={COMPANY.contactEmail} />. Assuntos de privacidade:{' '}

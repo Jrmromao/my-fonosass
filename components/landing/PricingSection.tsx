@@ -1,7 +1,12 @@
 'use client';
 
 import { FOUNDER } from '@/lib/founder';
-import { PRO_PLAN, YEARLY_DISCOUNT, formatBRL } from '@/lib/pricing';
+import {
+  PRO_PLAN,
+  YEARLY_DISCOUNT,
+  formatBRL,
+  planFeatures,
+} from '@/lib/pricing';
 import { useAuth } from '@clerk/nextjs';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
@@ -75,7 +80,7 @@ export default function PricingSection() {
                 {PRO_PLAN.name}
               </p>
               <ul className="mt-4 space-y-3">
-                {PRO_PLAN.features.map((feature) => (
+                {planFeatures().map((feature) => (
                   <li
                     key={feature}
                     className="flex items-start gap-2.5 text-sm text-neutral-900"

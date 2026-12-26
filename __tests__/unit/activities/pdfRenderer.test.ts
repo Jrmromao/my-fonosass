@@ -64,40 +64,4 @@ describe('ActivityPDFRenderer.renderActivity', () => {
     });
     expect(isPdf(bytes)).toBe(true);
   });
-
-  it('renders a CROSSWORD activity with grid and clues', async () => {
-    const bytes = await ActivityPDFRenderer.renderActivity('CROSSWORD', {
-      titulo: 'Cruzadinha',
-      instrucoes: 'Use as dicas',
-      phoneme: 'R',
-      difficulty: 'MEDIUM',
-      ageRange: '9 anos',
-      items: ['RATO', 'ROSA'],
-      grid: [
-        ['R', 'A', 'T', 'O'],
-        ['O', '', '', ''],
-        ['S', '', '', ''],
-        ['A', '', '', ''],
-      ],
-      crossword: [
-        {
-          word: 'RATO',
-          clue: 'Animal pequeno',
-          number: 1,
-          row: 0,
-          col: 0,
-          direction: 'across',
-        },
-        {
-          word: 'ROSA',
-          clue: 'Uma flor',
-          number: 2,
-          row: 0,
-          col: 0,
-          direction: 'down',
-        },
-      ],
-    });
-    expect(isPdf(bytes)).toBe(true);
-  });
 });

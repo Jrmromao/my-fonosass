@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Do not advertise the framework (OWASP 2026-12-25, L7).
+  poweredByHeader: false,
+
   // Fix Turbopack workspace root detection
   turbopack: {
     root: __dirname,
@@ -25,7 +28,14 @@ const nextConfig = {
 
   // Native / large server-only packages used by the library previews
   // (lib/files/preview.ts): loaded from node_modules, not bundled.
-  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],
+  serverExternalPackages: [
+    'pdfjs-dist',
+    '@napi-rs/canvas',
+    // Turbopack dev bundled it under /ROOT/node_modules, where Sentry's
+    // runtime import can't find it ("Channel-based integrations will not
+    // record spans"). Load it from node_modules instead.
+    '@sentry/server-runtime-injection',
+  ],
 
   // Performance optimizations
   experimental: {
@@ -42,6 +52,7 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60,
     dangerouslyAllowSVG: true,
+    contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
 
@@ -163,7 +174,20 @@ const nextConfig = {
         destination: '/sitemap.xml',
         permanent: true,
       },
+      // Public profiles live at /@usuario (like Instagram); the internal
+      // route is /fono/[slug]. Old or typed /fono/ links go to the @ URL.
+      {
+        source: '/fono/:handle',
+        destination: '/@:handle',
+        permanent: true,
+      },
     ];
+  },
+
+  // /@usuario is served by app/fono/[slug] (folders starting with @ are
+  // parallel-route slots in the App Router, so the page can't live there).
+  async rewrites() {
+    return [{ source: '/@:handle', destination: '/fono/:handle' }];
   },
 
   // Headers for performance

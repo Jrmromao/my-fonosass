@@ -67,5 +67,7 @@ export const ConsentType = toEnum([
   'DATA_DELETION',
   'PROFILING',
   'AUTOMATED_DECISION_MAKING',
+  'PUBLIC_PROFILE',
+  'CLINIC_PAGE',
 ] as const);
 export const $Enums = { ActivityType, ResourceType, ConsentType };

@@ -4,7 +4,9 @@ import {
   MailLink,
   Section,
 } from '@/components/legal/LegalPage';
+import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
+import { shortDomain } from '@/lib/public-profile/shortLink';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -18,6 +20,14 @@ export const metadata: Metadata = {
     'Quais dados o Almanaque da Fala coleta, por que, com quem compartilha e como você exerce seus direitos pela LGPD.',
   alternates: { canonical: '/privacidade' },
 };
+
+// Public profile (docs/specs/perfil-publico): described only while the
+// feature is enabled, so the policy matches what the site does.
+const PUBLIC_PROFILE = isPublicProfileEnabled();
+// Clinic sections (docs/specs/clinicas), same rule.
+const CLINICS = isClinicsEnabled();
+// Short link and its click counting (docs/specs/encurtador-perfil).
+const SHORT_LINK = PUBLIC_PROFILE && !!shortDomain();
 
 const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   {
@@ -39,7 +49,9 @@ const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   },
   {
     name: 'Supabase',
-    purpose: 'Banco de dados (conta, assinatura, downloads, consentimentos).',
+    purpose: PUBLIC_PROFILE
+      ? 'Banco de dados (conta, assinatura, downloads, consentimentos e perfil público).'
+      : 'Banco de dados (conta, assinatura, downloads, consentimentos).',
     where: 'Irlanda (União Europeia)',
   },
   {
@@ -50,15 +62,25 @@ const PROVIDERS: { name: string; purpose: string; where: string }[] = [
   },
   {
     name: 'Amazon Web Services (S3)',
-    purpose:
-      'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
+    purpose: CLINICS
+      ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos, da logo, da capa e das fotos das clínicas e das inscrições na lista de espera.'
+      : PUBLIC_PROFILE
+        ? 'Armazenamento dos arquivos das atividades, das fotos dos perfis públicos e das inscrições na lista de espera.'
+        : 'Armazenamento dos arquivos das atividades e das inscrições na lista de espera.',
     where: 'Estados Unidos',
   },
   {
     name: 'Resend',
-    purpose:
-      'Envio dos emails do serviço (boas-vindas, confirmação e cancelamento da assinatura).',
+    purpose: CLINICS
+      ? 'Envio dos emails do serviço (boas-vindas, assinatura e avisos de clínicas: convites, aceites, aprovação e fim do acesso).'
+      : 'Envio dos emails do serviço (boas-vindas, confirmação e cancelamento da assinatura).',
     where: 'Estados Unidos',
+  },
+  {
+    name: 'Upstash',
+    purpose:
+      'Limite de tentativas repetidas, para segurança: guarda o endereço IP por pouco tempo.',
+    where: 'Servidores do fornecedor (região em confirmação)',
   },
   {
     name: 'Sentry',
@@ -116,6 +138,40 @@ export default function PrivacyPolicyPage() {
             <strong>Uso da biblioteca:</strong> quais atividades você baixou e
             quando.
           </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              <strong>Perfil público (opcional, para assinantes):</strong> nome
+              de exibição, nome de usuário, número no CRFa, estado, cidade,
+              bairro, especialidades, faixas etárias e formas de atendimento,
+              apresentação, WhatsApp de contato, links opcionais para o seu
+              Instagram e o seu site e, se você enviar, uma foto. A foto é
+              convertida para um formato padrão e os dados escondidos do arquivo
+              (como localização e modelo da câmera) são removidos. Quando você
+              publica o perfil, esses dados ficam visíveis para qualquer pessoa
+              na internet, inclusive buscadores como o Google. Enquanto o perfil
+              não é publicado, só você vê os dados.
+            </li>
+          )}
+          {CLINICS && (
+            <li>
+              <strong>Clínicas (opcional):</strong> nome da clínica, nome de
+              usuário, CNPJ, endereço, WhatsApp, telefone, horário,
+              apresentação, links opcionais e logo. O CNPJ é usado para conferir
+              a clínica e só aparece na página se a responsável escolher. A
+              página também pode mostrar o que a responsável preencher sobre a
+              clínica: história, ano de fundação, nome e CRFa da responsável
+              técnica (publicados com a declaração de que ela autorizou),
+              estrutura, atendimentos, faixas etárias atendidas, imagem de capa
+              e fotos do espaço, sem pacientes. Quem está na equipe aparece na
+              página da clínica com o nome, o CRFa, a foto, as áreas, as faixas
+              etárias, as formas de atendimento e a apresentação do seu perfil
+              público. A clínica informa o e-mail das profissionais que convida:
+              usamos esse e-mail apenas para enviar o convite e o apagamos
+              quando o convite é aceito ou expira (14 dias). Guardamos também o
+              vínculo de cada profissional com a clínica, quem paga o acesso e
+              as datas de aceite e de saída.
+            </li>
+          )}
           <li>
             <strong>Suas escolhas de privacidade:</strong> os consentimentos que
             você deu ou retirou, com data, endereço IP e navegador, para
@@ -163,6 +219,28 @@ export default function PrivacyPolicyPage() {
           dados de crianças. Não envie dados de pacientes por nenhum canal do
           serviço.
         </p>
+        {PUBLIC_PROFILE && (
+          <p>
+            <strong>Visitantes dos perfis públicos:</strong> quem visita um
+            perfil ou uma página de cidade não precisa de conta, e não guardamos
+            quem visitou nem quem clicou para conversar. O botão &ldquo;Falar no
+            WhatsApp&rdquo; abre o WhatsApp, um serviço da Meta, e a conversa
+            acontece direto entre o visitante e a profissional, fora do{' '}
+            {COMPANY.brandName}.
+            {CLINICS &&
+              ' Na página de uma clínica, inclusive nos cards da equipe, a conversa é com a clínica, no WhatsApp dela.'}
+          </p>
+        )}
+        {SHORT_LINK && (
+          <p>
+            <strong>Link curto:</strong> quando alguém abre o link curto de um
+            perfil ou de uma clínica, contamos o clique no total do dia e da
+            origem (o parâmetro <code>utm_source</code> do link ou o endereço do
+            site de onde a pessoa veio, sem o caminho da página). Não guardamos
+            o endereço IP nem o navegador junto da contagem. O IP é usado só por
+            alguns minutos, para o mesmo aparelho não inflar o número.
+          </p>
+        )}
       </Section>
 
       <Section
@@ -201,6 +279,29 @@ export default function PrivacyPolicyPage() {
             somente com o seu consentimento (art. 7º, I), que você pode retirar
             a qualquer momento.
           </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              <strong>Publicar o seu perfil público</strong> para que pais e
+              responsáveis encontrem você: consentimento (art. 7º, I), dado
+              quando você marca a confirmação e publica. Você retira o
+              consentimento a qualquer momento despublicando o perfil, e ele sai
+              do site na hora.
+            </li>
+          )}
+          {CLINICS && (
+            <li>
+              <strong>Publicar a página da clínica</strong>: consentimento da
+              responsável (art. 7º, I), dado ao enviar a clínica para aprovação.
+              <strong> Aparecer na equipe de uma clínica</strong>: consentimento
+              da profissional, dado ao aceitar o convite; ela pode sair da
+              equipe a qualquer momento.{' '}
+              <strong>E-mail usado no convite</strong>: legítimo interesse da
+              clínica e da profissional em criar o vínculo (art. 7º, IX),
+              limitado ao envio do convite.{' '}
+              <strong>Gerenciar o acesso pago pela clínica</strong>: execução do
+              contrato (art. 7º, V).
+            </li>
+          )}
           <li>
             <strong>Relatórios de erros dos nossos servidores</strong>, sem
             dados pessoais, para manter o site estável e seguro: legítimo
@@ -276,6 +377,37 @@ export default function PrivacyPolicyPage() {
           <li>
             Os seus pedidos de privacidade ficam guardados enquanto a sua conta
             existir e são apagados com ela.
+          </li>
+          {PUBLIC_PROFILE && (
+            <li>
+              O perfil público fica guardado enquanto a sua conta existir. Se
+              você despublicar, ou se a assinatura terminar, ele sai do site na
+              hora, mas os dados continuam salvos para você publicar de novo.
+              Quando você exclui a conta, o perfil e a foto são apagados.
+              Buscadores como o Google podem levar alguns dias para retirar a
+              página dos resultados.
+            </li>
+          )}
+          {CLINICS && (
+            <li>
+              A página da clínica fica guardada enquanto a conta da responsável
+              existir e é apagada, com a logo, a capa e as fotos, quando ela
+              exclui a conta; as profissionais da equipe são avisadas por
+              e-mail. Convites não aceitos são apagados quando expiram. O
+              vínculo de uma profissional que saiu da equipe é apagado depois do
+              período de acesso que a clínica ainda pagava.
+            </li>
+          )}
+          {SHORT_LINK && (
+            <li>
+              A contagem de cliques do link curto fica guardada enquanto o nome
+              de usuário existir. Ela é apagada quando o nome muda ou quando o
+              perfil, a clínica ou a conta é excluída.
+            </li>
+          )}
+          <li>
+            Os endereços IP usados para limitar tentativas repetidas são
+            apagados em até uma hora.
           </li>
           <li>
             Os registros de auditoria (apenas identificadores, sem dados
