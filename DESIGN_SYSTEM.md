@@ -196,7 +196,7 @@ negative letter-spacing on larger sizes). Use the standard Tailwind size classes
 - No scroll animations (framer-motion) on the landing page
 
 ### Dashboard
-- Sidebar: fixed, `w-56` expanded / `w-16` collapsed, `bg-neutral-900`
+- Sidebar (md and up): fixed, `w-64` expanded / `w-20` collapsed, white with `border-r`. Top: logo and "Almanaque da Fala". Middle: groups with a small uppercase `text-coral-800` label (Materiais, Divulgação, Administração). Current page: solid `bg-coral-700 text-white rounded-xl`, `aria-current="page"`. Bottom, always: Configurações, Assinatura, Suporte, account menu. Phones use the bottom tab bar.
 - Page header: white bg, `border-b border-neutral-100`, `px-8 py-6`
 - Content area: `p-8`, `bg-neutral-50`
 - Cards: `bg-white border border-neutral-200 rounded-xl`
