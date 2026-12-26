@@ -2,6 +2,8 @@
 
 import { Logo } from '@/components/brand/Logo';
 import { SantaHat } from '@/components/landing/SeasonalDecor';
+import { isPublicProfileEnabled } from '@/lib/features';
+import { CITY_PAGES_PATH } from '@/lib/public-profile/options';
 import { useAuth } from '@clerk/nextjs';
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
@@ -34,6 +36,13 @@ const NAV_ITEMS = [
   { href: '/blog', label: 'Blog' },
   { href: '/contato', label: 'Contato' },
 ];
+
+/** Site links, plus the professional search while public profiles are on. */
+function navItems() {
+  return isPublicProfileEnabled()
+    ? [{ href: CITY_PAGES_PATH, label: 'Encontrar fono' }, ...NAV_ITEMS]
+    : NAV_ITEMS;
+}
 
 export default function SharedNavbar({
   scrolled = false,
@@ -85,8 +94,8 @@ export default function SharedNavbar({
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
+          <nav className="hidden lg:flex items-center gap-1">
+            {navItems().map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -125,7 +134,7 @@ export default function SharedNavbar({
 
           {/* Mobile menu button */}
           <button
-            className="md:hidden p-2 text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
+            className="lg:hidden p-2 text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
           >
@@ -137,12 +146,12 @@ export default function SharedNavbar({
       {/* Mobile nav */}
       {isMenuOpen && (
         <div
-          className={`md:hidden border-t border-neutral-200 shadow-sm ${
+          className={`lg:hidden border-t border-neutral-200 shadow-sm ${
             tone === 'lavender' ? 'bg-violet-100' : 'bg-white'
           }`}
         >
           <div className="px-4 py-3 space-y-1">
-            {NAV_ITEMS.map((item) => (
+            {navItems().map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

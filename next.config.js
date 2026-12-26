@@ -187,7 +187,15 @@ const nextConfig = {
   // /@usuario is served by app/fono/[slug] (folders starting with @ are
   // parallel-route slots in the App Router, so the page can't live there).
   async rewrites() {
-    return [{ source: '/@:handle', destination: '/fono/:handle' }];
+    return {
+      // "Recursos Grátis" is switched off: its URLs resolve to a path with no
+      // page, so they answer with a real 404. To bring it back, remove these
+      // two rules and restore the footer link and the sitemap entries.
+      beforeFiles: ['/recursos-gratuitos', '/recursos-gratuitos/:path*'].map(
+        (source) => ({ source, destination: '/pagina-desativada' })
+      ),
+      afterFiles: [{ source: '/@:handle', destination: '/fono/:handle' }],
+    };
   },
 
   // Headers for performance

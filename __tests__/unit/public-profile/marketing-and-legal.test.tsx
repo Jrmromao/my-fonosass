@@ -116,3 +116,10 @@ describe.each([true, false])('with the feature flag %p', (on) => {
     ).toBe(on);
   });
 });
+
+describe.each([true, false])('family search on the landing, flag %p', (on) => {
+  it('should show the city search only when on', () => {
+    const html = renderPage(on, '@/components/landing/FamilySearchStrip');
+    expect(html.includes('role="search"')).toBe(on);
+  });
+});

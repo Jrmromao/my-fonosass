@@ -9,7 +9,7 @@ export default function LandingFooter() {
   return (
     <footer className="border-t border-violet-200 bg-violet-100 py-16 text-violet-950">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="grid grid-cols-2 gap-12 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-12 md:grid-cols-3">
           <div className="col-span-2 md:col-span-1">
             <span className="text-sm font-semibold text-violet-950">
               Almanaque da Fala
@@ -86,6 +86,11 @@ export default function LandingFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/dpo" className={linkClass}>
+                  DPO
+                </Link>
+              </li>
+              <li>
                 <Link href="/cookies" className={linkClass}>
                   Cookies
                 </Link>
@@ -95,24 +100,6 @@ export default function LandingFooter() {
                   <CookiePreferencesLink className={linkClass} />
                 </li>
               )}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-violet-950">
-              Profissional
-            </h4>
-            <ul className="space-y-3">
-              <li>
-                <Link href="/recursos-gratuitos" className={linkClass}>
-                  Recursos Grátis
-                </Link>
-              </li>
-              <li>
-                <Link href="/dpo" className={linkClass}>
-                  DPO
-                </Link>
-              </li>
             </ul>
           </div>
         </div>

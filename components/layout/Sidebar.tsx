@@ -180,22 +180,22 @@ export function Sidebar({ className }: SidebarProps) {
         )}
         suppressHydrationWarning={true}
       >
-        {/* Brand, with the collapse/expand toggle. */}
+        {/* Logo area. The collapse/expand toggle lives here in both states:
+            beside the logo when open, right under it when collapsed. */}
         <div
           className={cn(
             'flex shrink-0 items-center border-b border-neutral-200 dark:border-neutral-800',
-            compact ? 'flex-col justify-center gap-1 py-3' : 'h-16 gap-1.5 px-3'
+            compact ? 'flex-col justify-center gap-1 pb-2 pt-4' : 'h-28'
           )}
         >
-          <Logo size="icon" href="/painel" priority />
-          {!compact && (
-            <span className="min-w-0 flex-1 whitespace-nowrap font-display text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
-              Almanaque{' '}
-              <span className="text-coral-700 dark:text-coral-400">
-                da Fala
-              </span>
-            </span>
+          {compact ? (
+            <Logo size="icon" href="/painel" priority />
+          ) : (
+            <div className="flex flex-1 justify-center pl-9">
+              <Logo size="lg" href="/painel" priority />
+            </div>
           )}
+
           {isHydrated && (
             <Button
               variant="ghost"
@@ -203,7 +203,10 @@ export function Sidebar({ className }: SidebarProps) {
               aria-label={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
               title={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
               aria-expanded={!isCollapsed}
-              className="h-7 w-7 shrink-0 rounded-md p-0 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+              className={cn(
+                'h-7 w-7 shrink-0 rounded-md p-0 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100',
+                !compact && 'ml-auto mr-2'
+              )}
               onClick={() => setIsCollapsed(!isCollapsed)}
             >
               {isCollapsed ? (
