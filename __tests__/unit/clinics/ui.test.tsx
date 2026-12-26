@@ -723,6 +723,40 @@ describe('ClinicTeam', () => {
     expect(screen.getByText(/Na equipe desde 25\/12\/2026/)).toBeTruthy();
   });
 
+  it('should warn the owner and not offer her a paid seat', () => {
+    render(
+      <ClinicTeam
+        team={{
+          seatLimit: 5,
+          seatsUsed: 0,
+          members: [
+            {
+              id: 'me',
+              status: 'ACTIVE',
+              isOwner: true,
+              billing: 'SELF',
+              pendingBilling: null,
+              email: null,
+              name: 'Ana Souza',
+              handle: null,
+              invitedAt: '2026-12-24T12:00:00.000Z',
+              expiresAt: null,
+              accessUntil: null,
+              acceptedAt: '2026-12-25T12:00:00.000Z',
+              ownSubscriptionEndsAt: null,
+            },
+          ],
+        }}
+        onChange={async () => undefined}
+      />
+    );
+    expect(screen.getByText(/Vai adicionar a si mesma\?/)).toBeTruthy();
+    expect(screen.getByText(/É você\./)).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: /Mudar para "A clínica paga"/ })
+    ).toBeNull();
+  });
+
   it('should not offer "A clínica paga" when the seats are full', () => {
     render(
       <ClinicTeam

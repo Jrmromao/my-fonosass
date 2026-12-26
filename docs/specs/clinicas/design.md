@@ -141,6 +141,17 @@
   profissional `ENDED` reaproveita a mesma linha (por causa do único
   `clinicId + userId`) e zera `accessUntil` e a pergunta.
 
+### D4b (revisão de 25/12/2026) — Segurança da troca de cobrança
+
+- Vaga paga só é aceita se a assinatura da responsável estiver ativa e sem
+  cancelamento agendado; se o Stripe não responder, recusa.
+- Assinatura própria em atraso ou com cobrança pendente: com confirmação, é
+  cancelada na hora e a fatura aberta é anulada (ela não teve acesso no período).
+  O cancelamento acontece antes da gravação no banco, porque não tem volta.
+- Convidar de novo quem ainda está na carência mantém a carência e a opção de
+  manter a assinatura; recusar, cancelar ou expirar o convite volta a `ENDED`.
+- Quem passa a "Só vincular" e é removida mantém o registro até o fim da carência.
+
 ### D4c — Pergunta "quer continuar?" quando a clínica deixa de pagar
 
 - **Decisão:** um único serviço, `askToContinue(memberIds, accessUntil,

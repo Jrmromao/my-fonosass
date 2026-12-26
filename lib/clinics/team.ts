@@ -5,7 +5,7 @@ import { AuditAction } from '@/lib/audit/audit';
 import { isUniqueViolation } from '@/lib/public-handle';
 import { Prisma, type ClinicBilling, type ClinicMember } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
-import { clinicCoversWhere } from './access';
+import { clinicCoversWhere, clinicPayingWhere } from './access';
 import { ClinicError, INVITE_NOT_FOUND } from './errors';
 import { askToContinue, graceEnd, type StopReason } from './lifecycle';
 import { DAY_MS, INVITE_LIMITS, MAX_CLINICS_PER_PROFESSIONAL } from './options';
@@ -13,6 +13,9 @@ import {
   findOwnStripeSubscription,
   isCancelScheduledInStripe,
   setCancelAtPeriodEnd,
+  cancelOverdueSubscription,
+  findOwnBilling,
+  type OwnBilling,
 } from './ownSubscription';
 import { countUsedSeats } from './service';
 
@@ -109,6 +112,8 @@ async function consumeInviteQuota(
 export interface TeamRow {
   id: string;
   status: 'INVITED' | 'ACTIVE';
+  /** The owner herself on her team: her subscription is what pays the clinic. */
+  isOwner?: boolean;
   billing: ClinicBilling;
   pendingBilling: ClinicBilling | null;
   email: string | null;
@@ -134,7 +139,7 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
   const now = new Date();
   const clinic = await prisma.clinic.findUniqueOrThrow({
     where: { id: clinicId },
-    select: { seatLimit: true },
+    select: { seatLimit: true, ownerId: true },
   });
   const rows = await prisma.clinicMember.findMany({
     where: {
@@ -158,6 +163,7 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
     members: rows.map((m) => ({
       id: m.id,
       status: m.status as 'INVITED' | 'ACTIVE',
+      isOwner: m.userId === clinic.ownerId,
       billing: m.billing,
       pendingBilling: m.pendingBilling,
       // Invited rows show only the address the owner typed.
@@ -213,6 +219,12 @@ export async function createInvite(
       'Os convites ficam disponíveis depois que a clínica for aprovada.'
     );
   }
+  if (billing === 'CLINIC') {
+    const own = await prisma.user.count({
+      where: { id: ownerId, email: { equals: email, mode: 'insensitive' } },
+    });
+    if (own) throw new ClinicError(422, OWNER_PAYS_HERSELF);
+  }
   const now = new Date();
   const { token, tokenHash } = newToken();
   const expiresAt = inviteExpiry(now);
@@ -230,9 +242,9 @@ export async function createInvite(
       },
     });
     if (existing && existing.status !== 'ENDED') {
-      if (existing.status === 'INVITED' && existing.expiresAt <= now) {
-        await tx.clinicMember.delete({ where: { id: existing.id } });
-      } else {
+      const expiredInvite =
+        existing.status === 'INVITED' && existing.expiresAt <= now;
+      if (!expiredInvite) {
         throw new ClinicError(
           409,
           existing.status === 'ACTIVE'
@@ -244,16 +256,13 @@ export async function createInvite(
     if (billing === 'CLINIC') {
       await assertSeatFree(tx, clinic.id, clinic.seatLimit);
     }
-    const data = {
-      invitedEmail: email,
-      tokenHash,
-      status: 'INVITED' as const,
-      billing,
-      pendingBilling: null,
+    // A former member keeps what she was promised until she accepts.
+    const keepPromise = existing !== null && holdsPromise(existing, now);
+    if (existing?.status === 'INVITED' && !keepPromise) {
+      await tx.clinicMember.delete({ where: { id: existing.id } });
+    }
+    const reset = {
       ownCancelScheduled: false,
-      invitedAt: now,
-      expiresAt,
-      acceptedAt: null,
       endedAt: null,
       accessUntil: null,
       continuationAskedAt: null,
@@ -261,8 +270,19 @@ export async function createInvite(
       reminderSentAt: null,
       endNoticeSentAt: null,
     };
+    const data = {
+      invitedEmail: email,
+      tokenHash,
+      status: 'INVITED' as const,
+      billing,
+      pendingBilling: null,
+      invitedAt: now,
+      expiresAt,
+      acceptedAt: null,
+      ...(keepPromise ? {} : reset),
+    };
     // A former member is invited again on the same row (unique clinicId+userId).
-    return existing?.status === 'ENDED'
+    return existing && (existing.status === 'ENDED' || keepPromise)
       ? tx.clinicMember.update({ where: { id: existing.id }, data })
       : tx.clinicMember.create({ data: { clinicId: clinic.id, ...data } });
   });
@@ -304,8 +324,38 @@ export async function resendInvite(
   );
 }
 
+/** Access or a choice a former member was promised and still holds. */
+function holdsPromise(member: ClinicMember, now: Date): boolean {
+  return (
+    member.userId !== null &&
+    (member.ownCancelScheduled ||
+      (member.accessUntil !== null && member.accessUntil > now))
+  );
+}
+
 /**
- * End a membership. Pending invitations are deleted. An active member paid
+ * Drop a pending invitation. One sent to a former member returns her row to
+ * ENDED, so the promise made to her survives.
+ */
+async function releaseInvite(member: ClinicMember, now: Date): Promise<void> {
+  if (!holdsPromise(member, now)) {
+    await prisma.clinicMember.delete({ where: { id: member.id } });
+    return;
+  }
+  await prisma.clinicMember.update({
+    where: { id: member.id },
+    data: {
+      status: 'ENDED',
+      endedAt: member.endedAt ?? now,
+      invitedEmail: null,
+      tokenHash: null,
+      pendingBilling: null,
+    },
+  });
+}
+
+/**
+ * End a membership. Pending invitations are dropped. An active member paid
  * by a clinic that still covers her keeps GRACE_DAYS of access and gets the
  * "quer continuar?" question (R4c, R4d).
  */
@@ -314,7 +364,7 @@ async function endMembership(
   reason: StopReason
 ): Promise<void> {
   if (member.status === 'INVITED') {
-    await prisma.clinicMember.delete({ where: { id: member.id } });
+    await releaseInvite(member, new Date());
     return;
   }
   if (member.status !== 'ACTIVE') return;
@@ -324,7 +374,8 @@ async function endMembership(
     (await prisma.clinic.count({
       where: { id: member.clinicId, ...clinicCoversWhere(now) },
     })) > 0;
-  const keepRow = covered || member.ownCancelScheduled;
+  // Keeps the row of someone moved to "Só vincular" while still in grace.
+  const keepRow = covered || holdsPromise(member, now);
   if (!keepRow) {
     await prisma.clinicMember.delete({ where: { id: member.id } });
     return;
@@ -389,6 +440,10 @@ export async function changeBilling(
     return;
   }
 
+  if (member.userId && (await ownsAClinic(member.userId))) {
+    throw new ClinicError(422, OWNER_PAYS_HERSELF);
+  }
+
   await prisma.$transaction(async (tx) => {
     await lockClinic(tx, clinic.id);
     await assertSeatFree(tx, clinic.id, clinic.seatLimit);
@@ -428,6 +483,8 @@ export interface ReceivedInvite {
   expiresAt: string;
   /** Her own Stripe subscription ends on this date if she accepts (R4c). */
   ownSubscriptionEndsAt: string | null;
+  /** An unpaid charge of hers is cancelled if she accepts. */
+  ownSubscriptionOverdue: boolean;
 }
 
 export interface MyClinic {
@@ -466,7 +523,7 @@ export async function getMyClinics(
   verifiedEmail: string
 ): Promise<{ invites: ReceivedInvite[]; clinics: MyClinic[] }> {
   const now = new Date();
-  const [invites, memberships, own] = await Promise.all([
+  const [invites, memberships, own, overdue] = await Promise.all([
     prisma.clinicMember.findMany({
       where: receivedWhere(userId, verifiedEmail, now),
       include: { clinic: { select: { name: true, handle: true } } },
@@ -474,12 +531,29 @@ export async function getMyClinics(
       take: 20,
     }),
     prisma.clinicMember.findMany({
-      where: { userId, status: { in: ['ACTIVE', 'ENDED'] } },
+      where: {
+        userId,
+        OR: [
+          { status: { in: ['ACTIVE', 'ENDED'] } },
+          // Invited again while still holding the earlier promise.
+          { status: 'INVITED', accessUntil: { gt: now } },
+          { status: 'INVITED', ownCancelScheduled: true },
+        ],
+      },
       include: { clinic: { select: { name: true, handle: true } } },
       orderBy: { acceptedAt: 'asc' },
       take: 20,
     }),
     findOwnStripeSubscription(userId, now),
+    // PRO but not active: an overdue or pending charge (ended ones are FREE).
+    prisma.subscription.count({
+      where: {
+        userId,
+        tier: 'PRO',
+        status: { not: 'ACTIVE' },
+        paymentId: { not: null },
+      },
+    }),
   ]);
   return {
     invites: invites.map((m) => {
@@ -493,6 +567,7 @@ export async function getMyClinics(
         billingChange: m.status === 'ACTIVE',
         expiresAt: m.expiresAt.toISOString(),
         ownSubscriptionEndsAt: paid && own ? own.periodEnd.toISOString() : null,
+        ownSubscriptionOverdue: paid && overdue > 0,
       };
     }),
     clinics: memberships
@@ -507,7 +582,8 @@ export async function getMyClinics(
         clinicId: m.clinicId,
         clinicName: m.clinic.name,
         clinicHandle: m.clinic.handle,
-        status: m.status as 'ACTIVE' | 'ENDED',
+        status:
+          m.status === 'ACTIVE' ? ('ACTIVE' as const) : ('ENDED' as const),
         billing: m.billing,
         accessUntil: m.accessUntil?.toISOString() ?? null,
         continuationAskedAt: m.continuationAskedAt?.toISOString() ?? null,
@@ -537,6 +613,41 @@ export async function findInviteByToken(token: string) {
 
 const OWN_CANCEL_REQUIRED =
   'Confirme que entendeu o que acontece com a sua assinatura atual.';
+const CLINIC_NOT_PAYING =
+  'A clínica não está com o pagamento em dia para incluir você agora. Nada mudou na sua assinatura; tente mais tarde.';
+// Her own subscription is what pays a clinic: a seat would cancel it.
+const OWNER_PAYS_HERSELF =
+  'Quem é responsável por uma clínica mantém a própria assinatura. Na equipe, use a opção "Só vincular".';
+
+async function ownsAClinic(userId: string): Promise<boolean> {
+  return (await prisma.clinic.count({ where: { ownerId: userId } })) > 0;
+}
+
+const STRIPE_UNAVAILABLE =
+  'Não foi possível atualizar a sua assinatura agora. Nada foi alterado; tente de novo.';
+
+/**
+ * The owner's subscription is active now and is not set to end. An unreachable
+ * Stripe counts as not in good standing.
+ */
+async function isClinicInGoodStanding(
+  clinic: { id: string; ownerId: string },
+  now: Date
+): Promise<boolean> {
+  const paying = await prisma.clinic.count({
+    where: { id: clinic.id, ...clinicPayingWhere(now) },
+  });
+  if (!paying) return false;
+  try {
+    const owner = await findOwnStripeSubscription(clinic.ownerId, now);
+    return !owner || !(await isCancelScheduledInStripe(owner.stripeId));
+  } catch (error) {
+    logger.error('clinics', 'Owner subscription lookup failed', error, {
+      clinicId: clinic.id,
+    });
+    return false;
+  }
+}
 
 /**
  * Accept an invitation or a billing change (R4, R4c). The link only binds
@@ -642,16 +753,47 @@ export async function acceptInvite(params: {
     }
   }
 
-  // Own subscription (D4b): decide before touching anything.
-  let own = paid ? await findOwnStripeSubscription(params.userId, now) : null;
-  if (own && (await isCancelScheduledInStripe(own.stripeId))) {
-    own = null; // already ends at the period end: nothing to change
+  if (paid && (await ownsAClinic(params.userId))) {
+    throw new ClinicError(422, OWNER_PAYS_HERSELF);
   }
-  if (own && !params.confirmOwnCancel) {
+
+  // A seat is only worth giving up her own subscription if the clinic pays.
+  if (paid && !(await isClinicInGoodStanding(member.clinic, now))) {
+    throw new ClinicError(409, CLINIC_NOT_PAYING);
+  }
+
+  // Own subscription (D4b): decide before touching anything.
+  let billing: OwnBilling | null = null;
+  if (paid) {
+    try {
+      billing = await findOwnBilling(params.userId, now);
+    } catch (error) {
+      logger.error('clinics', 'Stripe subscription lookup failed', error, {
+        memberId: member.id,
+      });
+      throw new ClinicError(502, STRIPE_UNAVAILABLE);
+    }
+  }
+  if (billing && !params.confirmOwnCancel) {
     throw new ClinicError(400, OWN_CANCEL_REQUIRED, {
-      ownSubscriptionEndsAt: own.periodEnd.toISOString(),
+      ...(billing.kind === 'renewing'
+        ? { ownSubscriptionEndsAt: billing.periodEnd.toISOString() }
+        : {}),
     });
   }
+  // Before the database: it cannot be undone, and she had no access from it,
+  // so the worst case is an unaccepted invitation and no pending charge.
+  if (billing?.kind === 'overdue') {
+    try {
+      await cancelOverdueSubscription(billing.stripeId);
+    } catch (error) {
+      logger.error('clinics', 'Stripe cancel of overdue failed', error, {
+        memberId: member.id,
+      });
+      throw new ClinicError(502, STRIPE_UNAVAILABLE);
+    }
+  }
+  const own = billing?.kind === 'renewing' ? billing : null;
   if (own) {
     try {
       await setCancelAtPeriodEnd(own.stripeId, true);
@@ -659,10 +801,7 @@ export async function acceptInvite(params: {
       logger.error('clinics', 'Stripe cancel_at_period_end failed', error, {
         memberId: member.id,
       });
-      throw new ClinicError(
-        502,
-        'Não foi possível atualizar a sua assinatura agora. Nada foi alterado; tente de novo.'
-      );
+      throw new ClinicError(502, STRIPE_UNAVAILABLE);
     }
   }
 
@@ -688,7 +827,18 @@ export async function acceptInvite(params: {
               acceptedAt: now,
               invitedEmail: null, // LGPD: no longer needed
               tokenHash: null,
-              ownCancelScheduled: !!own,
+              ownCancelScheduled: own ? true : member.ownCancelScheduled,
+              endedAt: null,
+              // The seat replaces the grace period; "Só vincular" keeps it.
+              ...(paid
+                ? {
+                    accessUntil: null,
+                    continuationAskedAt: null,
+                    continuationChoice: null,
+                    reminderSentAt: null,
+                    endNoticeSentAt: null,
+                  }
+                : {}),
               // Joined keeping her own subscription: frees the reserved seat.
               ...(params.keepOwn ? { billing: 'SELF' as const } : {}),
             },
@@ -797,7 +947,7 @@ export async function declineInvite(params: {
     });
     return;
   }
-  await prisma.clinicMember.delete({ where: { id: member.id } });
+  await releaseInvite(member, new Date());
 }
 
 /** The professional leaves a clinic (R4). */
@@ -823,7 +973,11 @@ export async function keepOwnSubscription(
       userId,
       ownCancelScheduled: true,
       // Only once the clinic stopped paying for her or she left (R4c).
-      OR: [{ status: 'ENDED' }, { continuationAskedAt: { not: null } }],
+      // INVITED: a former member invited again (only she has the flag there).
+      OR: [
+        { status: { in: ['ENDED', 'INVITED'] } },
+        { continuationAskedAt: { not: null } },
+      ],
     },
   });
   const own = await findOwnStripeSubscription(userId);

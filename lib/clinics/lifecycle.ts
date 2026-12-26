@@ -274,6 +274,22 @@ export async function runClinicAccessJob(
     }
   }
 
+  // A former member's expired invitation goes back to ENDED, so what she was
+  // promised survives; the clean-up below removes it once that is over.
+  const reverted = await prisma.clinicMember.updateMany({
+    where: {
+      status: 'INVITED',
+      expiresAt: { lte: now },
+      userId: { not: null },
+      OR: [{ ownCancelScheduled: true }, { accessUntil: { gt: now } }],
+    },
+    data: {
+      status: 'ENDED',
+      endedAt: now,
+      invitedEmail: null,
+      tokenHash: null,
+    },
+  });
   const expired = await prisma.clinicMember.deleteMany({
     where: { status: 'INVITED', expiresAt: { lte: now } },
   });
@@ -296,6 +312,6 @@ export async function runClinicAccessJob(
   return {
     reminders,
     endNotices: ended.length,
-    expiredInvites: expired.count,
+    expiredInvites: expired.count + reverted.count,
   };
 }

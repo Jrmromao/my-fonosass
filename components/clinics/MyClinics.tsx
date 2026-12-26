@@ -173,7 +173,8 @@ export function MyClinics() {
       ))}
 
       {data.invites.map((inv) => {
-        const needsConfirm = !!inv.ownSubscriptionEndsAt;
+        const needsConfirm =
+          !!inv.ownSubscriptionEndsAt || inv.ownSubscriptionOverdue;
         return (
           <div
             key={inv.id}
@@ -194,12 +195,20 @@ export function MyClinics() {
             </p>
             {needsConfirm && (
               <div className="mt-3 rounded-xl bg-sun-100 p-3 text-sm text-neutral-900">
-                <p>
-                  Sua assinatura será cancelada em{' '}
-                  <strong>{formatDateBR(inv.ownSubscriptionEndsAt!)}</strong>,
-                  no fim do período já pago. Não haverá novas cobranças nem
-                  reembolso. Depois disso, seu acesso continua pela clínica.
-                </p>
+                {inv.ownSubscriptionOverdue ? (
+                  <p>
+                    Sua assinatura tem um pagamento pendente. Ao aceitar, ela é
+                    cancelada agora e essa cobrança deixa de existir. Seu acesso
+                    passa a ser pela clínica.
+                  </p>
+                ) : (
+                  <p>
+                    Sua assinatura será cancelada em{' '}
+                    <strong>{formatDateBR(inv.ownSubscriptionEndsAt!)}</strong>,
+                    no fim do período já pago. Não haverá novas cobranças nem
+                    reembolso. Depois disso, seu acesso continua pela clínica.
+                  </p>
+                )}
                 <label className="mt-2 flex items-start gap-2">
                   <input
                     type="checkbox"
