@@ -1,3 +1,5 @@
+import { requireClinic } from './permissions';
+import { recordAccountEvent } from '@/lib/account/history';
 import 'server-only';
 import { prisma } from '@/app/db';
 import { logger } from '@/lib/logger';
@@ -64,11 +66,7 @@ async function assertSeatFree(
   }
 }
 
-async function requireOwnerClinic(ownerId: string) {
-  const clinic = await prisma.clinic.findUnique({ where: { ownerId } });
-  if (!clinic) throw new ClinicError(404, 'Cadastre a clínica primeiro.');
-  return clinic;
-}
+const requireOwnerClinic = (ownerId: string) => requireClinic(ownerId, 'team');
 
 /**
  * Hourly invitation limit per clinic (R3). Counted in audit_events, not in
@@ -287,6 +285,12 @@ export async function createInvite(
       : tx.clinicMember.create({ data: { clinicId: clinic.id, ...data } });
   });
 
+  await recordAccountEvent({
+    userId: ownerId,
+    clinicId: clinic.id,
+    type: 'clinic_invite_sent',
+    metadata: { paid: billing === 'CLINIC' },
+  });
   await sendInviteEmail(email, clinic.name, token, billing, expiresAt);
   return { id: member.id };
 }
@@ -322,6 +326,31 @@ export async function resendInvite(
     member.billing,
     expiresAt
   );
+}
+
+/** The departure, on her history and on the clinic's. */
+async function recordDeparture(
+  member: ClinicMember,
+  reason: StopReason
+): Promise<void> {
+  if (!member.userId) return;
+  const left = reason === 'left';
+  const clinic = await prisma.clinic.findUnique({
+    where: { id: member.clinicId },
+    select: { id: true, name: true, ownerId: true },
+  });
+  if (!clinic) return;
+  await recordAccountEvent({
+    userId: member.userId,
+    type: left ? 'left_clinic' : 'removed_from_clinic',
+    metadata: { clinicName: clinic.name },
+  });
+  await recordAccountEvent({
+    userId: clinic.ownerId,
+    clinicId: clinic.id,
+    type: left ? 'clinic_member_left' : 'clinic_member_removed',
+    metadata: { memberUserId: member.userId },
+  });
 }
 
 /** Access or a choice a former member was promised and still holds. */
@@ -368,6 +397,7 @@ async function endMembership(
     return;
   }
   if (member.status !== 'ACTIVE') return;
+  await recordDeparture(member, reason);
   const now = new Date();
   const covered =
     member.billing === 'CLINIC' &&
@@ -422,11 +452,22 @@ export async function changeBilling(
   if (!member) throw new ClinicError(404, INVITE_NOT_FOUND);
   if (member.billing === billing && !member.pendingBilling) return;
 
+  const recordChange = async () => {
+    if (!member.userId) return;
+    await recordAccountEvent({
+      userId: ownerId,
+      clinicId: clinic.id,
+      type: 'clinic_billing_changed',
+      metadata: { memberUserId: member.userId, billing },
+    });
+  };
+
   if (billing === 'SELF') {
     await prisma.clinicMember.update({
       where: { id: member.id },
       data: { billing: 'SELF', pendingBilling: null },
     });
+    await recordChange();
     if (member.status === 'ACTIVE' && member.billing === 'CLINIC') {
       const now = new Date();
       const covered =
@@ -460,12 +501,13 @@ export async function changeBilling(
       data: { pendingBilling: 'CLINIC' },
     });
   });
-  if (member.status === 'ACTIVE' && member.user) {
-    const { EmailService } = await import('@/services/emailService');
-    await EmailService.sendClinicBillingRequest({
-      to: member.user.email,
-      userName: member.user.fullName,
-      clinicName: clinic.name,
+  await recordChange();
+  if (member.status === 'ACTIVE' && member.userId) {
+    await recordAccountEvent({
+      userId: member.userId,
+      type: 'billing_requested',
+      metadata: { clinicName: clinic.name },
+      email: true,
     });
   }
 }
@@ -872,6 +914,18 @@ export async function acceptInvite(params: {
     ownCancelScheduled: !!own,
     ownSubscriptionEndsAt: own?.periodEnd ?? null,
   };
+  const overdueCancelled = billing?.kind === 'overdue';
+  await recordAccountEvent({
+    userId: params.userId,
+    type: paid ? 'seat_accepted' : 'joined_clinic',
+    metadata: {
+      clinicName: member.clinic.name,
+      until: outcome.ownSubscriptionEndsAt?.toISOString() ?? null,
+      overdueCancelled,
+    },
+    // Only when her own subscription changes: otherwise nothing to warn about.
+    email: paid && (outcome.ownCancelScheduled || overdueCancelled),
+  });
   await notifyOwnerOfAcceptance(member.clinicId, params.userId, outcome);
   return outcome;
 }
@@ -897,28 +951,23 @@ async function notifyOwnerOfAcceptance(
   outcome: Pick<AcceptOutcome, 'result' | 'ownSubscriptionEndsAt'>
 ): Promise<void> {
   try {
-    const [clinic, member] = await Promise.all([
-      prisma.clinic.findUnique({
-        where: { id: clinicId },
-        select: {
-          name: true,
-          owner: { select: { email: true, fullName: true } },
-        },
-      }),
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { fullName: true },
-      }),
-    ]);
-    if (!clinic || !member) return;
-    const { EmailService } = await import('@/services/emailService');
-    await EmailService.sendClinicInviteAccepted({
-      to: clinic.owner.email,
-      ownerName: clinic.owner.fullName,
-      memberName: member.fullName,
-      clinicName: clinic.name,
-      result: outcome.result,
-      ownSubscriptionEndsAt: outcome.ownSubscriptionEndsAt,
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { name: true, ownerId: true },
+    });
+    if (!clinic) return;
+    await recordAccountEvent({
+      userId: clinic.ownerId,
+      clinicId,
+      type: 'clinic_member_joined',
+      metadata: {
+        memberUserId: userId,
+        clinicName: clinic.name,
+        paid: outcome.result !== 'self',
+        result: outcome.result,
+        until: outcome.ownSubscriptionEndsAt?.toISOString() ?? null,
+      },
+      email: true,
     });
   } catch (error) {
     logger.error('clinics', 'Failed to notify owner of acceptance', error, {
@@ -948,6 +997,15 @@ export async function declineInvite(params: {
     return;
   }
   await releaseInvite(member, new Date());
+  const clinic = await prisma.clinic.findUnique({
+    where: { id: member.clinicId },
+    select: { name: true },
+  });
+  await recordAccountEvent({
+    userId: params.userId,
+    type: 'invite_declined',
+    metadata: { clinicName: clinic?.name ?? null },
+  });
 }
 
 /** The professional leaves a clinic (R4). */
@@ -1007,6 +1065,7 @@ export async function keepOwnSubscription(
       ...(member.status === 'ACTIVE' ? { billing: 'SELF' as const } : {}),
     },
   });
+  await recordAccountEvent({ userId, type: 'kept_own_subscription' });
 }
 
 /** "Continuar com a conta gratuita" (R4d). */
@@ -1029,6 +1088,7 @@ export async function chooseFreeAccount(
       'Não há nenhuma escolha pendente nesta clínica.'
     );
   }
+  await recordAccountEvent({ userId, type: 'chose_free' });
 }
 
 /** Access end date for the checkout trial (R4d): latest open question. */

@@ -925,3 +925,32 @@ enum ClinicTheme {
   TERRA
   GRAFITE
 }
+
+/// Account history (docs/specs/historico-conta). No relation to User: billing
+/// and access events outlive account deletion until their retention ends.
+model AccountEvent {
+  id            String       @id @default(cuid())
+  /// Account that sees the event.
+  userId        String
+  /// Set only on the clinic's own history (read by its responsible person).
+  clinicId      String?
+  createdAt     DateTime     @default(now())
+  type          String
+  /// Dates, amounts and internal ids only. Never names, e-mails or free text.
+  metadata      Json?
+  dedupeKey     String?      @unique
+  emailStatus   EmailStatus?
+  emailAttempts Int          @default(0)
+  emailSentAt   DateTime?
+
+  @@index([userId, createdAt])
+  @@index([clinicId, createdAt])
+  @@index([emailStatus, createdAt])
+  @@map("account_events")
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}

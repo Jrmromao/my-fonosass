@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { typesByRetention } from '@/lib/account/eventTypes';
 import { apiError, apiOk } from '@/lib/api/response';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { DELETION_FLAG } from '@/lib/auth/dbUser';
@@ -150,6 +151,16 @@ export async function POST(request: NextRequest) {
           invitedEmail: user.email.toLowerCase(),
           status: 'INVITED',
         },
+      }),
+      // Account history: billing and access events are kept for their legal
+      // retention, with internal ids only (LGPD art. 16); the rest goes now.
+      prisma.accountEvent.deleteMany({
+        where: { userId: user.id, type: { in: typesByRetention(false) } },
+      }),
+      // Nothing left to send them to.
+      prisma.accountEvent.updateMany({
+        where: { userId: user.id, emailStatus: { in: ['PENDING', 'FAILED'] } },
+        data: { emailStatus: null },
       }),
       prisma.user.delete({ where: { id: user.id } }),
       // Anonymous proof of the deletion (no id, email or name).

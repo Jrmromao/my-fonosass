@@ -1,4 +1,5 @@
 import { prisma } from '@/app/db';
+import { eventLabel, type EventMetadata } from '@/lib/account/eventTypes';
 import { apiError } from '@/lib/api/response';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import {
@@ -190,6 +191,19 @@ export async function GET(request: NextRequest) {
         activityName: d.activity.name,
         fileName: d.fileName,
         downloadedAt: d.downloadedAt,
+      })),
+      // Billing and access history (docs/specs/historico-conta, R4).
+      accountHistory: (
+        await prisma.accountEvent.findMany({
+          where: { userId: user.id },
+          orderBy: { createdAt: 'desc' },
+        })
+      ).map((e) => ({
+        createdAt: e.createdAt,
+        type: e.type,
+        description: eventLabel(e.type, (e.metadata ?? {}) as EventMetadata),
+        metadata: e.metadata,
+        emailStatus: e.emailStatus,
       })),
       // Resource activity and legacy downloads (OWASP 2026-12-25, M8).
       resourceDownloads: user.resourceDownloads.map((d) => ({
