@@ -1,5 +1,6 @@
 'use client';
 
+import { ReportIssueDialog } from '@/components/layout/ReportIssueButton';
 import { ClinicAccessBanner } from '@/components/clinics/ClinicAccessBanner';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ViewAsBanner } from '@/components/layout/ViewAsBanner';
@@ -35,6 +36,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <ClinicAccessBanner />
             {children}
           </main>
+          <ReportIssueDialog />
         </div>
       </DashboardThemeProvider>
     </QueryClientProvider>

@@ -80,7 +80,7 @@ export function ClinicTeam({
       await onChange();
     } else {
       setFields(body.fields ?? {});
-      notify.error(body.error);
+      notify.error(body.error, undefined, { report: !body.fields });
       if (body.fields?.email) document.getElementById('invite-email')?.focus();
     }
   };

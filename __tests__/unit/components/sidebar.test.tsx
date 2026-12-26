@@ -54,7 +54,9 @@ describe('Sidebar', () => {
     expect(menu().getByText('Divulgação')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Configurações' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Assinatura' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Suporte' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Reportar problema' })
+    ).toBeTruthy();
     expect(current()).toEqual(['Início']);
   });
 

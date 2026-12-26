@@ -306,7 +306,7 @@ export function ClinicPanel() {
       await reload();
     } else {
       setFields(body.fields ?? {});
-      notify.error(body.error);
+      notify.error(body.error, undefined, { report: !body.fields });
       focusFirstError(body.fields);
     }
   };

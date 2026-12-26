@@ -17,9 +17,13 @@ import {
   ISSUE_MESSAGE_MIN,
   type IssueCategory,
 } from '@/lib/support/issueReport';
-import { Flag, LifeBuoy } from 'lucide-react';
+import {
+  openReportIssue,
+  registerIssueDialog,
+} from '@/lib/support/reportIssue';
+import { Flag } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -33,19 +37,56 @@ const triggerClass = {
   menu: 'flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors hover:bg-violet-50 dark:hover:bg-violet-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700',
 } as const;
 
-/** "Reportar problema" for the signed-in area: "Suporte" in the desktop
- * sidebar, or a menu row (`variant="menu"`) inside the mobile drawer. */
+/** "Reportar problema" in the desktop sidebar or the mobile drawer
+ * (`variant="menu"`). Opens the single ReportIssueDialog. */
 export function ReportIssueButton({
   variant = 'sidebar',
 }: {
   variant?: keyof typeof triggerClass;
 }) {
+  return (
+    <button
+      type="button"
+      onClick={() => openReportIssue()}
+      className={triggerClass[variant]}
+      aria-label={
+        variant === 'sidebarCompact' ? 'Reportar problema' : undefined
+      }
+      title={variant === 'sidebarCompact' ? 'Reportar problema' : undefined}
+    >
+      <Flag
+        className={
+          variant === 'menu' ? 'h-5 w-5' : 'h-[18px] w-[18px] shrink-0'
+        }
+        aria-hidden="true"
+      />
+      {variant !== 'sidebarCompact' && 'Reportar problema'}
+    </button>
+  );
+}
+
+/** The report form, mounted once in DashboardShell. */
+export function ReportIssueDialog() {
   const { csrfToken } = useCSRF();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<IssueCategory>('PROBLEMA');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+
+  // Opened from an error message: start from what the screen said.
+  useEffect(
+    () =>
+      registerIssueDialog((errorText) => {
+        if (errorText) {
+          setCategory('PROBLEMA');
+          setStatus('idle');
+          setMessage(`Erro exibido: ${errorText}\n`);
+        }
+        setOpen(true);
+      }),
+    []
+  );
 
   const tooShort = message.trim().length < ISSUE_MESSAGE_MIN;
 
@@ -83,22 +124,6 @@ export function ReportIssueButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={triggerClass[variant]}
-        aria-label={variant === 'sidebarCompact' ? 'Suporte' : undefined}
-        title={variant === 'sidebarCompact' ? 'Suporte' : undefined}
-      >
-        {variant === 'menu' ? (
-          <Flag className="h-5 w-5" aria-hidden="true" />
-        ) : (
-          <LifeBuoy className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-        )}
-        {variant === 'menu' && 'Reportar problema'}
-        {variant === 'sidebar' && 'Suporte'}
-      </button>
-
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           {status === 'sent' ? (
