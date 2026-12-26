@@ -228,7 +228,7 @@ export function buildSortHtml(
   <div class="cut-strip"><span>RECORTE AQUI</span><span>&#9986;</span></div>
   <div class="cards" style="grid-template-columns: repeat(${cardCols}, 1fr)">${cardsHtml}</div>
   <div class="footer"><span class="star">&#9733;</span> ${escapeHtml(activity.footer)}</div>
-  <div class="brand">almanaquedafala.com.br &bull; Exerc&iacute;cio gerado por IA, validado por fonoaudi&oacute;logo</div>
+  <div class="brand">almanaquedafala.com.br &bull; Validado por fonoaudi&oacute;logo</div>
 </body>
 </html>`;
 }
