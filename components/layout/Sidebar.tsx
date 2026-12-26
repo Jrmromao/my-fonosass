@@ -184,12 +184,12 @@ export function Sidebar({ className }: SidebarProps) {
         <div
           className={cn(
             'flex shrink-0 items-center border-b border-neutral-200 dark:border-neutral-800',
-            compact ? 'flex-col justify-center gap-1 py-3' : 'h-16 gap-2 px-4'
+            compact ? 'flex-col justify-center gap-1 py-3' : 'h-16 gap-1.5 px-3'
           )}
         >
           <Logo size="icon" href="/painel" priority />
           {!compact && (
-            <span className="min-w-0 flex-1 truncate font-display text-base font-bold text-neutral-900 dark:text-neutral-100">
+            <span className="min-w-0 flex-1 whitespace-nowrap font-display text-sm font-extrabold text-neutral-900 dark:text-neutral-100">
               Almanaque{' '}
               <span className="text-coral-700 dark:text-coral-400">
                 da Fala
