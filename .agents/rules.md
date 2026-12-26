@@ -22,10 +22,10 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 ## Target Audience & Positioning
 
 - Primary customer: **Fonoaudiólogos que atendem crianças** (speech therapists working with children)
-- Value proposition: AI-powered library of printable therapeutic activities for pediatric sessions
+- Value proposition: library of printable therapeutic activities for pediatric sessions, reviewed by a speech therapist
 - Tone: Professional but warm. Approachable for clinicians who work with kids daily.
 - The materials are kid-friendly (colorful, playful) but the platform/copy speaks to the professional
-- Competitor reference: fonoclub.com.br (we differentiate with AI-generated content at scale)
+- Competitor reference: fonoclub.com.br (we differentiate with the size and variety of the library)
 
 ## Brand Standards
 
@@ -222,7 +222,7 @@ it('should skip duplicate activities during sync', ...)
 
 ## AI Usage (INTERNAL ONLY)
 
-- AI is used internally to generate activities — NEVER mention this publicly
+- AI is used internally to generate activities — NEVER mention this publicly: not on pages, e-mails, printed PDFs, legal copy about our content, or marketing (guarded by __tests__/unit/no-ai-mentions.test.ts)
 - Public messaging: all materials are "criados por fonoaudióloga"
 - Post-MVP vision: private AI model trained on patient data to assess progress and suggest exercises
 - The AI quality check, generation pipeline, and automation are implementation details, not features to advertise
