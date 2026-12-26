@@ -69,6 +69,14 @@ jest.mock('@/app/db', () => ({
     subscription: {
       findUnique: jest.fn(),
     },
+    accountEvent: {
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+      findMany: jest.fn(async () => []),
+      count: jest.fn(async () => 0),
+    },
     downloadLimit: {
       findUnique: jest.fn(),
       create: jest.fn(),

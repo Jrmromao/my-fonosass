@@ -1,3 +1,4 @@
+import { runAccountHistoryJob } from '@/lib/account/history';
 import { apiError, apiOk } from '@/lib/api/response';
 import { runClinicAccessJob } from '@/lib/clinics/lifecycle';
 import { isClinicsEnabled } from '@/lib/features';
@@ -26,6 +27,14 @@ function authorized(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   if (!authorized(request)) {
     return apiError('Não autorizado.', 401, { noStore: true });
+  }
+  // Account history first: it also covers subscriptions without clinics.
+  try {
+    logger.info('account-history', 'History job done', {
+      ...(await runAccountHistoryJob()),
+    });
+  } catch (error) {
+    logger.error('account-history', 'History job failed', error);
   }
   if (!isClinicsEnabled()) {
     return apiOk({ skipped: true }, { noStore: true });

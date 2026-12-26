@@ -33,7 +33,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2 } from 'lucide-react';
-import { isClinicRegistrationOpen } from '@/lib/features';
+import { AccountHistory } from '@/components/account/AccountHistory';
+import {
+  isAccountHistoryEnabled,
+  isClinicRegistrationOpen,
+} from '@/lib/features';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -918,6 +922,14 @@ export function ClinicPanel() {
           clinic.status === 'APPROVED' &&
           !clinic.suspended &&
           data && <ClinicTeam team={data.team} onChange={reload} />}
+        {clinic && isAccountHistoryEnabled() && (
+          <section className={`space-y-3 ${CARD}`} aria-labelledby="historico">
+            <h2 id="historico" className={H2}>
+              Histórico da clínica
+            </h2>
+            <AccountHistory url="/api/painel/clinica/historico" />
+          </section>
+        )}
         {clinic && clinic.status !== 'APPROVED' && (
           <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-900">
             Os convites para a equipe ficam disponíveis depois que a clínica for
