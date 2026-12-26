@@ -6,7 +6,7 @@ import HomeLanding, {
 } from '@/components/landing/HomeLanding';
 import { type FreePreviewActivity } from '@/components/landing/FreePhonemeTile';
 import { getFreeSamples } from '@/lib/access';
-import { TYPE_LABELS, label, phonemeLabel } from '@/lib/activityLabels';
+import { cleanTitle, toFreePreview } from '@/lib/freePreview';
 import { LANGUAGE_TOPIC, OTHER_TOPICS, PHONEMES } from '@/lib/phonemes';
 import { ActivityStatus } from '@prisma/client';
 import type { Metadata } from 'next';
@@ -20,12 +20,6 @@ export const metadata: Metadata = {
 
 // Catalog numbers change at most a few times a week; refresh hourly.
 export const revalidate = 3600;
-
-// Activity names are stored as "Animais (Fonema /S/)"; the phoneme is shown
-// separately on the card, so drop the suffix.
-function cleanTitle(name: string): string {
-  return name.replace(/\s*\(Fonema\s*\/[^/]*\/\)\s*$/i, '').trim();
-}
 
 function topicCount(
   topic: { id: string; label: string; types: string[] },
@@ -88,15 +82,7 @@ async function getCatalog(): Promise<{
     const otherTopics = OTHER_TOPICS.map((t) => topicCount(t, typeCounts));
 
     // Modal preview: the free samples (downloadable after creating an account).
-    const freePreview: FreePreviewActivity[] = freeRows.map((a) => ({
-      id: a.id,
-      title: cleanTitle(a.name),
-      phoneme: a.phoneme,
-      subject: a.phoneme
-        ? `Fonema ${phonemeLabel(a.phoneme)}`
-        : label(TYPE_LABELS, a.type),
-      imageFileId: a.imageFileId,
-    }));
+    const freePreview = toFreePreview(freeRows);
 
     // One sheet per phoneme, each with a different theme, so the hero shows
     // the breadth of the catalog rather than three copies.

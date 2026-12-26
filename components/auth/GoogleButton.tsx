@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useInAppBrowser } from '@/lib/browser/useInAppBrowser';
 import { secondaryButtonClass } from './AuthShell';
 
 interface GoogleButtonProps {
@@ -13,6 +14,16 @@ export default function GoogleButton({
   disabled,
   loading,
 }: GoogleButtonProps) {
+  const inApp = useInAppBrowser();
+  if (inApp) {
+    return (
+      <p className="mb-4 rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-700">
+        O Google não permite entrar por dentro deste aplicativo. Use seu email
+        abaixo, ou abra o site no navegador do celular.
+      </p>
+    );
+  }
+
   return (
     <Button
       type="button"
@@ -49,6 +60,10 @@ export default function GoogleButton({
 }
 
 export function OrDivider() {
+  // Nothing to separate when the Google button is not offered.
+  const inApp = useInAppBrowser();
+  if (inApp) return null;
+
   return (
     <div className="relative my-5" role="separator" aria-label="ou">
       <div className="absolute inset-0 flex items-center" aria-hidden>

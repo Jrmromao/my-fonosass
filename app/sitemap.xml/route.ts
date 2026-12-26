@@ -1,4 +1,3 @@
-import { prisma } from '@/app/db';
 import { getAllPosts, latestPostModified, postLastModified } from '@/lib/blog';
 import { BLOG_AUTHORS, blogAuthorPath } from '@/lib/blog/authors';
 import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
@@ -22,8 +21,8 @@ interface SitemapEntry {
   lastModified?: string;
 }
 
-// Indexable public pages. /comunidade and /recursos-gratuitos are left out
-// while they are noindex (no published resources yet).
+// Indexable public pages. /comunidade is left out while it is noindex (no
+// published resources yet); /recursos-gratuitos is switched off.
 const STATIC_PATHS = [
   '/',
   '/faq',
@@ -45,24 +44,6 @@ function escapeXml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-async function getResourceEntries(): Promise<SitemapEntry[]> {
-  try {
-    const resources = await prisma.resource.findMany({
-      // Only free resources are public pages (OWASP 2026-12-25, H1).
-      where: { isPublished: true, isFree: true },
-      select: { id: true, slug: true, updatedAt: true },
-    });
-    return resources.map((resource) => ({
-      url: `${BASE_URL}/recursos-gratuitos/${resource.slug || resource.id}`,
-      lastModified: resource.updatedAt.toISOString(),
-    }));
-  } catch (error) {
-    // A database hiccup must not take the whole sitemap down.
-    logger.error('sitemap-xml', 'Sitemap: could not load resources', error);
-    return [];
-  }
 }
 
 // Public profiles and city pages with enough profiles (perfil público, R8).
@@ -158,7 +139,6 @@ export async function GET() {
       url: `${BASE_URL}/jogos/roleta/${slug}`,
     })),
     ...(await getTopicEntries()),
-    ...(await getResourceEntries()),
     ...(await getPublicProfileEntries()),
     ...(await getClinicEntries()),
   ];
