@@ -291,6 +291,19 @@ export async function createInvite(
     type: 'clinic_invite_sent',
     metadata: { paid: billing === 'CLINIC' },
   });
+  // On her own history, if the address already has an account. The clinic
+  // never sees it, so it learns nothing about the address (R3).
+  const invited = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  if (invited) {
+    await recordAccountEvent({
+      userId: invited.id,
+      type: 'invite_received',
+      metadata: { clinicName: clinic.name },
+    });
+  }
   await sendInviteEmail(email, clinic.name, token, billing, expiresAt);
   return { id: member.id };
 }

@@ -935,7 +935,11 @@ export function ClinicPanel() {
             <h2 id="historico" className={H2}>
               Histórico da clínica
             </h2>
-            <AccountHistory url="/api/painel/clinica/historico" />
+            <AccountHistory
+              url="/api/painel/clinica/historico"
+              scope="clinic"
+              refreshOn={data}
+            />
           </section>
         )}
         {clinic && clinic.status !== 'APPROVED' && (
