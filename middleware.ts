@@ -65,6 +65,9 @@ const isProtectedAPIRoute = createRouteMatcher([
   '/api/admin(.*)',
 ]);
 
+/** Keep in step with the X-Frame-Options rule in next.config.js. */
+const FRAMED_PREVIEW = '/previa/perfil';
+
 const clerk = clerkMiddleware(
   async (auth, req) => {
     if (
@@ -122,9 +125,13 @@ const clerk = clerkMiddleware(
     }
 
     const response = NextResponse.next();
+    const policy = buildContentSecurityPolicy();
     response.headers.set(
       'content-security-policy',
-      buildContentSecurityPolicy()
+      // The panel frames the owner's own preview; nothing else may be framed.
+      req.nextUrl.pathname === FRAMED_PREVIEW
+        ? policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+        : policy
     );
     response.headers.set(
       'content-security-policy-report-only',

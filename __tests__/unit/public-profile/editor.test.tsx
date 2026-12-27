@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// docs/specs/perfil-clinica-ux, R1-R3.
+// docs/specs/perfil-clinica-ux, R1, R2, R7, R8.
 import { PublicProfileForm } from '@/components/public-profile/PublicProfileForm';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -22,7 +22,7 @@ const view = {
   ageGroups: ['CRIANCAS'],
   modalities: ['PRESENCIAL'],
   bio: '',
-  whatsapp: '5549999999999',
+  whatsapp: '49999999999',
   instagram: '',
   website: '',
   includeFamilyPage: true,
@@ -104,38 +104,74 @@ describe('first-time setup', () => {
 });
 
 describe('editor', () => {
-  const open = async () => {
-    saved = view;
+  const open = async (over: Partial<typeof view> = {}) => {
+    saved = { ...view, ...over };
     render(<PublicProfileForm />);
-    return (await screen.findByLabelText(
-      'Nome de exibição'
-    )) as HTMLInputElement;
+    await screen.findByText('Rascunho');
   };
+  const row = (label: string) =>
+    screen.getByText(label, { selector: 'button > span' }).closest('button')!;
+  const writes = () =>
+    (global.fetch as jest.Mock).mock.calls.filter(
+      ([, init]) => init?.method === 'PUT'
+    );
 
-  it('should say what is missing and offer the preview', async () => {
+  it('should read as a list, with no form on arrival', async () => {
     await open();
-    expect(screen.getByText('Ainda não publicado')).toBeTruthy();
-    expect(
-      screen.getByText('Foto de rosto (recomendado)').textContent
-    ).toContain('falta');
-    expect(
-      screen
-        .getByRole('link', { name: 'Ver como os pais veem' })
-        .getAttribute('href')
-    ).toBe('/previa/perfil');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(row('Nome').textContent).toContain('Ana Teste');
+    expect(row('WhatsApp').textContent).toContain('(49) 99999-9999');
+    expect(screen.getByText('Adicione a sua foto')).toBeTruthy();
   });
 
-  it('should not publish while there are unsaved changes', async () => {
-    const name = await open();
-    fireEvent.click(screen.getByLabelText(/^Concordo/));
-    const publish = screen.getByRole('button', {
-      name: 'Publicar perfil',
+  it('should show the real page in a phone or computer frame', async () => {
+    await open();
+    expect(
+      screen.getByTitle('Prévia do perfil no celular').getAttribute('src')
+    ).toBe('/previa/perfil?moldura=1');
+    press('Computador');
+    expect(screen.getByTitle('Prévia do perfil no computador')).toBeTruthy();
+  });
+
+  it('should edit one row and close after saving', async () => {
+    await open();
+    fireEvent.click(row('Sobre você'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    const save = screen.getByRole('button', {
+      name: 'Salvar',
     }) as HTMLButtonElement;
-    expect(publish.disabled).toBe(false);
-    fireEvent.change(name, { target: { value: 'Outra Ana' } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(document.getElementById('bio')!, {
+      target: { value: 'Atendo crianças.' },
+    });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(JSON.parse(writes()[0][1].body)).toMatchObject({
+      bio: 'Atendo crianças.',
+      username: 'ana.teste',
+    });
+  });
+
+  it('should drop the edit on cancel', async () => {
+    await open();
+    fireEvent.click(row('Nome'));
+    type('Nome de exibição', 'Outra Ana');
+    press('Cancelar');
+    fireEvent.click(row('Nome'));
+    expect(
+      (screen.getByLabelText('Nome de exibição') as HTMLInputElement).value
+    ).toBe('Ana Teste');
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('should ask for consent before publishing', async () => {
+    await open();
+    press('Publicar perfil');
+    const publish = screen.getByRole('button', {
+      name: 'Publicar',
+    }) as HTMLButtonElement;
     expect(publish.disabled).toBe(true);
-    press('Descartar');
-    expect(name.value).toBe('Ana Teste');
+    fireEvent.click(screen.getByLabelText(/^Concordo/));
     expect(publish.disabled).toBe(false);
   });
 });

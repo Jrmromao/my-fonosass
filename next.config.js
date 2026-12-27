@@ -248,6 +248,12 @@ const nextConfig = {
         ],
       },
       {
+        // The panel shows the owner's own preview in a frame of the same site
+        // (later rules override the DENY above for this path only).
+        source: '/previa/perfil',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
+      {
         // Every API except the two public image routes, which serve the same
         // watermarked thumbnail to everyone and set their own public cache
         // (app/api/free-preview, app/api/public-preview).

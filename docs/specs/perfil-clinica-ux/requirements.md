@@ -17,9 +17,15 @@
 - R6. A assinante DEVE ver como os pais verão o perfil antes de publicar. Só a
   própria dona vê a prévia, que não é indexada.
 
+- R7. A prévia DEVE mostrar a página real em tamanho de celular ou de
+  computador. Só o mesmo site pode emoldurar, e só `/previa/perfil`.
+- R8. O perfil existente DEVE aparecer como lista; cada linha abre somente os
+  seus campos. Substitui as abas e a barra de salvar no perfil (R3 vale para a
+  clínica).
+
 ## Fora do escopo
 
-Prévia ao lado do formulário, estatísticas novas, mudanças na página pública.
+Prévia a cada tecla (atualiza ao salvar), estatísticas novas, mudanças na página pública.
 
 ## Verificação
 

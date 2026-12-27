@@ -82,7 +82,7 @@ export function ProfileSetup({
 }: FieldsProps & {
   busy: boolean;
   /** Saves; returns the server's field errors, if any. */
-  onCreate: () => Promise<Errors | undefined>;
+  onCreate: () => Promise<Errors | null | undefined>;
 }) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});

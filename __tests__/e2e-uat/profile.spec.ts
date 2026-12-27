@@ -16,22 +16,29 @@ test('sign in, save, publish and unpublish the public profile', async ({
   await clerk.signIn({ page, emailAddress: TEST_EMAIL });
   await page.goto(`${BASE_URL}/painel/perfil-publico`);
 
-  // The save bar appears only when something changed.
-  const save = page.getByRole('button', { name: 'Salvar perfil' });
-  await page.getByRole('tab', { name: 'Atendimento' }).click();
+  // Each row opens only its own fields.
+  await page.getByRole('button', { name: /^Sobre você/ }).click();
   await page
     .locator('#bio')
     .fill(`Perfil de teste. ${new Date().toISOString()}`);
-  await save.click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Perfil salvo.')).toBeVisible();
 
   // A retry may find it already published.
   const publish = page.getByRole('button', { name: 'Publicar perfil' });
   if (await publish.isVisible()) {
-    await page.getByRole('checkbox', { name: /Concordo que nome/ }).check();
     await publish.click();
+    await page.getByRole('checkbox', { name: /Concordo que nome/ }).check();
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await expect(page.getByText('Perfil publicado.')).toBeVisible();
   }
+
+  // The panel frames the real page (same site only).
+  await expect(
+    page
+      .frameLocator('iframe[title^="Prévia do perfil"]')
+      .getByRole('heading', { level: 1, name: /Teste Automatizado/ })
+  ).toBeVisible();
 
   const live = await page.context().newPage();
   await live.goto(`${BASE_URL}/@${TEST_HANDLE}`);
