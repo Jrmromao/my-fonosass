@@ -40,6 +40,7 @@ jest.mock('@/app/db', () => ({
   prisma: {
     user: { findUnique: (args: unknown) => mockFindUser(args) },
     dataExportRequest: { create: async () => ({}), count: async () => 0 },
+    accountEvent: { findMany: async () => [] },
   },
 }));
 

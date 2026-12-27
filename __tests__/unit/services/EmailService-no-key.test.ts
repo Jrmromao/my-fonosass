@@ -49,7 +49,7 @@ describe('EmailService without RESEND_API_KEY', () => {
         userName: 'Ana',
         clinicName: 'Clínica Fala',
       })
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(false); // tells the history the e-mail did not go out
     expect(mockLoggerError).toHaveBeenCalledWith(
       'email',
       'Email failed',

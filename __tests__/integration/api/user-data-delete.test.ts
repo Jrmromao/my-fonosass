@@ -24,6 +24,7 @@ jest.mock('@/app/db', () => {
   return {
     prisma: {
       user: { findUnique: jest.fn(), delete: jest.fn() },
+      accountEvent: { deleteMany: jest.fn(), updateMany: jest.fn() },
       consentAuditLog: model(),
       consentRecord: model(),
       downloadHistory: model(),

@@ -54,7 +54,7 @@ async function sendFromEliane(
   label: string,
   message: { to: string; subject: string; html: string; replyTo?: string },
   options: { throwOnError?: boolean } = {}
-) {
+): Promise<boolean> {
   try {
     const { error } = await resend().emails.send({
       from: WELCOME_FROM,
@@ -64,6 +64,7 @@ async function sendFromEliane(
     });
     // The Resend SDK returns failures in `error` instead of throwing.
     if (error) throw error;
+    return true;
   } catch (error) {
     const context: Record<string, string | number | boolean | null> = {
       label,
@@ -86,6 +87,7 @@ async function sendFromEliane(
     }
     logger.error('email', 'Email failed', error, context);
     if (options.throwOnError) throw error;
+    return false;
   }
 }
 
@@ -213,7 +215,7 @@ export class EmailService {
   ) {
     const period = plan.interval === 'year' ? 'anual' : 'mensal';
     const per = plan.interval === 'year' ? 'ano' : 'mês';
-    await sendFromEliane('Subscription confirmed', {
+    return sendFromEliane('Subscription confirmed', {
       to: userEmail,
       subject: 'Sua assinatura do Almanaque da Fala está ativa',
       html: baseTemplate(`
@@ -246,7 +248,7 @@ export class EmailService {
     const status = accessUntil
       ? `<p>Confirmamos o cancelamento da sua assinatura. Você continua com acesso a toda a biblioteca até <strong>${formatDateBR(accessUntil)}</strong>, e não haverá novas cobranças.</p>`
       : `<p>Sua assinatura do plano Profissional foi encerrada e não haverá novas cobranças.</p>`;
-    await sendFromEliane('Subscription cancelled', {
+    return sendFromEliane('Subscription cancelled', {
       to: userEmail,
       subject: 'Sua assinatura foi cancelada',
       html: baseTemplate(`
@@ -436,7 +438,7 @@ export class EmailService {
         : input.result === 'self'
           ? 'Ela preferiu manter a própria assinatura: aparece na equipe como "Só vincular" e não ocupa vaga da clínica.'
           : 'A partir de agora, o acesso dela é pago pela clínica.';
-    await sendFromEliane('Clinic invite accepted', {
+    return sendFromEliane('Clinic invite accepted', {
       to: input.to,
       subject: `${input.memberName} entrou na equipe da ${input.clinicName}`,
       html: baseTemplate(`
@@ -455,7 +457,7 @@ export class EmailService {
     userName: string;
     clinicName: string;
   }) {
-    await sendFromEliane('Clinic billing request', {
+    return sendFromEliane('Clinic billing request', {
       to: input.to,
       subject: `A ${input.clinicName} quer pagar o seu acesso`,
       html: baseTemplate(`
@@ -495,7 +497,7 @@ export class EmailService {
       billing_self: `A <strong>${clinic}</strong> deixou de pagar o seu acesso. Você continua na equipe.`,
       left: `Você saiu da equipe da <strong>${clinic}</strong>.`,
     };
-    await sendFromEliane(`Clinic continuation ${input.kind}`, {
+    return sendFromEliane(`Clinic continuation ${input.kind}`, {
       to: input.to,
       subject:
         input.kind === 'reminder'
@@ -527,7 +529,7 @@ export class EmailService {
     userName: string;
     clinicName: string;
   }) {
-    await sendFromEliane('Clinic access ended', {
+    return sendFromEliane('Clinic access ended', {
       to: input.to,
       subject: 'Seu acesso pela clínica terminou',
       html: baseTemplate(`
@@ -546,12 +548,52 @@ export class EmailService {
     userName: string;
     clinicName: string;
   }) {
-    await sendFromEliane('Clinic payment resumed', {
+    return sendFromEliane('Clinic payment resumed', {
       to: input.to,
       subject: 'Tudo certo: a clínica continua pagando o seu acesso',
       html: baseTemplate(`
         ${greeting(input.userName)}
         <p>A <strong>${escapeHtml(input.clinicName)}</strong> voltou a pagar o seu acesso. Nada muda para você e não é preciso fazer nada.</p>
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** She accepted a clinic seat and her own subscription changes (R3). */
+  static async sendClinicSeatAccepted(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+    ownSubscriptionEndsAt: Date | null;
+    overdueCancelled: boolean;
+  }) {
+    const outcome = input.overdueCancelled
+      ? 'A sua assinatura com pagamento pendente foi cancelada e essa cobrança deixa de existir.'
+      : input.ownSubscriptionEndsAt
+        ? `A sua assinatura termina em <strong>${formatDateBR(input.ownSubscriptionEndsAt)}</strong>, sem novas cobranças. Depois disso, o seu acesso continua pela clínica.`
+        : 'O seu acesso passa a ser pago pela clínica.';
+    return sendFromEliane('Clinic seat accepted', {
+      to: input.to,
+      subject: `Você entrou na equipe da ${input.clinicName}`,
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>Você aceitou a vaga na <strong>${escapeHtml(input.clinicName)}</strong>.</p>
+        ${infoBox(outcome)}
+        ${button(`${APP_URL}/painel/perfil?tab=historico`, 'Ver o histórico')}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
+  /** A renewal charge failed. */
+  static async sendPaymentFailed(userEmail: string, userName: string) {
+    return sendFromEliane('Payment failed', {
+      to: userEmail,
+      subject: 'Não conseguimos cobrar a sua assinatura',
+      html: baseTemplate(`
+        ${greeting(userName)}
+        <p>O pagamento da sua assinatura não foi aprovado. Para não perder o acesso, atualize a forma de pagamento.</p>
+        ${button(`${APP_URL}/painel/perfil?tab=assinatura`, 'Atualizar pagamento')}
         ${SIGNATURE}
       `),
     });

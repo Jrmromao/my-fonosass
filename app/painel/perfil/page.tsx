@@ -1,6 +1,8 @@
 'use client';
 
+import { AccountHistory } from '@/components/account/AccountHistory';
 import { SubscriptionPanel } from '@/components/dashboard/SubscriptionPanel';
+import { isAccountHistoryEnabled } from '@/lib/features';
 import { PageHeader } from '@/components/layout/PageHeader';
 import {
   TONES,
@@ -33,6 +35,13 @@ interface Section {
   description: string;
 }
 
+const HISTORY_SECTION: Section = {
+  value: 'historico',
+  label: 'Histórico',
+  title: 'Histórico',
+  description: 'Cobranças e acesso da sua conta.',
+};
+
 const GROUPS: { title: string; sections: Section[] }[] = [
   {
     title: 'Conta',
@@ -49,6 +58,7 @@ const GROUPS: { title: string; sections: Section[] }[] = [
         title: 'Assinatura',
         description: 'Seu plano, renovação e forma de pagamento.',
       },
+      ...(isAccountHistoryEnabled() ? [HISTORY_SECTION] : []),
     ],
   },
   {
@@ -156,6 +166,9 @@ function ProfileSettings() {
             <AccountSection onSection={setSection} />
           )}
           {current.value === 'assinatura' && <SubscriptionPanel />}
+          {current.value === 'historico' && (
+            <AccountHistory url="/api/painel/historico" />
+          )}
           {current.value === 'privacidade' && <PrivacyPanel />}
         </section>
       </div>
@@ -223,8 +236,7 @@ function AccountSection({ onSection }: { onSection: (tab: string) => void }) {
       .slice(0, 2) || 'U';
 
   const preferences = user?.unsafeMetadata?.preferences as
-    | Preferences
-    | undefined;
+    Preferences | undefined;
   const phonemes = preferences?.phonemes ?? [];
 
   const subscribed = !!stats?.data?.subscribed;

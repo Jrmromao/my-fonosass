@@ -138,6 +138,10 @@ export default function LGPDPage() {
             downloads por atividade e o registro de que uma conta foi excluída.
           </li>
           <li>
+            O histórico de cobrança e acesso fica guardado por 5 anos, só com
+            identificadores internos, sem nome nem e-mail.
+          </li>
+          <li>
             Os registros de pagamento ficam com o Stripe pelo prazo da
             legislação fiscal.
           </li>

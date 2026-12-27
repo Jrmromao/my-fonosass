@@ -288,6 +288,10 @@ export default function TermsPage() {
             excluir a conta. Sem resposta, a conta continua gratuita: nada é
             apagado nem cobrado sem pedido dela.
           </p>
+          <p>
+            Só a responsável altera os dados da clínica, convida ou remove
+            profissionais e vê o histórico da clínica.
+          </p>
         </Section>
       )}
 
