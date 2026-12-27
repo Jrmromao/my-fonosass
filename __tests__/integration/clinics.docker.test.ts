@@ -1170,12 +1170,21 @@ describe('clínicas (real DB)', () => {
       const hers = await types({ userId: pro.id });
       expect(hers).toEqual(
         expect.arrayContaining([
+          'invite_received',
           'seat_accepted',
           'removed_from_clinic',
           'access_ending',
         ])
       );
-      expect(hers).toHaveLength(3);
+      expect(hers).toHaveLength(4);
+      // An address without an account leaves no personal history behind.
+      const before = await prisma.accountEvent.count({
+        where: { type: 'invite_received' },
+      });
+      await team.createInvite(owner.id, `${PREFIX}ninguem@example.com`, 'SELF');
+      expect(
+        await prisma.accountEvent.count({ where: { type: 'invite_received' } })
+      ).toBe(before);
       const theirs = await types({ clinicId });
       expect(theirs).toEqual(
         expect.arrayContaining([

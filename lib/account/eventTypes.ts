@@ -72,6 +72,10 @@ export const EVENT_TYPES = {
     label: (m) =>
       `Você entrou na equipe da ${clinic(m)}, mantendo a sua assinatura`,
   },
+  invite_received: {
+    billing: false,
+    label: (m) => `A ${clinic(m)} convidou você para a equipe`,
+  },
   invite_declined: {
     billing: false,
     label: (m) => `Você recusou o convite da ${clinic(m)}`,
