@@ -35,7 +35,10 @@ export function SaveBar({
   if (!visible) return null;
 
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 md:bottom-3">
+    <div
+      data-save-bar
+      className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 md:bottom-3"
+    >
       <p className="text-sm text-neutral-700 dark:text-neutral-200">
         {message}
       </p>
