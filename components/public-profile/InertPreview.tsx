@@ -16,6 +16,13 @@ export function InertPreview() {
   }, []);
 
   return (
-    <style>{`[aria-labelledby="analytics-consent-title"]{display:none}`}</style>
+    <style>
+      {[
+        '[aria-labelledby="analytics-consent-title"]{display:none}',
+        // Phones show no scrollbar; a desktop one would also narrow the page.
+        'html{scrollbar-width:none}',
+        '::-webkit-scrollbar{display:none}',
+      ].join('')}
+    </style>
   );
 }

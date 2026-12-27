@@ -26,6 +26,9 @@ jest.mock('@/components/public-profile/ProfilePublicPage', () => ({
 }));
 
 import ProfilePreviewPage, { metadata } from '@/app/previa/perfil/page';
+import { InertPreview } from '@/components/public-profile/InertPreview';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const show = () => ProfilePreviewPage({ searchParams: Promise.resolve({}) });
 
@@ -90,4 +93,11 @@ describe('framing', () => {
       ['/previa/clinica/:id', 'SAMEORIGIN'],
     ]);
   });
+});
+
+// Regression: a desktop scrollbar showed inside the phone and narrowed the page.
+it('should hide the scrollbar inside the frame', () => {
+  const css = renderToStaticMarkup(createElement(InertPreview));
+  expect(css).toContain('scrollbar-width:none');
+  expect(css).toContain('::-webkit-scrollbar{display:none}');
 });
