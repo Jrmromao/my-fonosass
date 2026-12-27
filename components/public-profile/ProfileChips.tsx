@@ -7,9 +7,11 @@ import {
 const tag =
   'inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold';
 const TONE = {
-  specialty: 'bg-coral-50 text-coral-800',
-  age: 'bg-violet-50 text-violet-950',
-  modality: 'bg-neutral-100 text-neutral-800',
+  specialty:
+    'bg-coral-50 dark:bg-coral-900/30 text-coral-800 dark:text-coral-300',
+  age: 'bg-violet-50 dark:bg-violet-900/50 text-violet-950 dark:text-violet-100',
+  modality:
+    'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100',
 } as const;
 
 function Tags({
@@ -92,7 +94,7 @@ export function ProfileChips({
     <dl className="space-y-5">
       {groups.map((g) => (
         <div key={g.title}>
-          <dt className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-600">
+          <dt className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-300">
             {g.title}
           </dt>
           <dd>

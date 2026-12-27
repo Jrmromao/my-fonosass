@@ -45,7 +45,7 @@ export function ShareProfileButton({
     <button
       type="button"
       onClick={share}
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 ${focusRing} ${className}`}
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-5 text-sm font-semibold text-neutral-900 dark:text-neutral-100 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800 ${focusRing} ${className}`}
     >
       {copied ? (
         <Check className="h-4 w-4" aria-hidden />

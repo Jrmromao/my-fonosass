@@ -60,7 +60,7 @@ export function useConfirm(): [
       }}
     >
       {options && (
-        <AlertDialogContent className="bg-white">
+        <AlertDialogContent className="bg-white dark:bg-neutral-900">
           <AlertDialogHeader>
             <AlertDialogTitle>{options.title}</AlertDialogTitle>
             {options.description && (

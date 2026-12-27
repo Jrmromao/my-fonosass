@@ -162,7 +162,7 @@ export function ClinicModerationPanel() {
               focusRing,
               filter === f.value
                 ? 'border-neutral-900 bg-neutral-900 text-white'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800'
             )}
           >
             {f.label}
@@ -171,7 +171,7 @@ export function ClinicModerationPanel() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-coral-800">
+        <p role="alert" className="text-sm text-coral-800 dark:text-coral-300">
           {error}
         </p>
       )}
@@ -205,7 +205,7 @@ export function ClinicModerationPanel() {
               <tr>
                 <td
                   colSpan={4}
-                  className="px-4 py-12 text-center text-sm text-neutral-600"
+                  className="px-4 py-12 text-center text-sm text-neutral-600 dark:text-neutral-300"
                 >
                   Nenhuma clínica aqui.
                 </td>
@@ -217,7 +217,9 @@ export function ClinicModerationPanel() {
                   <p className="font-semibold text-neutral-900 dark:text-neutral-100">
                     {c.name}
                   </p>
-                  <p className="text-neutral-600">@{c.handle}</p>
+                  <p className="text-neutral-600 dark:text-neutral-300">
+                    @{c.handle}
+                  </p>
                   <a
                     href={`/previa/clinica/${c.id}`}
                     target="_blank"
@@ -226,7 +228,7 @@ export function ClinicModerationPanel() {
                   >
                     Ver prévia da página
                   </a>
-                  <p className="mt-1 text-neutral-600">
+                  <p className="mt-1 text-neutral-600 dark:text-neutral-300">
                     {c.ownerName} · {c.ownerEmail}
                   </p>
                 </td>
@@ -245,11 +247,11 @@ export function ClinicModerationPanel() {
                     {c.suspended ? ' · Suspensa' : ''}
                     {c.needsReview ? ' · Revisar alterações' : ''}
                   </p>
-                  <p className="text-neutral-600">
+                  <p className="text-neutral-600 dark:text-neutral-300">
                     {c.activeMembers} na equipe · {c.seatLimit} vagas
                   </p>
                   {c.submittedAt && (
-                    <p className="text-neutral-600">
+                    <p className="text-neutral-600 dark:text-neutral-300">
                       Enviada em {formatDateBR(c.submittedAt)}
                     </p>
                   )}
@@ -299,7 +301,7 @@ export function ClinicModerationPanel() {
                       type="button"
                       className={cn(
                         GHOST,
-                        'text-coral-800 hover:text-coral-900'
+                        'text-coral-800 dark:text-coral-300 hover:text-coral-900 dark:hover:text-coral-100'
                       )}
                       disabled={busy === c.id}
                       onClick={() =>

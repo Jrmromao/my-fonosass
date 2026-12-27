@@ -85,7 +85,9 @@ export function ShortLinkCard({
               className="h-36 w-36"
             />
           ) : (
-            <span className="text-xs text-neutral-500">Gerando QR code…</span>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              Gerando QR code…
+            </span>
           )}
         </div>
         <p className="mt-3 max-w-full text-sm leading-snug">

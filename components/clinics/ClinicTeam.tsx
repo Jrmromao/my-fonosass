@@ -134,7 +134,7 @@ export function ClinicTeam({
         <h2 id="equipe" className={H2}>
           Equipe
         </h2>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-neutral-600 dark:text-neutral-300">
           {team.seatsUsed} de {team.seatLimit} vagas em uso
         </p>
       </div>
@@ -166,7 +166,7 @@ export function ClinicTeam({
                   className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm ${
                     billing === value
                       ? 'border-coral-700'
-                      : 'border-neutral-200'
+                      : 'border-neutral-200 dark:border-neutral-700'
                   } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
                 >
                   <input
@@ -182,7 +182,7 @@ export function ClinicTeam({
                     <span className="block font-semibold text-neutral-900 dark:text-neutral-100">
                       {BILLING_LABEL[value]}
                     </span>
-                    <span className="block text-neutral-600">
+                    <span className="block text-neutral-600 dark:text-neutral-300">
                       {BILLING_HINT[value]}
                     </span>
                   </span>
@@ -190,12 +190,12 @@ export function ClinicTeam({
               );
             })}
           </div>
-          <p className="mt-2 rounded-xl bg-sun-100 p-3 text-sm text-neutral-900">
+          <p className="mt-2 rounded-xl bg-sun-100 dark:bg-sun-500/15 p-3 text-sm text-neutral-900 dark:text-neutral-100">
             Vai adicionar a si mesma? Escolha &quot;Só vincular&quot;. A sua
             assinatura já paga a clínica e não pode ser trocada por uma vaga.
           </p>
           {seatsFull && (
-            <p className="mt-2 text-sm text-coral-800">
+            <p className="mt-2 text-sm text-coral-800 dark:text-coral-300">
               Vagas esgotadas. Remova alguém ou peça mais vagas ao suporte.
             </p>
           )}
@@ -216,7 +216,9 @@ export function ClinicTeam({
       </form>
 
       {team.members.length === 0 ? (
-        <p className="text-sm text-neutral-600">Ninguém na equipe ainda.</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          Ninguém na equipe ainda.
+        </p>
       ) : (
         <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
           {team.members.map((m) => (
@@ -230,19 +232,19 @@ export function ClinicTeam({
                     ? m.email
                     : (m.name ?? 'Profissional')}
                   {m.handle && (
-                    <span className="ml-2 text-sm font-normal text-neutral-600">
+                    <span className="ml-2 text-sm font-normal text-neutral-600 dark:text-neutral-300">
                       @{m.handle}
                     </span>
                   )}
                 </p>
-                <p className="text-sm text-neutral-600">
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
                   <span className="mr-2 rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                     {BILLING_LABEL[m.billing]}
                   </span>
                   {rowStatus(m)}
                 </p>
                 {m.isOwner && (
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-300">
                     É você. Mantenha a sua própria assinatura: ela paga a
                     clínica.
                   </p>
@@ -285,7 +287,7 @@ export function ClinicTeam({
                   )}
                 <button
                   type="button"
-                  className={`${GHOST} text-coral-800 hover:text-coral-900`}
+                  className={`${GHOST} text-coral-800 dark:text-coral-300 hover:text-coral-900 dark:hover:text-coral-100`}
                   disabled={busy !== null}
                   onClick={() => act(m.id, 'remove')}
                 >
