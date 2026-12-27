@@ -332,3 +332,8 @@ export const photoOrderSchema = z
       .refine((ids) => new Set(ids).size === ids.length),
   })
   .strict();
+
+/** PATCH /api/painel/clinica/equipe/[memberId]/papel (clinica-papeis, R1). */
+export const memberRoleSchema = z
+  .object({ role: z.enum(['ADMIN', 'PROFESSIONAL']) })
+  .strict();

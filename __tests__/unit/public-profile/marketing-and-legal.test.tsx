@@ -123,3 +123,21 @@ describe.each([true, false])('family search on the landing, flag %p', (on) => {
     expect(html.includes('role="search"')).toBe(on);
   });
 });
+
+describe('clinic administrator in the legal pages (clinica-papeis, R5)', () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
+  });
+  afterAll(() => {
+    delete process.env.NEXT_PUBLIC_CLINICS_ENABLED;
+  });
+
+  it('should say what an administrator sees and cannot do', () => {
+    expect(textOf(renderPage(true, '@/app/termos/page'))).toContain(
+      'A administradora edita contato'
+    );
+    expect(textOf(renderPage(true, '@/app/privacidade/page'))).toContain(
+      'Administradoras não veem pagamentos'
+    );
+  });
+});

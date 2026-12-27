@@ -34,7 +34,7 @@ function recorded(scope: 'account' | 'clinic', hasClinic: boolean): Group[] {
     return [
       {
         lines: [
-          'Convites enviados, entradas, saídas e mudanças de quem paga',
+          'Convites enviados, entradas, saídas, mudanças de quem paga e de administradoras',
           'Alterações na página, envio para aprovação, aprovação e suspensão',
           'Falhas no pagamento da clínica',
         ],
@@ -51,7 +51,7 @@ function recorded(scope: 'account' | 'clinic', hasClinic: boolean): Group[] {
     {
       title: 'Seu vínculo com clínicas',
       lines: [
-        'Convites recebidos e respostas, entrada e saída da equipe',
+        'Convites recebidos e respostas, entrada e saída da equipe e do papel de administradora',
         'Mudanças no acesso pago pela clínica',
         'Só o que diz respeito a você. O histórico da clínica é visto apenas pela responsável',
       ],

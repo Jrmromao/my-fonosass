@@ -20,6 +20,7 @@ jest.mock('@/services/S3Service', () => ({
   },
 }));
 const mockEmail = {
+  sendClinicRoleChanged: jest.fn(async (_i: unknown) => undefined),
   sendClinicInvite: jest.fn(async (_i: { inviteUrl: string }) => undefined),
   sendClinicBillingRequest: jest.fn(async (_i: unknown) => undefined),
   sendClinicContinuationQuestion: jest.fn(
@@ -1118,6 +1119,38 @@ describe('clínicas (real DB)', () => {
       });
       await expect(accept(owner, id)).rejects.toMatchObject({ status: 422 });
       expect(mockStripeUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should promote and demote, only by the responsible, one clinic per account', async () => {
+      const first = await approvedClinic();
+      const second = await approvedClinic();
+      const pro = await makeUser({ sub: null });
+      const a = await join(first.owner.id, pro, 'SELF');
+      const b = await join(second.owner.id, pro, 'SELF');
+
+      await team.setMemberRole(first.owner.id, a, 'ADMIN');
+      expect(mockEmail.sendClinicRoleChanged).toHaveBeenCalledTimes(1);
+      // She cannot be demoted or promoted by herself, nor run a second one.
+      await expect(
+        team.setMemberRole(pro.id, a, 'PROFESSIONAL')
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        team.setMemberRole(second.owner.id, b, 'ADMIN')
+      ).rejects.toMatchObject({ status: 422 });
+      await expect(clinics.submitClinic(pro.id)).rejects.toMatchObject({
+        status: 403,
+      });
+
+      await team.setMemberRole(first.owner.id, a, 'PROFESSIONAL');
+      await expect(team.removeMember(pro.id, a)).rejects.toMatchObject({
+        status: 404,
+      });
+      const types = (
+        await prisma.accountEvent.findMany({ where: { userId: pro.id } })
+      ).map((e) => e.type);
+      expect(types).toEqual(
+        expect.arrayContaining(['role_granted', 'role_removed'])
+      );
     });
 
     it('should refuse every responsible-only action to a professional and a stranger', async () => {

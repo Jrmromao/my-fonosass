@@ -8,6 +8,7 @@ import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import type { NextRequest, NextResponse } from 'next/server';
 import { ClinicError } from './errors';
+import { isClinicAdministrator } from './permissions';
 
 type Guarded =
   { user: DbUser; clerkUserId: string } | { response: NextResponse | Response };
@@ -53,7 +54,9 @@ export async function guardClinicRoute(
       response: apiError('Usuário não encontrado.', 404, { noStore: true }),
     };
   }
-  if (subscriber) {
+  // An administrator of a clinic needs neither a subscription nor open
+  // registration; what she may do is checked by each service (R3).
+  if (subscriber && !(await isClinicAdministrator(user.id))) {
     const access = await getEffectiveAccess(user);
     if (!access.isAdmin && !isClinicRegistrationOpen()) {
       return {

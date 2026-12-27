@@ -5,6 +5,7 @@
 let mockPath = '/painel';
 let mockTab: string | null = null;
 let mockRole = 'USER';
+let mockAdministersClinic = false;
 jest.mock('next/navigation', () => ({
   usePathname: () => mockPath,
   useSearchParams: () => ({ get: () => mockTab }),
@@ -15,6 +16,9 @@ jest.mock('@clerk/nextjs', () => ({
 }));
 jest.mock('@/hooks/useUserRole', () => ({
   useUserRole: () => ({ role: mockRole }),
+}));
+jest.mock('@/lib/clinics/useIsClinicAdministrator', () => ({
+  useIsClinicAdministrator: () => mockAdministersClinic,
 }));
 jest.mock('@/hooks/useCSRF', () => ({
   useCSRF: () => ({ csrfToken: 'c' }),
@@ -31,6 +35,7 @@ beforeEach(() => {
   mockPath = '/painel';
   mockTab = null;
   mockRole = 'USER';
+  mockAdministersClinic = false;
   process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'true';
   process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
   delete process.env.NEXT_PUBLIC_CLINICS_OPEN;
@@ -64,6 +69,13 @@ describe('Sidebar', () => {
     render(<Sidebar />);
     expect(screen.queryByText('Administração')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Minha clínica' })).toBeNull();
+  });
+
+  it('should show the clinic panel to a clinic administrator only', () => {
+    mockAdministersClinic = true;
+    render(<Sidebar />);
+    expect(menu().getByRole('link', { name: 'Minha clínica' })).toBeTruthy();
+    expect(screen.queryByText('Administração')).toBeNull();
   });
 
   it('should show them to an admin', () => {
