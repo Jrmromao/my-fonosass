@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 
 interface Response {
   success: boolean;
-  data?: HistoryItem[];
+  /** hasClinic: she is or was in a clinic's team, or was invited to one. */
+  data?: { items: HistoryItem[]; hasClinic?: boolean };
   pagination?: { page: number; totalPages: number };
 }
 
@@ -22,36 +23,68 @@ const when = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 });
 
+interface Group {
+  title?: string;
+  lines: string[];
+}
+
 /** What each history records. Keep in step with lib/account/eventTypes.ts. */
-function recorded(scope: 'account' | 'clinic'): string[] {
+function recorded(scope: 'account' | 'clinic', hasClinic: boolean): Group[] {
   if (scope === 'clinic') {
     return [
-      'Convites enviados, entradas, saídas e mudanças de quem paga',
-      'Alterações na página, envio para aprovação, aprovação e suspensão',
-      'Falhas no pagamento da clínica',
+      {
+        lines: [
+          'Convites enviados, entradas, saídas e mudanças de quem paga',
+          'Alterações na página, envio para aprovação, aprovação e suspensão',
+          'Falhas no pagamento da clínica',
+        ],
+      },
     ];
   }
+  const subscription: Group = {
+    title: 'Sua assinatura',
+    lines: ['Início, pagamentos, falhas de cobrança e cancelamentos'],
+  };
+  if (!hasClinic || !isClinicsEnabled()) return [subscription];
   return [
-    'Assinatura: início, pagamentos, falhas de cobrança e cancelamentos',
-    ...(isClinicsEnabled()
-      ? [
-          'Clínicas: convites recebidos e respostas, entrada e saída da equipe e mudanças no acesso pago pela clínica',
-        ]
-      : []),
+    subscription,
+    {
+      title: 'Seu vínculo com clínicas',
+      lines: [
+        'Convites recebidos e respostas, entrada e saída da equipe',
+        'Mudanças no acesso pago pela clínica',
+        'Só o que diz respeito a você. O histórico da clínica é visto apenas pela responsável',
+      ],
+    },
   ];
 }
 
-function Legend({ scope }: { scope: 'account' | 'clinic' }) {
+function Legend({
+  scope,
+  hasClinic,
+}: {
+  scope: 'account' | 'clinic';
+  hasClinic: boolean;
+}) {
   return (
     <div className="rounded-2xl bg-violet-50 p-4 text-sm text-neutral-700 dark:bg-violet-950/40 dark:text-neutral-200">
       <p className="font-semibold text-neutral-900 dark:text-neutral-100">
         O que fica registrado aqui
       </p>
-      <ul className="mt-2 list-disc space-y-1 pl-5">
-        {recorded(scope).map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+      {recorded(scope, hasClinic).map((group) => (
+        <div key={group.title ?? 'clinic'} className="mt-2">
+          {group.title && (
+            <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">
+              {group.title}
+            </h3>
+          )}
+          <ul className="list-disc space-y-1 pl-5">
+            {group.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
       <p className="mt-2">
         {scope === 'clinic'
           ? 'Os pagamentos e a assinatura de cada profissional não aparecem.'
@@ -74,15 +107,6 @@ export function AccountHistory({
   /** Refresh at once when this changes (e.g. the screen reloaded its data). */
   refreshOn?: unknown;
 }) {
-  return (
-    <div className="space-y-4">
-      <Legend scope={scope} />
-      <HistoryList url={url} refreshOn={refreshOn} />
-    </div>
-  );
-}
-
-function HistoryList({ url, refreshOn }: { url: string; refreshOn?: unknown }) {
   const [page, setPage] = useState(1);
   const { data, isLoading, refetch } = useQuery<Response>({
     queryKey: ['account-history', url, page],
@@ -105,15 +129,39 @@ function HistoryList({ url, refreshOn }: { url: string; refreshOn?: unknown }) {
     void refetch();
   }, [refreshOn, refetch]);
 
+  return (
+    <div className="space-y-4">
+      <Legend scope={scope} hasClinic={data?.data?.hasClinic === true} />
+      <HistoryList
+        data={data}
+        isLoading={isLoading}
+        page={page}
+        setPage={setPage}
+      />
+    </div>
+  );
+}
+
+function HistoryList({
+  data,
+  isLoading,
+  page,
+  setPage,
+}: {
+  data: Response | undefined;
+  isLoading: boolean;
+  page: number;
+  setPage: (page: number) => void;
+}) {
   if (isLoading) return <Skeleton className="h-40 w-full" />;
-  if (!data?.success) {
+  if (!data?.success || !data.data) {
     return (
       <p role="alert" className="text-sm text-destructive">
         Não foi possível carregar o histórico. Atualize a página.
       </p>
     );
   }
-  const items = data.data ?? [];
+  const items = data.data.items;
   if (!items.length) {
     return (
       <p className="text-sm text-neutral-600 dark:text-neutral-400">

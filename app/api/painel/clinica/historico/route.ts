@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       { userId: clinic.ownerId, clinicId: clinic.id },
       query.data.page
     );
-    return apiOk(items, { noStore: true, pagination });
+    return apiOk({ items }, { noStore: true, pagination });
   } catch (error) {
     return clinicErrorResponse(
       error,
