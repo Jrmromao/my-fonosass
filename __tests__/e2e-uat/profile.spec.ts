@@ -16,8 +16,9 @@ test('sign in, save, publish and unpublish the public profile', async ({
   await clerk.signIn({ page, emailAddress: TEST_EMAIL });
   await page.goto(`${BASE_URL}/painel/perfil-publico`);
 
+  // The save bar appears only when something changed.
   const save = page.getByRole('button', { name: 'Salvar perfil' });
-  await expect(save).toBeVisible();
+  await page.getByRole('tab', { name: 'Atendimento' }).click();
   await page
     .locator('#bio')
     .fill(`Perfil de teste. ${new Date().toISOString()}`);

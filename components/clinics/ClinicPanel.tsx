@@ -2,6 +2,9 @@
 
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
 import { ClickStats } from '@/components/public-profile/ClickStats';
+import { SaveBar } from '@/components/panel/SaveBar';
+import { SectionPanel, SectionTabList } from '@/components/panel/SectionTabs';
+import { Tabs } from '@/components/ui/tabs';
 import { BusyLabel } from '@/components/ui/busy-label';
 import { PanelSkeleton } from '@/components/ui/panel-skeleton';
 import { useConfirm } from '@/components/ui/use-confirm';
@@ -148,6 +151,27 @@ function toForm(c: ClinicOwnerView): FormState {
   };
 }
 
+const TABS = [
+  { value: 'dados', label: 'Dados' },
+  { value: 'pagina', label: 'Página' },
+  { value: 'equipe', label: 'Equipe' },
+  { value: 'publicacao', label: 'Publicação' },
+] as const;
+
+/** Fields on the "Página" tab; the others are on "Dados". */
+const PAGE_FIELDS = new Set([
+  'theme',
+  'services',
+  'ageGroups',
+  'bio',
+  'story',
+  'foundedYear',
+  'techLeadName',
+  'techLeadCrfa',
+  'techLeadAuthorized',
+  'amenities',
+]);
+
 /** Status line at the top of the panel (R2). */
 function StatusBanner({ clinic }: { clinic: ClinicOwnerView }) {
   let tone =
@@ -203,6 +227,7 @@ export function ClinicPanel() {
     'save' | 'submit' | 'unpublish' | 'logo' | 'cover' | 'photo' | null
   >(null);
   const [consent, setConsent] = useState(false);
+  const [tab, setTab] = useState('dados');
   const [handleStatus, setHandleStatus] = useState<{
     tone: 'ok' | 'error';
     text: string;
@@ -218,7 +243,7 @@ export function ClinicPanel() {
         : {}),
     }));
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (keepForm = false) => {
     const res = await fetch('/api/painel/clinica', { cache: 'no-store' }).catch(
       () => null
     );
@@ -233,7 +258,7 @@ export function ClinicPanel() {
     }) as { success: boolean; data?: PanelData | null; error?: string };
     if (body.success) {
       setData(body.data ?? null);
-      if (body.data) setForm(toForm(body.data.clinic));
+      if (body.data && !keepForm) setForm(toForm(body.data.clinic));
     } else {
       notify.error(body.error ?? 'Não foi possível carregar a clínica.');
     }
@@ -310,13 +335,17 @@ export function ClinicPanel() {
         !data?.clinic ||
           data.clinic.status === 'DRAFT' ||
           data.clinic.status === 'REJECTED'
-          ? 'Falta enviar para aprovação, no quadro "Publicação".'
+          ? 'Falta enviar para aprovação, na aba "Publicação".'
           : undefined
       );
       await reload();
     } else {
       setFields(body.fields ?? {});
       notify.error(body.error, undefined, { report: !body.fields });
+      const first = Object.keys(body.fields ?? {}).find(
+        (k) => body.fields?.[k]?.length
+      );
+      if (first) setTab(PAGE_FIELDS.has(first) ? 'pagina' : 'dados');
       focusFirstError(body.fields);
     }
   };
@@ -337,7 +366,7 @@ export function ClinicPanel() {
           ? undefined
           : 'Você recebe um e-mail quando for aprovada.'
       );
-      await reload();
+      await reload(true);
     } else {
       notify.error(body.error);
     }
@@ -357,7 +386,7 @@ export function ClinicPanel() {
     setBusy(null);
     if (body.success) {
       notify.success('Clínica fora do ar.', 'A equipe mantém o acesso.');
-      await reload();
+      await reload(true);
     } else {
       notify.error(body.error);
     }
@@ -406,7 +435,7 @@ export function ClinicPanel() {
             ? 'Capa salva.'
             : 'Capa removida.'
       );
-      await reload();
+      await reload(true);
     } else {
       notify.error(
         body?.error ??
@@ -501,6 +530,9 @@ export function ClinicPanel() {
     clinic.status !== 'PENDING_REVIEW' &&
     !(clinic.status === 'APPROVED' && clinic.published);
 
+  const dirty =
+    !!data && JSON.stringify(form) !== JSON.stringify(toForm(data.clinic));
+
   const text = (
     key: keyof FormState,
     label: string,
@@ -537,554 +569,602 @@ export function ClinicPanel() {
     </div>
   );
 
+  const tabs = clinic
+    ? TABS
+    : TABS.filter((t) => t.value === 'dados' || t.value === 'pagina');
+
   return (
-    <div className="grid gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="space-y-6">
-        {clinic && <StatusBanner clinic={clinic} />}
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      {clinic && <StatusBanner clinic={clinic} />}
 
-        <form onSubmit={save} noValidate className={`space-y-8 ${CARD}`}>
-          {adminView && (
-            <p className="rounded-xl bg-sun-100 p-3 text-sm text-neutral-900 dark:bg-sun-500/15 dark:text-neutral-100">
-              Você é administradora. Nome, endereço, CNPJ, @ e responsável
-              técnica só podem ser alterados pela responsável pela clínica.
-            </p>
-          )}
-          <fieldset disabled={adminView} className="space-y-8">
-            <section className="space-y-4">
-              <h2 className={H2}>Dados da clínica</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {text('name', 'Nome da clínica', { max: CLINIC_LIMITS.name })}
-                <div>
-                  {text('handle', 'Nome de usuário', {
-                    placeholder: 'clinica.fala',
-                    hint: 'A página fica em /@nome. Mesmas regras do perfil.',
-                  })}
-                  {handleStatus && !fields.handle && (
-                    <p
-                      role="status"
-                      className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
-                    >
-                      {handleStatus.text}
-                    </p>
-                  )}
-                  {data?.clinic.published &&
-                    normalizeHandle(form.handle) &&
-                    normalizeHandle(form.handle) !== data.clinic.handle && (
-                      <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
-                        {data.clinic.shortUrl
-                          ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
-                          : 'Ao trocar, o link antigo deixa de funcionar.'}
-                      </p>
-                    )}
-                </div>
-                {text('cnpj', 'CNPJ', {
-                  placeholder: '12.345.678/0001-95',
-                  hint: 'Usado para conferir a clínica. Aceita o CNPJ com letras.',
-                })}
-                <label className="flex items-start gap-3 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-coral-700"
-                    checked={form.showCnpj}
-                    onChange={(e) => set('showCnpj', e.target.checked)}
-                  />
-                  Mostrar o CNPJ na página da clínica
-                </label>
-              </div>
-            </section>
-
-            <section className="space-y-4">
-              <h2 className={H2}>Endereço</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {text('cep', 'CEP', { placeholder: '89700-000' })}
-                <div>
-                  <label htmlFor="clinic-uf" className={LABEL}>
-                    Estado
-                  </label>
-                  <select
-                    id="clinic-uf"
-                    className={`${inputClass} mt-1`}
-                    value={form.uf}
-                    onChange={(e) => {
-                      set('uf', e.target.value);
-                      set('cityIbgeCode', '');
-                    }}
-                  >
-                    <option value="">Escolha</option>
-                    {UFS.map((u) => (
-                      <option key={u.code} value={u.code}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError messages={fields.uf} />
-                </div>
-                <div>
-                  <label htmlFor="clinic-city" className={LABEL}>
-                    Cidade
-                  </label>
-                  <select
-                    id="clinic-city"
-                    className={`${inputClass} mt-1`}
-                    value={form.cityIbgeCode}
-                    disabled={!form.uf}
-                    onChange={(e) => set('cityIbgeCode', e.target.value)}
-                  >
-                    <option value="">Escolha</option>
-                    {cities.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError messages={fields.cityIbgeCode} />
-                </div>
-                {text('neighborhood', 'Bairro', {
-                  max: CLINIC_LIMITS.neighborhood,
-                })}
-                {text('street', 'Rua', { max: CLINIC_LIMITS.street })}
-                <div className="grid grid-cols-2 gap-4">
-                  {text('number', 'Número', {
-                    placeholder: '120 ou s/n',
-                    max: CLINIC_LIMITS.number,
-                  })}
-                  {text('complement', 'Complemento', {
-                    max: CLINIC_LIMITS.complement,
-                  })}
-                </div>
-              </div>
-            </section>
-          </fieldset>
-
-          <section className="space-y-4">
-            <h2 className={H2}>Contato</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {text('whatsapp', 'WhatsApp', {
-                placeholder: '(49) 99999-9999',
-                type: 'tel',
-              })}
-              {text('phone', 'Telefone fixo (opcional)', {
-                placeholder: '(49) 3442-0000',
-                type: 'tel',
-              })}
-              {text('hours', 'Horário de atendimento', {
-                placeholder: 'Seg. a sex., 8h às 18h',
-                max: CLINIC_LIMITS.hours,
-              })}
-              {text('instagram', 'Instagram (opcional)', {
-                placeholder: '@sua.clinica',
-              })}
-              {text('website', 'Site (opcional)', {
-                placeholder: 'https://',
-                type: 'url',
-              })}
-            </div>
-          </section>
-
-          <section className="space-y-5" aria-labelledby="aparencia">
-            <h2 id="aparencia" className={H2}>
-              Aparência
-            </h2>
-            <fieldset>
-              <legend className={LABEL}>Tema da página</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {CLINIC_THEMES.map((id) => {
-                  const t = THEMES[id];
-                  const checked = form.theme === id;
-                  return (
-                    <label
-                      key={id}
-                      className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100 ${
-                        checked
-                          ? 'border-neutral-900 dark:border-white'
-                          : 'border-neutral-200 dark:border-neutral-700'
-                      }`}
-                    >
+      <Tabs value={tab} onValueChange={setTab}>
+        <SectionTabList tabs={tabs} />
+        <form onSubmit={save} noValidate className="mt-4 space-y-4">
+          <SectionPanel value="dados">
+            <div className={`space-y-8 ${CARD}`}>
+              {adminView && (
+                <p className="rounded-xl bg-sun-100 p-3 text-sm text-neutral-900 dark:bg-sun-500/15 dark:text-neutral-100">
+                  Você é administradora. Nome, endereço, CNPJ, @ e responsável
+                  técnica só podem ser alterados pela responsável pela clínica.
+                </p>
+              )}
+              <fieldset disabled={adminView} className="space-y-8">
+                <section className="space-y-4">
+                  <h2 className={H2}>Dados da clínica</h2>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {text('name', 'Nome da clínica', {
+                      max: CLINIC_LIMITS.name,
+                    })}
+                    <div>
+                      {text('handle', 'Nome de usuário', {
+                        placeholder: 'clinica.fala',
+                        hint: 'A página fica em /@nome. Mesmas regras do perfil.',
+                      })}
+                      {handleStatus && !fields.handle && (
+                        <p
+                          role="status"
+                          className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
+                        >
+                          {handleStatus.text}
+                        </p>
+                      )}
+                      {data?.clinic.published &&
+                        normalizeHandle(form.handle) &&
+                        normalizeHandle(form.handle) !== data.clinic.handle && (
+                          <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
+                            {data.clinic.shortUrl
+                              ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
+                              : 'Ao trocar, o link antigo deixa de funcionar.'}
+                          </p>
+                        )}
+                    </div>
+                    {text('cnpj', 'CNPJ', {
+                      placeholder: '12.345.678/0001-95',
+                      hint: 'Usado para conferir a clínica. Aceita o CNPJ com letras.',
+                    })}
+                    <label className="flex items-start gap-3 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
                       <input
-                        type="radio"
-                        name="theme"
-                        value={id}
-                        checked={checked}
-                        onChange={() => set('theme', id)}
-                        className="h-4 w-4 accent-neutral-900"
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 accent-coral-700"
+                        checked={form.showCnpj}
+                        onChange={(e) => set('showCnpj', e.target.checked)}
                       />
-                      <span
-                        aria-hidden
-                        className="flex h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-neutral-200"
+                      Mostrar o CNPJ na página da clínica
+                    </label>
+                  </div>
+                </section>
+
+                <section className="space-y-4">
+                  <h2 className={H2}>Endereço</h2>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {text('cep', 'CEP', { placeholder: '89700-000' })}
+                    <div>
+                      <label htmlFor="clinic-uf" className={LABEL}>
+                        Estado
+                      </label>
+                      <select
+                        id="clinic-uf"
+                        className={`${inputClass} mt-1`}
+                        value={form.uf}
+                        onChange={(e) => {
+                          set('uf', e.target.value);
+                          set('cityIbgeCode', '');
+                        }}
                       >
-                        <span
-                          className="h-full w-1/2"
-                          style={{ background: t.primary }}
-                        />
-                        <span
-                          className="h-full w-1/2"
-                          style={{ background: t.soft }}
-                        />
-                      </span>
-                      {t.label}
-                    </label>
-                  );
-                })}
-              </div>
-              <FieldError messages={fields.theme} />
-            </fieldset>
-            <fieldset>
-              <legend className={LABEL}>Atendimentos</legend>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                Aparecem na página da clínica. Sem nenhum marcado, a seção não
-                aparece.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CLINIC_SERVICES.map((svc) => {
-                  const checked = form.services.includes(svc.id);
-                  return (
-                    <label
-                      key={svc.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
-                        checked
-                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
-                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-coral-700"
-                        checked={checked}
-                        onChange={(e) =>
-                          set(
-                            'services',
-                            e.target.checked
-                              ? [...form.services, svc.id]
-                              : form.services.filter((x) => x !== svc.id)
-                          )
-                        }
-                      />
-                      {svc.label}
-                    </label>
-                  );
-                })}
-              </div>
-              <FieldError messages={fields.services} />
-            </fieldset>
-            <fieldset>
-              <legend className={LABEL}>Quem a clínica atende</legend>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                Aparece no topo da página, por exemplo &ldquo;Fonoaudiologia
-                para crianças e adolescentes&rdquo;.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CLINIC_AGE_GROUPS.map((group) => {
-                  const checked = form.ageGroups.includes(group.id);
-                  return (
-                    <label
-                      key={group.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
-                        checked
-                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
-                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-coral-700"
-                        checked={checked}
-                        onChange={(e) =>
-                          set(
-                            'ageGroups',
-                            e.target.checked
-                              ? [...form.ageGroups, group.id]
-                              : form.ageGroups.filter((x) => x !== group.id)
-                          )
-                        }
-                      />
-                      {group.label}
-                    </label>
-                  );
-                })}
-              </div>
-              <FieldError messages={fields.ageGroups} />
-            </fieldset>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Tema, atendimentos, faixas etárias, logo e capa não passam por
-              nova aprovação.
-            </p>
-          </section>
-
-          <section className="space-y-4" aria-labelledby="sobre-clinica">
-            <h2 id="sobre-clinica" className={H2}>
-              Aba &ldquo;Sobre&rdquo;
-            </h2>
-            <div>
-              <label htmlFor="clinic-story" className={LABEL}>
-                Nossa história (opcional)
-              </label>
-              <textarea
-                id="clinic-story"
-                rows={6}
-                maxLength={STORY_MAX}
-                className={`${inputClass} mt-1 h-auto py-2`}
-                placeholder="Como a clínica começou, como vocês trabalham e o que é importante para a equipe."
-                value={form.story}
-                onChange={(e) => set('story', e.target.value)}
-              />
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                {form.story.length} de {STORY_MAX} caracteres. Siga o Código de
-                Ética: sem promessas de resultado, depoimentos ou preços.
-              </p>
-              <FieldError messages={fields.story} />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {text('foundedYear', 'Atendendo desde (ano)', {
-                placeholder: '2015',
-                max: 4,
-              })}
-              <fieldset disabled={adminView} className="contents">
-                {text('techLeadName', 'Responsável técnica', {
-                  hint: 'Nome e CRFa aparecem juntos na página.',
-                })}
-                {text('techLeadCrfa', 'CRFa da responsável', {
-                  placeholder: '3-11387',
-                })}
+                        <option value="">Escolha</option>
+                        {UFS.map((u) => (
+                          <option key={u.code} value={u.code}>
+                            {u.name}
+                          </option>
+                        ))}
+                      </select>
+                      <FieldError messages={fields.uf} />
+                    </div>
+                    <div>
+                      <label htmlFor="clinic-city" className={LABEL}>
+                        Cidade
+                      </label>
+                      <select
+                        id="clinic-city"
+                        className={`${inputClass} mt-1`}
+                        value={form.cityIbgeCode}
+                        disabled={!form.uf}
+                        onChange={(e) => set('cityIbgeCode', e.target.value)}
+                      >
+                        <option value="">Escolha</option>
+                        {cities.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      <FieldError messages={fields.cityIbgeCode} />
+                    </div>
+                    {text('neighborhood', 'Bairro', {
+                      max: CLINIC_LIMITS.neighborhood,
+                    })}
+                    {text('street', 'Rua', { max: CLINIC_LIMITS.street })}
+                    <div className="grid grid-cols-2 gap-4">
+                      {text('number', 'Número', {
+                        placeholder: '120 ou s/n',
+                        max: CLINIC_LIMITS.number,
+                      })}
+                      {text('complement', 'Complemento', {
+                        max: CLINIC_LIMITS.complement,
+                      })}
+                    </div>
+                  </div>
+                </section>
               </fieldset>
+
+              <section className="space-y-4">
+                <h2 className={H2}>Contato</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {text('whatsapp', 'WhatsApp', {
+                    placeholder: '(49) 99999-9999',
+                    type: 'tel',
+                  })}
+                  {text('phone', 'Telefone fixo (opcional)', {
+                    placeholder: '(49) 3442-0000',
+                    type: 'tel',
+                  })}
+                  {text('hours', 'Horário de atendimento', {
+                    placeholder: 'Seg. a sex., 8h às 18h',
+                    max: CLINIC_LIMITS.hours,
+                  })}
+                  {text('instagram', 'Instagram (opcional)', {
+                    placeholder: '@sua.clinica',
+                  })}
+                  {text('website', 'Site (opcional)', {
+                    placeholder: 'https://',
+                    type: 'url',
+                  })}
+                </div>
+              </section>
             </div>
-            {(form.techLeadName.trim() || form.techLeadCrfa.trim()) && (
-              <div>
-                <label className="flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
-                  <input
-                    id="clinic-techLeadAuthorized"
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-coral-700"
-                    checked={form.techLeadAuthorized}
-                    onChange={(e) =>
-                      set('techLeadAuthorized', e.target.checked)
-                    }
+          </SectionPanel>
+
+          <SectionPanel value="pagina">
+            {clinic ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {clinic && (
+                  <LogoCard
+                    clinic={clinic}
+                    busy={busy === 'logo'}
+                    onUpload={(file, csrf) => uploadImage('logo', file, csrf)}
                   />
-                  Declaro que a responsável técnica autorizou a publicação do
-                  nome e do CRFa dela na página da clínica.
-                </label>
-                <FieldError messages={fields.techLeadAuthorized} />
+                )}
+                {clinic && (
+                  <PhotosCard
+                    clinic={clinic}
+                    busy={busy === 'photo'}
+                    onChange={changePhotos}
+                  />
+                )}
+                {clinic && (
+                  <CoverCard
+                    clinic={clinic}
+                    busy={busy === 'cover'}
+                    onUpload={(file, csrf) => uploadImage('cover', file, csrf)}
+                  />
+                )}
               </div>
+            ) : (
+              <p
+                className={`text-sm text-neutral-600 dark:text-neutral-300 ${CARD}`}
+              >
+                Logo, capa e fotos ficam disponíveis depois de cadastrar a
+                clínica.
+              </p>
             )}
-            <fieldset>
-              <legend className={LABEL}>Estrutura</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CLINIC_AMENITIES.map((item) => {
-                  const checked = form.amenities.includes(item.id);
-                  return (
-                    <label
-                      key={item.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
-                        checked
-                          ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
-                          : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
-                      }`}
-                    >
+            <div className={`space-y-8 ${CARD}`}>
+              <section className="space-y-5" aria-labelledby="aparencia">
+                <h2 id="aparencia" className={H2}>
+                  Aparência
+                </h2>
+                <fieldset>
+                  <legend className={LABEL}>Tema da página</legend>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {CLINIC_THEMES.map((id) => {
+                      const t = THEMES[id];
+                      const checked = form.theme === id;
+                      return (
+                        <label
+                          key={id}
+                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100 ${
+                            checked
+                              ? 'border-neutral-900 dark:border-white'
+                              : 'border-neutral-200 dark:border-neutral-700'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="theme"
+                            value={id}
+                            checked={checked}
+                            onChange={() => set('theme', id)}
+                            className="h-4 w-4 accent-neutral-900"
+                          />
+                          <span
+                            aria-hidden
+                            className="flex h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-neutral-200"
+                          >
+                            <span
+                              className="h-full w-1/2"
+                              style={{ background: t.primary }}
+                            />
+                            <span
+                              className="h-full w-1/2"
+                              style={{ background: t.soft }}
+                            />
+                          </span>
+                          {t.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <FieldError messages={fields.theme} />
+                </fieldset>
+                <fieldset>
+                  <legend className={LABEL}>Atendimentos</legend>
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    Aparecem na página da clínica. Sem nenhum marcado, a seção
+                    não aparece.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {CLINIC_SERVICES.map((svc) => {
+                      const checked = form.services.includes(svc.id);
+                      return (
+                        <label
+                          key={svc.id}
+                          className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                            checked
+                              ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
+                              : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-coral-700"
+                            checked={checked}
+                            onChange={(e) =>
+                              set(
+                                'services',
+                                e.target.checked
+                                  ? [...form.services, svc.id]
+                                  : form.services.filter((x) => x !== svc.id)
+                              )
+                            }
+                          />
+                          {svc.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <FieldError messages={fields.services} />
+                </fieldset>
+                <fieldset>
+                  <legend className={LABEL}>Quem a clínica atende</legend>
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    Aparece no topo da página, por exemplo &ldquo;Fonoaudiologia
+                    para crianças e adolescentes&rdquo;.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {CLINIC_AGE_GROUPS.map((group) => {
+                      const checked = form.ageGroups.includes(group.id);
+                      return (
+                        <label
+                          key={group.id}
+                          className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                            checked
+                              ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
+                              : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-coral-700"
+                            checked={checked}
+                            onChange={(e) =>
+                              set(
+                                'ageGroups',
+                                e.target.checked
+                                  ? [...form.ageGroups, group.id]
+                                  : form.ageGroups.filter((x) => x !== group.id)
+                              )
+                            }
+                          />
+                          {group.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <FieldError messages={fields.ageGroups} />
+                </fieldset>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Tema, atendimentos, faixas etárias, logo e capa não passam por
+                  nova aprovação.
+                </p>
+              </section>
+
+              <section className="space-y-4" aria-labelledby="sobre-clinica">
+                <h2 id="sobre-clinica" className={H2}>
+                  Textos da página
+                </h2>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="clinic-bio"
+                    className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+                  >
+                    Apresentação curta
+                  </label>
+                  <textarea
+                    id="clinic-bio"
+                    rows={3}
+                    maxLength={CLINIC_LIMITS.bio}
+                    aria-describedby="clinic-bio-hint"
+                    className={`${inputClass} h-auto py-2`}
+                    placeholder="Em uma ou duas frases: o que a clínica atende e para quem."
+                    value={form.bio}
+                    onChange={(e) => set('bio', e.target.value)}
+                  />
+                  <p
+                    id="clinic-bio-hint"
+                    className={`text-xs ${form.bio.length > CLINIC_LIMITS.bio ? 'font-semibold text-coral-800 dark:text-coral-300' : 'text-neutral-500'}`}
+                  >
+                    {form.bio.length} de {CLINIC_LIMITS.bio} caracteres. Aparece
+                    logo abaixo da capa. O texto longo vai em &ldquo;Nossa
+                    história&rdquo;, sem repetir esta apresentação.
+                  </p>
+                  <FieldError messages={fields.bio} />
+                </div>
+
+                <div>
+                  <label htmlFor="clinic-story" className={LABEL}>
+                    Nossa história (opcional)
+                  </label>
+                  <textarea
+                    id="clinic-story"
+                    rows={6}
+                    maxLength={STORY_MAX}
+                    className={`${inputClass} mt-1 h-auto py-2`}
+                    placeholder="Como a clínica começou, como vocês trabalham e o que é importante para a equipe."
+                    value={form.story}
+                    onChange={(e) => set('story', e.target.value)}
+                  />
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {form.story.length} de {STORY_MAX} caracteres. Siga o Código
+                    de Ética: sem promessas de resultado, depoimentos ou preços.
+                  </p>
+                  <FieldError messages={fields.story} />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {text('foundedYear', 'Atendendo desde (ano)', {
+                    placeholder: '2015',
+                    max: 4,
+                  })}
+                  <fieldset disabled={adminView} className="contents">
+                    {text('techLeadName', 'Responsável técnica', {
+                      hint: 'Nome e CRFa aparecem juntos na página.',
+                    })}
+                    {text('techLeadCrfa', 'CRFa da responsável', {
+                      placeholder: '3-11387',
+                    })}
+                  </fieldset>
+                </div>
+                {(form.techLeadName.trim() || form.techLeadCrfa.trim()) && (
+                  <div>
+                    <label className="flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
                       <input
+                        id="clinic-techLeadAuthorized"
                         type="checkbox"
-                        className="h-4 w-4 accent-coral-700"
-                        checked={checked}
+                        className="mt-0.5 h-4 w-4 accent-coral-700"
+                        checked={form.techLeadAuthorized}
                         onChange={(e) =>
-                          set(
-                            'amenities',
-                            e.target.checked
-                              ? [...form.amenities, item.id]
-                              : form.amenities.filter((x) => x !== item.id)
-                          )
+                          set('techLeadAuthorized', e.target.checked)
                         }
                       />
-                      {item.label}
+                      Declaro que a responsável técnica autorizou a publicação
+                      do nome e do CRFa dela na página da clínica.
                     </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          </section>
+                    <FieldError messages={fields.techLeadAuthorized} />
+                  </div>
+                )}
+                <fieldset>
+                  <legend className={LABEL}>Estrutura</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {CLINIC_AMENITIES.map((item) => {
+                      const checked = form.amenities.includes(item.id);
+                      return (
+                        <label
+                          key={item.id}
+                          className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${
+                            checked
+                              ? 'border-coral-700 bg-coral-50 dark:bg-coral-900/30 text-coral-900 dark:text-coral-100'
+                              : 'border-neutral-200 text-neutral-700 dark:border-neutral-700 dark:text-neutral-200'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-coral-700"
+                            checked={checked}
+                            onChange={(e) =>
+                              set(
+                                'amenities',
+                                e.target.checked
+                                  ? [...form.amenities, item.id]
+                                  : form.amenities.filter((x) => x !== item.id)
+                              )
+                            }
+                          />
+                          {item.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              </section>
+            </div>
+          </SectionPanel>
 
-          <section className="space-y-2">
-            <h2 className={H2}>Sobre</h2>
-            <label
-              htmlFor="clinic-bio"
-              className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100"
-            >
-              Apresentação curta
-            </label>
-            <textarea
-              id="clinic-bio"
-              rows={3}
-              maxLength={CLINIC_LIMITS.bio}
-              aria-describedby="clinic-bio-hint"
-              className={`${inputClass} h-auto py-2`}
-              placeholder="Em uma ou duas frases: o que a clínica atende e para quem."
-              value={form.bio}
-              onChange={(e) => set('bio', e.target.value)}
-            />
-            <p
-              id="clinic-bio-hint"
-              className={`text-xs ${form.bio.length > CLINIC_LIMITS.bio ? 'font-semibold text-coral-800 dark:text-coral-300' : 'text-neutral-500'}`}
-            >
-              {form.bio.length} de {CLINIC_LIMITS.bio} caracteres. Aparece logo
-              abaixo da capa. O texto longo vai em &ldquo;Nossa história&rdquo;,
-              sem repetir esta apresentação.
-            </p>
-            <FieldError messages={fields.bio} />
-          </section>
-
-          <button
-            type="submit"
-            className={PRIMARY}
-            disabled={busy !== null}
-            aria-busy={busy === 'save'}
-          >
-            <BusyLabel busy={busy === 'save'} busyText="Salvando…">
-              {clinic ? 'Salvar alterações' : 'Cadastrar clínica'}
-            </BusyLabel>
-          </button>
+          <SaveBar
+            visible={!clinic || dirty}
+            busy={busy === 'save'}
+            saveText={clinic ? 'Salvar alterações' : 'Cadastrar clínica'}
+            message={
+              clinic ? undefined : 'Preencha Dados e Página para cadastrar.'
+            }
+            onDiscard={
+              data
+                ? () => {
+                    setForm(toForm(data.clinic));
+                    setFields({});
+                  }
+                : undefined
+            }
+          />
         </form>
 
-        {clinic &&
-          clinic.status === 'APPROVED' &&
-          !clinic.suspended &&
-          data && (
-            <ClinicTeam team={data.team} viewer={data.role} onChange={reload} />
-          )}
-        {clinic && isAccountHistoryEnabled() && (
-          <section className={`space-y-3 ${CARD}`} aria-labelledby="historico">
-            <h2 id="historico" className={H2}>
-              Histórico da clínica
-            </h2>
-            <AccountHistory
-              url="/api/painel/clinica/historico"
-              scope="clinic"
-              refreshOn={data}
-            />
-          </section>
-        )}
-        {clinic && clinic.status !== 'APPROVED' && (
-          <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:text-neutral-300 dark:bg-neutral-900">
-            Os convites para a equipe ficam disponíveis depois que a clínica for
-            aprovada.
-          </p>
-        )}
-      </div>
-
-      <aside className="space-y-4">
         {clinic && (
-          <div className={CARD}>
-            <h2 className={H2}>Publicação</h2>
-            <a
-              href={`/previa/clinica/${clinic.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${SECONDARY} mt-3 w-full`}
-            >
-              Ver prévia da página
-            </a>
-            {canSubmit ? (
-              <>
-                <label className="mt-3 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-coral-700"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                  />
-                  Confirmo que os dados são verdadeiros, que respondo por esta
-                  clínica e que eles podem ficar públicos no site.
-                </label>
-                <button
-                  type="button"
-                  className={`${PRIMARY} mt-4 w-full`}
-                  disabled={!consent || busy !== null}
-                  aria-busy={busy === 'submit'}
-                  onClick={submit}
-                >
-                  <BusyLabel busy={busy === 'submit'} busyText="Enviando…">
-                    {clinic.status === 'APPROVED'
-                      ? 'Colocar no ar'
-                      : 'Enviar para aprovação'}
-                  </BusyLabel>
-                </button>
-              </>
-            ) : (
-              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-                {clinic.status === 'PENDING_REVIEW'
-                  ? 'Em análise.'
-                  : clinic.suspended
-                    ? 'Suspensa.'
-                    : 'Publicada.'}
+          <SectionPanel value="equipe">
+            {clinic &&
+              clinic.status === 'APPROVED' &&
+              !clinic.suspended &&
+              data && (
+                <ClinicTeam
+                  team={data.team}
+                  viewer={data.role}
+                  onChange={() => reload(true)}
+                />
+              )}
+            {clinic && isAccountHistoryEnabled() && (
+              <section
+                className={`space-y-3 ${CARD}`}
+                aria-labelledby="historico"
+              >
+                <h2 id="historico" className={H2}>
+                  Histórico da clínica
+                </h2>
+                <AccountHistory
+                  url="/api/painel/clinica/historico"
+                  scope="clinic"
+                  refreshOn={data}
+                />
+              </section>
+            )}
+            {clinic && clinic.status !== 'APPROVED' && (
+              <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 dark:text-neutral-300 dark:bg-neutral-900">
+                Os convites para a equipe ficam disponíveis depois que a clínica
+                for aprovada.
               </p>
             )}
-            {clinic.published && clinic.status === 'APPROVED' && (
-              <button
-                type="button"
-                className={`${SECONDARY} mt-3 w-full`}
-                disabled={busy !== null}
-                aria-busy={busy === 'unpublish'}
-                onClick={unpublish}
-              >
-                <BusyLabel
-                  busy={busy === 'unpublish'}
-                  busyText="Tirando do ar…"
-                >
-                  Tirar do ar
-                </BusyLabel>
-              </button>
-            )}
-            {clinic.visible && (
-              <>
+          </SectionPanel>
+        )}
+        {clinic && (
+          <SectionPanel value="publicacao">
+            {clinic && (
+              <div className={CARD}>
+                <h2 className={H2}>Publicação</h2>
                 <a
-                  href={clinic.clinicUrl}
-                  className={`${SECONDARY} mt-3 w-full`}
+                  href={`/previa/clinica/${clinic.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className={`${SECONDARY} mt-3 w-full`}
                 >
-                  Ver página
+                  Ver prévia da página
                 </a>
-                <ShareProfileButton
-                  url={clinic.shortUrl ?? clinic.clinicUrl}
-                  title={`${clinic.name} · Fonoaudiologia`}
-                  label="Compartilhar página"
-                  className="mt-3 w-full"
+                {canSubmit ? (
+                  <>
+                    <label className="mt-3 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 accent-coral-700"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />
+                      Confirmo que os dados são verdadeiros, que respondo por
+                      esta clínica e que eles podem ficar públicos no site.
+                    </label>
+                    <button
+                      type="button"
+                      className={`${PRIMARY} mt-4 w-full`}
+                      disabled={!consent || dirty || busy !== null}
+                      aria-busy={busy === 'submit'}
+                      onClick={submit}
+                    >
+                      <BusyLabel busy={busy === 'submit'} busyText="Enviando…">
+                        {clinic.status === 'APPROVED'
+                          ? 'Colocar no ar'
+                          : 'Enviar para aprovação'}
+                      </BusyLabel>
+                    </button>
+                    {dirty && (
+                      <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                        Salve as alterações antes de enviar.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+                    {clinic.status === 'PENDING_REVIEW'
+                      ? 'Em análise.'
+                      : clinic.suspended
+                        ? 'Suspensa.'
+                        : 'Publicada.'}
+                  </p>
+                )}
+                {clinic.published && clinic.status === 'APPROVED' && (
+                  <button
+                    type="button"
+                    className={`${SECONDARY} mt-3 w-full`}
+                    disabled={busy !== null}
+                    aria-busy={busy === 'unpublish'}
+                    onClick={unpublish}
+                  >
+                    <BusyLabel
+                      busy={busy === 'unpublish'}
+                      busyText="Tirando do ar…"
+                    >
+                      Tirar do ar
+                    </BusyLabel>
+                  </button>
+                )}
+                {clinic.visible && (
+                  <>
+                    <a
+                      href={clinic.clinicUrl}
+                      className={`${SECONDARY} mt-3 w-full`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ver página
+                    </a>
+                    <ShareProfileButton
+                      url={clinic.shortUrl ?? clinic.clinicUrl}
+                      title={`${clinic.name} · Fonoaudiologia`}
+                      label="Compartilhar página"
+                      className="mt-3 w-full"
+                    />
+                  </>
+                )}
+              </div>
+            )}
+            {clinic?.visible && clinic.shortUrl && (
+              <>
+                <ShortLinkCard
+                  url={clinic.shortUrl}
+                  handle={clinic.handle}
+                  className={CARD}
+                />
+                <ClickStats
+                  endpoint="/api/painel/clinica/cliques"
+                  className={CARD}
                 />
               </>
             )}
-          </div>
+          </SectionPanel>
         )}
-        {clinic?.visible && clinic.shortUrl && (
-          <>
-            <ShortLinkCard
-              url={clinic.shortUrl}
-              handle={clinic.handle}
-              className={CARD}
-            />
-            <ClickStats
-              endpoint="/api/painel/clinica/cliques"
-              className={CARD}
-            />
-          </>
-        )}
-        {clinic && (
-          <LogoCard
-            clinic={clinic}
-            busy={busy === 'logo'}
-            onUpload={(file, csrf) => uploadImage('logo', file, csrf)}
-          />
-        )}
-        {clinic && (
-          <PhotosCard
-            clinic={clinic}
-            busy={busy === 'photo'}
-            onChange={changePhotos}
-          />
-        )}
-        {clinic && (
-          <CoverCard
-            clinic={clinic}
-            busy={busy === 'cover'}
-            onUpload={(file, csrf) => uploadImage('cover', file, csrf)}
-          />
-        )}
-      </aside>
+      </Tabs>
       {confirmDialog}
     </div>
   );

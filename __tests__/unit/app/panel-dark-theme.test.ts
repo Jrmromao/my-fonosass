@@ -9,6 +9,11 @@ import { readFileSync } from 'node:fs';
 
 const FILES = [
   'components/ui/use-confirm.tsx',
+  'components/panel/SaveBar.tsx',
+  'components/panel/SectionTabs.tsx',
+  'components/public-profile/profileFields.tsx',
+  'components/public-profile/ProfileSetup.tsx',
+  'components/public-profile/PublicationCard.tsx',
   'components/public-profile/PublicProfileForm.tsx',
   'components/public-profile/ClickStats.tsx',
   'components/public-profile/ProfileAvatar.tsx',
