@@ -34,6 +34,8 @@ const CLINIC_MEMBER_TYPES: AccountEventType[] = [
   'payment_resumed',
   'kept_own_subscription',
   'chose_free',
+  'role_granted',
+  'role_removed',
 ];
 
 /**
@@ -58,7 +60,10 @@ export async function getHistoryPage(
   const { rows, pagination } = await listAccountEvents(where, page);
   const meta = (value: unknown) => (value ?? {}) as EventMetadata;
   const ids = rows
-    .map((r) => meta(r.metadata).memberUserId)
+    .flatMap((r) => [
+      meta(r.metadata).memberUserId,
+      meta(r.metadata).actorUserId,
+    ])
     .filter((id): id is string => typeof id === 'string');
   const people = ids.length
     ? await prisma.user.findMany({
@@ -73,7 +78,8 @@ export async function getHistoryPage(
     label: eventLabel(
       r.type,
       meta(r.metadata),
-      names.get(String(meta(r.metadata).memberUserId)) ?? null
+      names.get(String(meta(r.metadata).memberUserId)) ?? null,
+      names.get(String(meta(r.metadata).actorUserId)) ?? null
     ),
     email: !r.emailStatus
       ? null

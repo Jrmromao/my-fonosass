@@ -289,9 +289,27 @@ export default function TermsPage() {
             apagado nem cobrado sem pedido dela.
           </p>
           <p>
-            Só a responsável altera os dados da clínica, convida ou remove
-            profissionais e vê o histórico da clínica.
+            A responsável pela clínica responde pela cobrança e pelos dados
+            legais. Ela pode tornar administradora uma profissional da equipe, e
+            desfazer isso quando quiser.
           </p>
+          <ul>
+            <li>
+              A administradora edita contato, horário, textos, fotos, logo, capa
+              e tema da página, convida (sem vaga paga) e remove profissionais,
+              e vê os nomes da equipe, os e-mails convidados, os cliques e o
+              histórico da clínica.
+            </li>
+            <li>
+              Só a responsável altera nome, endereço, CNPJ, nome de usuário e
+              responsável técnica, publica ou tira a página do ar, decide quem
+              paga e escolhe administradoras.
+            </li>
+            <li>
+              A administradora usa o que vê só para cuidar da clínica. A
+              responsável responde pelo que autorizar.
+            </li>
+          </ul>
         </Section>
       )}
 

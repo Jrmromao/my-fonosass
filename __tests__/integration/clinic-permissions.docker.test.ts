@@ -48,7 +48,15 @@ interface Case {
   query?: string;
 }
 
-const ids = { clinic: '', member: '', owner: '', pro: '', stranger: '' };
+const ids = {
+  clinic: '',
+  member: '',
+  owner: '',
+  pro: '',
+  stranger: '',
+  admin: '',
+  adminMember: '',
+};
 let png: Buffer;
 
 const json = (value: unknown) => () => JSON.stringify(value);
@@ -112,6 +120,41 @@ const RESPONSIBLE: Case[] = [
   { file: 'clinica/logo/route.ts', method: 'DELETE' },
   { file: 'clinica/cliques/route.ts', method: 'GET' },
   { file: 'clinica/historico/route.ts', method: 'GET' },
+  {
+    file: 'clinica/equipe/[memberId]/papel/route.ts',
+    method: 'PATCH',
+    body: json({ role: 'ADMIN' }),
+  },
+];
+
+/** What an administrator must still be refused: money, identity, roles. */
+const NOT_FOR_ADMIN: Case[] = [
+  {
+    file: 'clinica/enviar/route.ts',
+    method: 'POST',
+    body: json({ consent: true }),
+  },
+  { file: 'clinica/despublicar/route.ts', method: 'POST' },
+  {
+    file: 'clinica/convites/route.ts',
+    method: 'POST',
+    body: json({ email: 'x@example.com', billing: 'CLINIC' }),
+  },
+  {
+    file: 'clinica/equipe/[memberId]/route.ts',
+    method: 'PATCH',
+    body: json({ billing: 'CLINIC' }),
+  },
+  {
+    file: 'clinica/equipe/[memberId]/papel/route.ts',
+    method: 'PATCH',
+    body: json({ role: 'ADMIN' }),
+  },
+  {
+    file: 'clinica/route.ts',
+    method: 'PUT',
+    body: json({ ...CLINIC_DATA, handle: 'clinica.tomada' }),
+  },
 ];
 
 /** A member's own actions: a stranger must get nothing. */
@@ -180,6 +223,7 @@ beforeAll(async () => {
   ids.owner = (await user('owner')).id;
   ids.pro = (await user('pro')).id;
   ids.stranger = (await user('stranger')).id;
+  ids.admin = (await user('admin')).id;
   const clinic = await prisma.clinic.create({
     data: {
       ...CLINIC_DATA,
@@ -191,6 +235,18 @@ beforeAll(async () => {
     },
   });
   ids.clinic = clinic.id;
+  ids.adminMember = (
+    await prisma.clinicMember.create({
+      data: {
+        clinicId: clinic.id,
+        userId: ids.admin,
+        status: 'ACTIVE',
+        billing: 'SELF',
+        role: 'ADMIN',
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    })
+  ).id;
   ids.member = (
     await prisma.clinicMember.create({
       data: {
@@ -254,4 +310,37 @@ describe('clinic routes by role', () => {
       expect(await snapshot()).toEqual(before);
     }
   );
+
+  it.each(NOT_FOR_ADMIN.map((c) => [`${c.method} ${c.file}`, c] as const))(
+    'should refuse an administrator on %s',
+    async (_name, item) => {
+      mockUserId = ids.admin;
+      const before = await snapshot();
+      const response = await call(item);
+
+      expect(response.status).toBe(403);
+      expect(await snapshot()).toEqual(before);
+    }
+  );
+
+  it('should let an administrator read the clinic, without payment details', async () => {
+    mockUserId = ids.admin;
+    const response = await call({ file: 'clinica/route.ts', method: 'GET' });
+    const { data } = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.role).toBe('admin');
+    expect(data.clinic.handle).toBe('clinica.segura');
+    for (const member of data.team.members) {
+      expect(member.ownSubscriptionEndsAt).toBeNull();
+    }
+  });
+
+  it('should end the role together with the membership', async () => {
+    mockUserId = ids.admin;
+    await call({ file: 'clinicas/[id]/sair/route.ts', method: 'POST' });
+    const response = await call({ file: 'clinica/route.ts', method: 'GET' });
+
+    expect((await response.json()).data ?? null).toBeNull();
+  });
 });

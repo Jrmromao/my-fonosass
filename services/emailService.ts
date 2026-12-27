@@ -585,6 +585,32 @@ export class EmailService {
     });
   }
 
+  /** The responsible made her an administrator of the clinic, or undid it. */
+  static async sendClinicRoleChanged(input: {
+    to: string;
+    userName: string;
+    clinicName: string;
+    granted: boolean;
+  }) {
+    const clinic = escapeHtml(input.clinicName);
+    return sendFromEliane('Clinic role changed', {
+      to: input.to,
+      subject: input.granted
+        ? `Você agora é administradora da ${input.clinicName}`
+        : `Você deixou de ser administradora da ${input.clinicName}`,
+      html: baseTemplate(`
+        ${greeting(input.userName)}
+        <p>${
+          input.granted
+            ? `Agora você ajuda a cuidar da página e da equipe da <strong>${clinic}</strong>. O que envolve pagamento e os dados legais continua só com a responsável.`
+            : `Você não é mais administradora da <strong>${clinic}</strong>. Nada muda no seu acesso nem na sua presença na equipe.`
+        }</p>
+        ${input.granted ? button(`${APP_URL}/painel/clinica`, 'Abrir a clínica') : ''}
+        ${SIGNATURE}
+      `),
+    });
+  }
+
   /** A renewal charge failed. */
   static async sendPaymentFailed(userEmail: string, userName: string) {
     return sendFromEliane('Payment failed', {

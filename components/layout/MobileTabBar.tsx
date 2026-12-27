@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsClinicAdministrator } from '@/lib/clinics/useIsClinicAdministrator';
 import { LogoutConfirmDialog } from '@/components/layout/LogoutConfirmDialog';
 import { ReportIssueButton } from '@/components/layout/ReportIssueButton';
 import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
@@ -108,9 +109,11 @@ export function MobileTabBar() {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const isAdmin = role === 'ADMIN';
+  const administersClinic = useIsClinicAdministrator();
   // Until registration opens, only admins see the clinic panel.
   const visibleMore =
-    isClinicsEnabled() && (isClinicRegistrationOpen() || isAdmin)
+    isClinicsEnabled() &&
+    (isClinicRegistrationOpen() || isAdmin || administersClinic)
       ? [...moreItems, clinicItem]
       : moreItems;
   // "Mais" is the current tab on pages that only it links to.

@@ -1,4 +1,4 @@
-import { findOwnClinic, requireClinic } from './permissions';
+import { findManagedClinic, requireClinic } from './permissions';
 import { recordAccountEvent } from '@/lib/account/history';
 import type { AccountEventType } from '@/lib/account/eventTypes';
 import 'server-only';
@@ -52,12 +52,19 @@ const SENSITIVE_FIELDS = [
   'cityIbgeCode',
 ] as const;
 
-export async function getOwnClinic(ownerId: string): Promise<Clinic | null> {
-  return findOwnClinic(ownerId);
+/** The clinic this user runs (responsible or administrator), or null. */
+export async function getOwnClinic(userId: string): Promise<Clinic | null> {
+  return (await findManagedClinic(userId))?.clinic ?? null;
 }
 
-const requireOwnClinic = (ownerId: string): Promise<Clinic> =>
-  requireClinic(ownerId, 'edit');
+// Fields an administrator cannot change: who the clinic legally is.
+const IDENTITY_FIELDS = [
+  ...SENSITIVE_FIELDS,
+  'complement',
+  'showCnpj',
+  'techLeadName',
+  'techLeadCrfa',
+] as const;
 
 /**
  * Create or update the owner's clinic (R1). An approved clinic stays live
@@ -94,7 +101,25 @@ export async function saveClinic(
     amenities: knownAmenities(input.amenities),
     ageGroups: knownAgeGroups(input.ageGroups),
   };
-  const before = await getOwnClinic(ownerId);
+  const managed = await findManagedClinic(ownerId);
+  const before = managed?.clinic ?? null;
+  const responsibleId = before?.ownerId ?? ownerId;
+  // An administrator edits the clinic she helps run and nothing else.
+  if (managed?.role === 'admin') {
+    if (IDENTITY_FIELDS.some((field) => before![field] !== data[field])) {
+      throw new ClinicError(
+        403,
+        'Só a responsável pode alterar nome, endereço, CNPJ, @ e responsável técnica.'
+      );
+    }
+  } else if (
+    !managed &&
+    (await prisma.clinicMember.count({
+      where: { userId: ownerId, role: 'ADMIN', status: 'ACTIVE' },
+    })) > 0
+  ) {
+    throw new ClinicError(409, 'Você já administra outra clínica.');
+  }
   // Kept while the same person stays; a new name or CRFa is a new declaration.
   const sameTechLead =
     before?.techLeadName === data.techLeadName &&
@@ -110,8 +135,8 @@ export async function saveClinic(
   try {
     const clinic = await prisma.$transaction(async (tx) => {
       const saved = await tx.clinic.upsert({
-        where: { ownerId },
-        create: { ownerId, ...data, techLeadDeclaredAt },
+        where: { ownerId: responsibleId },
+        create: { ownerId: responsibleId, ...data, techLeadDeclaredAt },
         update: {
           ...data,
           techLeadDeclaredAt,
@@ -125,9 +150,12 @@ export async function saveClinic(
       return saved;
     });
     await recordAccountEvent({
-      userId: ownerId,
+      userId: responsibleId,
       clinicId: clinic.id,
       type: 'clinic_page_updated',
+      ...(responsibleId !== ownerId
+        ? { metadata: { actorUserId: ownerId } }
+        : {}),
     });
     return { clinic, previousHandle: before?.handle ?? null };
   } catch (error) {
@@ -156,7 +184,7 @@ export async function isClinicHandleAvailable(
  * Consent is recorded every time.
  */
 export async function submitClinic(ownerId: string): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'publish');
   if (clinic.suspended) {
     throw new ClinicError(
       403,
@@ -190,7 +218,7 @@ export async function submitClinic(ownerId: string): Promise<Clinic> {
 
 /** Take the page offline (R2). The team keeps its access. */
 export async function unpublishClinic(ownerId: string): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'publish');
   const updated = await prisma.clinic.update({
     where: { id: clinic.id },
     data: { published: false },
@@ -414,7 +442,7 @@ async function deleteLogoObject(key: string): Promise<void> {
 }
 
 export async function setLogo(ownerId: string, bytes: Buffer): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'edit');
   const image = await processPhoto(bytes);
   const key = newLogoKey(clinic.id);
   await S3Service.getInstance().uploadFile(key, image, 'image/webp');
@@ -448,7 +476,7 @@ export async function setCover(
   ownerId: string,
   bytes: Buffer
 ): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'edit');
   const image = await processCover(bytes);
   const key = newCoverKey(clinic.id);
   await S3Service.getInstance().uploadFile(key, image, 'image/webp');
@@ -815,7 +843,9 @@ export async function previewAccess(
   ]);
   if (!user || !clinic) return null;
   const isOwner = clinic.ownerId === user.id;
-  return user.role === 'ADMIN' || isOwner
+  const administers =
+    !isOwner && (await findManagedClinic(user.id))?.clinic.id === clinic.id;
+  return user.role === 'ADMIN' || isOwner || administers
     ? { clinicId: clinic.id, isOwner }
     : null;
 }
@@ -886,7 +916,7 @@ export async function addSpacePhoto(
   ownerId: string,
   bytes: Buffer
 ): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'edit');
   if (clinic.photoKeys.length >= MAX_CLINIC_PHOTOS) {
     throw new ClinicError(422, TOO_MANY_PHOTOS);
   }
@@ -919,7 +949,7 @@ export async function removeSpacePhoto(
   ownerId: string,
   photoId: string
 ): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'edit');
   const key = clinic.photoKeys.find((k) => spacePhotoId(k) === photoId);
   if (!key) throw new ClinicError(404, 'Foto não encontrada.');
   const updated = await prisma.clinic.update({
@@ -939,7 +969,7 @@ export async function reorderSpacePhotos(
   ownerId: string,
   order: string[]
 ): Promise<Clinic> {
-  const clinic = await requireOwnClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'edit');
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "public"."clinics" WHERE "id" = ${clinic.id} FOR UPDATE`;
     const { photoKeys } = await tx.clinic.findUniqueOrThrow({

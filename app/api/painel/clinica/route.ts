@@ -8,11 +8,8 @@ import {
   guardClinicRoute,
 } from '@/lib/clinics/routeGuard';
 import { clinicInputSchema } from '@/lib/clinics/schema';
-import {
-  getOwnClinic,
-  isClinicVisible,
-  saveClinic,
-} from '@/lib/clinics/service';
+import { findManagedClinic } from '@/lib/clinics/permissions';
+import { isClinicVisible, saveClinic } from '@/lib/clinics/service';
 import { HANDLE_TAKEN } from '@/lib/clinics/errors';
 import { getTeam } from '@/lib/clinics/team';
 import type { NextRequest } from 'next/server';
@@ -27,14 +24,15 @@ export async function GET(request: NextRequest) {
   });
   if ('response' in guard) return guard.response;
   try {
-    const clinic = await getOwnClinic(guard.user.id);
-    if (!clinic) return apiOk(null, { noStore: true });
+    const managed = await findManagedClinic(guard.user.id);
+    if (!managed) return apiOk(null, { noStore: true });
+    const { clinic, role } = managed;
     const [visible, team] = await Promise.all([
       isClinicVisible(clinic.id),
-      getTeam(clinic.id),
+      getTeam(clinic.id, role),
     ]);
     return apiOk(
-      { clinic: toClinicOwnerView(clinic, visible), team },
+      { clinic: toClinicOwnerView(clinic, visible), team, role },
       { noStore: true }
     );
   } catch (error) {

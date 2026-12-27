@@ -830,6 +830,8 @@ model ClinicMember {
   /// SHA-256 (hex) do token do link do convite.
   tokenHash           String?             @unique
   status              ClinicMemberStatus  @default(INVITED)
+  /// ADMIN helps run the clinic (docs/specs/clinica-papeis); never billing.
+  role         ClinicRole         @default(PROFESSIONAL)
   billing             ClinicBilling       @default(CLINIC)
   /// "Só vincular" -> "A clínica paga" aguardando o aceite da profissional.
   pendingBilling      ClinicBilling?
@@ -953,4 +955,9 @@ enum EmailStatus {
   PENDING
   SENT
   FAILED
+}
+
+enum ClinicRole {
+  PROFESSIONAL
+  ADMIN
 }

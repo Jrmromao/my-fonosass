@@ -10,7 +10,7 @@ import type { NextRequest } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 /**
- * The clinic's history, for the person responsible only (R6). A lapsed
+ * The clinic's history, for the responsible and administrators (R3). A lapsed
  * subscription does not hide it: it is where she sees what happened.
  */
 export async function GET(request: NextRequest) {

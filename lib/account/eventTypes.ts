@@ -8,8 +8,15 @@ export type EventMetadata = Record<string, string | number | boolean | null>;
 interface EventType {
   /** Billing and access events are kept 5 years, the rest 12 months. */
   billing: boolean;
-  /** `name` is the professional, looked up when the history is read. */
-  label: (meta: EventMetadata, name: string | null) => string;
+  /**
+   * `name` is the professional the event is about; `actor` the administrator
+   * who did it. Both are looked up when the history is read.
+   */
+  label: (
+    meta: EventMetadata,
+    name: string | null,
+    actor?: string | null
+  ) => string;
 }
 
 const date = (value: unknown): string =>
@@ -31,6 +38,7 @@ const clinic = (meta: EventMetadata) =>
   typeof meta.clinicName === 'string' ? meta.clinicName : 'clínica';
 
 const who = (name: string | null) => name ?? 'Uma profissional';
+const by = (actor?: string | null) => (actor ? ` (por ${actor})` : '');
 
 export const EVENT_TYPES = {
   subscription_started: {
@@ -116,10 +124,26 @@ export const EVENT_TYPES = {
     billing: true,
     label: () => 'Você escolheu continuar com a conta gratuita',
   },
-  // The clinic's own history, read by the person responsible.
+  role_granted: {
+    billing: false,
+    label: (m) => `Você agora é administradora da ${clinic(m)}`,
+  },
+  role_removed: {
+    billing: false,
+    label: (m) => `Você deixou de ser administradora da ${clinic(m)}`,
+  },
+  // The clinic's own history, read by the responsible and administrators.
+  clinic_role_granted: {
+    billing: false,
+    label: (_m, name) => `${who(name)} agora é administradora`,
+  },
+  clinic_role_removed: {
+    billing: false,
+    label: (_m, name) => `${who(name)} deixou de ser administradora`,
+  },
   clinic_invite_sent: {
     billing: false,
-    label: () => 'Convite enviado',
+    label: (_m, _name, actor) => `Convite enviado${by(actor)}`,
   },
   clinic_member_joined: {
     billing: true,
@@ -132,7 +156,8 @@ export const EVENT_TYPES = {
   },
   clinic_member_removed: {
     billing: true,
-    label: (_m, name) => `${who(name)} foi removida da equipe`,
+    label: (_m, name, actor) =>
+      `${who(name)} foi removida da equipe${by(actor)}`,
   },
   clinic_billing_changed: {
     billing: true,
@@ -143,7 +168,8 @@ export const EVENT_TYPES = {
   },
   clinic_page_updated: {
     billing: false,
-    label: () => 'Dados da página da clínica alterados',
+    label: (_m, _name, actor) =>
+      `Dados da página da clínica alterados${by(actor)}`,
   },
   clinic_submitted: {
     billing: false,
@@ -169,10 +195,11 @@ export type AccountEventType = keyof typeof EVENT_TYPES;
 export function eventLabel(
   type: string,
   meta: EventMetadata,
-  name: string | null = null
+  name: string | null = null,
+  actor: string | null = null
 ): string {
   const known = (EVENT_TYPES as Record<string, EventType>)[type];
-  return known ? known.label(meta, name) : 'Atualização da conta';
+  return known ? known.label(meta, name, actor) : 'Atualização da conta';
 }
 
 export function typesByRetention(billing: boolean): AccountEventType[] {

@@ -56,6 +56,7 @@ import { ClinicTeam } from './ClinicTeam';
 interface PanelData {
   clinic: ClinicOwnerView;
   team: TeamView;
+  role: 'responsible' | 'admin';
 }
 
 interface FormState {
@@ -490,7 +491,11 @@ export function ClinicPanel() {
   }
 
   const clinic = data?.clinic ?? null;
+  // An administrator edits and manages the team; identity and publishing stay
+  // with the responsible. The server enforces it either way.
+  const adminView = data?.role === 'admin';
   const canSubmit =
+    !adminView &&
     !!clinic &&
     !clinic.suspended &&
     clinic.status !== 'PENDING_REVIEW' &&
@@ -538,110 +543,118 @@ export function ClinicPanel() {
         {clinic && <StatusBanner clinic={clinic} />}
 
         <form onSubmit={save} noValidate className={`space-y-8 ${CARD}`}>
-          <section className="space-y-4">
-            <h2 className={H2}>Dados da clínica</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {text('name', 'Nome da clínica', { max: CLINIC_LIMITS.name })}
-              <div>
-                {text('handle', 'Nome de usuário', {
-                  placeholder: 'clinica.fala',
-                  hint: 'A página fica em /@nome. Mesmas regras do perfil.',
-                })}
-                {handleStatus && !fields.handle && (
-                  <p
-                    role="status"
-                    className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
-                  >
-                    {handleStatus.text}
-                  </p>
-                )}
-                {data?.clinic.published &&
-                  normalizeHandle(form.handle) &&
-                  normalizeHandle(form.handle) !== data.clinic.handle && (
-                    <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
-                      {data.clinic.shortUrl
-                        ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
-                        : 'Ao trocar, o link antigo deixa de funcionar.'}
+          {adminView && (
+            <p className="rounded-xl bg-sun-100 p-3 text-sm text-neutral-900 dark:bg-sun-500/15 dark:text-neutral-100">
+              Você é administradora. Nome, endereço, CNPJ, @ e responsável
+              técnica só podem ser alterados pela responsável pela clínica.
+            </p>
+          )}
+          <fieldset disabled={adminView} className="space-y-8">
+            <section className="space-y-4">
+              <h2 className={H2}>Dados da clínica</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {text('name', 'Nome da clínica', { max: CLINIC_LIMITS.name })}
+                <div>
+                  {text('handle', 'Nome de usuário', {
+                    placeholder: 'clinica.fala',
+                    hint: 'A página fica em /@nome. Mesmas regras do perfil.',
+                  })}
+                  {handleStatus && !fields.handle && (
+                    <p
+                      role="status"
+                      className={`mt-1 text-sm ${handleStatus.tone === 'ok' ? 'text-neutral-700 dark:text-neutral-200' : 'text-coral-800 dark:text-coral-300'}`}
+                    >
+                      {handleStatus.text}
                     </p>
                   )}
+                  {data?.clinic.published &&
+                    normalizeHandle(form.handle) &&
+                    normalizeHandle(form.handle) !== data.clinic.handle && (
+                      <p className="mt-1 text-sm text-coral-800 dark:text-coral-300">
+                        {data.clinic.shortUrl
+                          ? 'Ao trocar, o link antigo (inclusive o link curto) deixa de funcionar e a contagem de cliques recomeça.'
+                          : 'Ao trocar, o link antigo deixa de funcionar.'}
+                      </p>
+                    )}
+                </div>
+                {text('cnpj', 'CNPJ', {
+                  placeholder: '12.345.678/0001-95',
+                  hint: 'Usado para conferir a clínica. Aceita o CNPJ com letras.',
+                })}
+                <label className="flex items-start gap-3 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-coral-700"
+                    checked={form.showCnpj}
+                    onChange={(e) => set('showCnpj', e.target.checked)}
+                  />
+                  Mostrar o CNPJ na página da clínica
+                </label>
               </div>
-              {text('cnpj', 'CNPJ', {
-                placeholder: '12.345.678/0001-95',
-                hint: 'Usado para conferir a clínica. Aceita o CNPJ com letras.',
-              })}
-              <label className="flex items-start gap-3 self-end pb-2 text-sm text-neutral-700 dark:text-neutral-200">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-4 w-4 accent-coral-700"
-                  checked={form.showCnpj}
-                  onChange={(e) => set('showCnpj', e.target.checked)}
-                />
-                Mostrar o CNPJ na página da clínica
-              </label>
-            </div>
-          </section>
+            </section>
 
-          <section className="space-y-4">
-            <h2 className={H2}>Endereço</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {text('cep', 'CEP', { placeholder: '89700-000' })}
-              <div>
-                <label htmlFor="clinic-uf" className={LABEL}>
-                  Estado
-                </label>
-                <select
-                  id="clinic-uf"
-                  className={`${inputClass} mt-1`}
-                  value={form.uf}
-                  onChange={(e) => {
-                    set('uf', e.target.value);
-                    set('cityIbgeCode', '');
-                  }}
-                >
-                  <option value="">Escolha</option>
-                  {UFS.map((u) => (
-                    <option key={u.code} value={u.code}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError messages={fields.uf} />
-              </div>
-              <div>
-                <label htmlFor="clinic-city" className={LABEL}>
-                  Cidade
-                </label>
-                <select
-                  id="clinic-city"
-                  className={`${inputClass} mt-1`}
-                  value={form.cityIbgeCode}
-                  disabled={!form.uf}
-                  onChange={(e) => set('cityIbgeCode', e.target.value)}
-                >
-                  <option value="">Escolha</option>
-                  {cities.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError messages={fields.cityIbgeCode} />
-              </div>
-              {text('neighborhood', 'Bairro', {
-                max: CLINIC_LIMITS.neighborhood,
-              })}
-              {text('street', 'Rua', { max: CLINIC_LIMITS.street })}
-              <div className="grid grid-cols-2 gap-4">
-                {text('number', 'Número', {
-                  placeholder: '120 ou s/n',
-                  max: CLINIC_LIMITS.number,
+            <section className="space-y-4">
+              <h2 className={H2}>Endereço</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {text('cep', 'CEP', { placeholder: '89700-000' })}
+                <div>
+                  <label htmlFor="clinic-uf" className={LABEL}>
+                    Estado
+                  </label>
+                  <select
+                    id="clinic-uf"
+                    className={`${inputClass} mt-1`}
+                    value={form.uf}
+                    onChange={(e) => {
+                      set('uf', e.target.value);
+                      set('cityIbgeCode', '');
+                    }}
+                  >
+                    <option value="">Escolha</option>
+                    {UFS.map((u) => (
+                      <option key={u.code} value={u.code}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError messages={fields.uf} />
+                </div>
+                <div>
+                  <label htmlFor="clinic-city" className={LABEL}>
+                    Cidade
+                  </label>
+                  <select
+                    id="clinic-city"
+                    className={`${inputClass} mt-1`}
+                    value={form.cityIbgeCode}
+                    disabled={!form.uf}
+                    onChange={(e) => set('cityIbgeCode', e.target.value)}
+                  >
+                    <option value="">Escolha</option>
+                    {cities.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError messages={fields.cityIbgeCode} />
+                </div>
+                {text('neighborhood', 'Bairro', {
+                  max: CLINIC_LIMITS.neighborhood,
                 })}
-                {text('complement', 'Complemento', {
-                  max: CLINIC_LIMITS.complement,
-                })}
+                {text('street', 'Rua', { max: CLINIC_LIMITS.street })}
+                <div className="grid grid-cols-2 gap-4">
+                  {text('number', 'Número', {
+                    placeholder: '120 ou s/n',
+                    max: CLINIC_LIMITS.number,
+                  })}
+                  {text('complement', 'Complemento', {
+                    max: CLINIC_LIMITS.complement,
+                  })}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          </fieldset>
 
           <section className="space-y-4">
             <h2 className={H2}>Contato</h2>
@@ -825,12 +838,14 @@ export function ClinicPanel() {
                 placeholder: '2015',
                 max: 4,
               })}
-              {text('techLeadName', 'Responsável técnica', {
-                hint: 'Nome e CRFa aparecem juntos na página.',
-              })}
-              {text('techLeadCrfa', 'CRFa da responsável', {
-                placeholder: '3-11387',
-              })}
+              <fieldset disabled={adminView} className="contents">
+                {text('techLeadName', 'Responsável técnica', {
+                  hint: 'Nome e CRFa aparecem juntos na página.',
+                })}
+                {text('techLeadCrfa', 'CRFa da responsável', {
+                  placeholder: '3-11387',
+                })}
+              </fieldset>
             </div>
             {(form.techLeadName.trim() || form.techLeadCrfa.trim()) && (
               <div>
@@ -929,7 +944,9 @@ export function ClinicPanel() {
         {clinic &&
           clinic.status === 'APPROVED' &&
           !clinic.suspended &&
-          data && <ClinicTeam team={data.team} onChange={reload} />}
+          data && (
+            <ClinicTeam team={data.team} viewer={data.role} onChange={reload} />
+          )}
         {clinic && isAccountHistoryEnabled() && (
           <section className={`space-y-3 ${CARD}`} aria-labelledby="historico">
             <h2 id="historico" className={H2}>
