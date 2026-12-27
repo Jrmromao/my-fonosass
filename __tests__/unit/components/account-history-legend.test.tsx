@@ -45,9 +45,11 @@ describe('AccountHistory refresh', () => {
     ok: true,
     json: async () => ({
       success: true,
-      data: [
-        { id: label, createdAt: '2027-01-01T12:00:00Z', label, email: null },
-      ],
+      data: {
+        items: [
+          { id: label, createdAt: '2027-01-01T12:00:00Z', label, email: null },
+        ],
+      },
     }),
   });
   const tick = (ms: number) =>
@@ -82,5 +84,36 @@ describe('AccountHistory refresh', () => {
     await tick(HISTORY_REFRESH_MS + 50);
     expect(screen.getByText('Novidade')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('AccountHistory clinic legend', () => {
+  const originalFetch = global.fetch;
+  const originalEnv = { ...process.env };
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env = { ...originalEnv };
+  });
+
+  const withRelation = async (hasClinic: boolean) => {
+    process.env.NEXT_PUBLIC_PUBLIC_PROFILE_ENABLED = 'true';
+    process.env.NEXT_PUBLIC_CLINICS_ENABLED = 'true';
+    global.fetch = (async () => ({
+      ok: true,
+      json: async () => ({ success: true, data: { items: [], hasClinic } }),
+    })) as unknown as typeof fetch;
+    show();
+    await screen.findByText('Ainda não há nada no histórico.');
+  };
+
+  it('should leave clinics out for someone who has none', async () => {
+    await withRelation(false);
+    expect(screen.getByText('Sua assinatura')).toBeInTheDocument();
+    expect(screen.queryByText(/Seu vínculo com clínicas/)).toBeNull();
+  });
+
+  it('should show them apart for a professional in a clinic', async () => {
+    await withRelation(true);
+    expect(screen.getByText('Seu vínculo com clínicas')).toBeInTheDocument();
   });
 });

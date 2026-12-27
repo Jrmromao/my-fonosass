@@ -17,6 +17,7 @@ jest.mock('@/lib/account/historyView', () => {
       .object({ page: z.coerce.number().int().min(1).default(1) })
       .strict(),
     getHistoryPage: (w: unknown, p: number) => mockList(w, p),
+    hasClinicRelation: async () => false,
   };
 });
 

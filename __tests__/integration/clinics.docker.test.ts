@@ -1193,6 +1193,11 @@ describe('clínicas (real DB)', () => {
           'clinic_member_removed',
         ])
       );
+      const { hasClinicRelation } = await import('@/lib/account/historyView');
+      expect(await hasClinicRelation(pro.id)).toBe(true);
+      expect(await hasClinicRelation((await makeUser()).id)).toBe(false);
+      // Running a clinic is not being in its team.
+      expect(await hasClinicRelation(owner.id)).toBe(false);
       // Nothing about her own payments reaches the clinic.
       expect(theirs.filter((t) => t.startsWith('payment_'))).toEqual([]);
 

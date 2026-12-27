@@ -1,4 +1,8 @@
-import { getHistoryPage, historyQuerySchema } from '@/lib/account/historyView';
+import {
+  getHistoryPage,
+  hasClinicRelation,
+  historyQuerySchema,
+} from '@/lib/account/historyView';
 import { apiError, apiOk } from '@/lib/api/response';
 import { getOrCreateDbUser } from '@/lib/auth/dbUser';
 import { logger } from '@/lib/logger';
@@ -27,11 +31,11 @@ export async function GET(request: NextRequest) {
     if (!user) {
       return apiError('Usuário não encontrado.', 404, { noStore: true });
     }
-    const { items, pagination } = await getHistoryPage(
-      { userId: user.id, clinicId: null },
-      query.data.page
-    );
-    return apiOk(items, { noStore: true, pagination });
+    const [{ items, pagination }, hasClinic] = await Promise.all([
+      getHistoryPage({ userId: user.id, clinicId: null }, query.data.page),
+      hasClinicRelation(user.id),
+    ]);
+    return apiOk({ items, hasClinic }, { noStore: true, pagination });
   } catch (error) {
     logger.error('account-history', 'Failed to list history', error);
     return apiError('Não foi possível carregar o histórico.', 500, {
