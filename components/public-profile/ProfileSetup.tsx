@@ -1,18 +1,15 @@
 'use client';
 
-import { BusyLabel } from '@/components/ui/busy-label';
+import { SetupShell } from '@/components/panel/SetupShell';
 import { handleProblem, normalizeHandle } from '@/lib/public-profile/handle';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   AgeGroupsField,
   type FieldsProps,
   type FormState,
-  focusRing,
   IdentityFields,
   LocationFields,
   ModalitiesField,
-  PRIMARY,
-  SECONDARY,
   SpecialtiesField,
   WhatsAppField,
 } from './profileFields';
@@ -86,22 +83,10 @@ export function ProfileSetup({
 }) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
-  const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
   const { title, hint } = STEPS[step];
   const last = step === STEPS.length - 1;
   const fields = { ...props.fields, ...errors };
   const shared = { ...props, fields };
-
-  // Screen readers and keyboard users land on the new step.
-  useEffect(() => {
-    if (moved.current) heading.current?.focus();
-  }, [step]);
-
-  const go = (next: number) => {
-    moved.current = true;
-    setStep(next);
-  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,97 +96,46 @@ export function ProfileSetup({
     }
     setErrors(missing);
     if (Object.keys(missing).length) return;
-    if (!last) return go(step + 1);
+    if (!last) return setStep(step + 1);
     const refused = await onCreate();
     const bad = STEPS.findIndex((s) => s.keys.some((k) => refused?.[k]));
-    if (bad >= 0) go(bad);
+    if (bad >= 0) setStep(bad);
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6">
-      <form
-        onSubmit={submit}
-        noValidate
-        className="space-y-6 rounded-3xl bg-white p-6 dark:bg-neutral-900 sm:p-8"
-      >
-        <div>
-          <p className="text-sm font-semibold text-coral-800 dark:text-coral-300">
-            Passo {step + 1} de {STEPS.length}
+    <SetupShell
+      label="Criação do perfil"
+      step={step}
+      total={STEPS.length}
+      title={title}
+      hint={hint}
+      busy={busy}
+      submitText={last ? 'Criar perfil' : 'Continuar'}
+      onSubmit={submit}
+      onBack={() => setStep(step - 1)}
+    >
+      {step === 0 && <IdentityFields {...shared} />}
+      {step === 1 && (
+        <>
+          <LocationFields {...shared} />
+          <ModalitiesField {...shared} />
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <SpecialtiesField {...shared} />
+          <AgeGroupsField {...shared} />
+        </>
+      )}
+      {last && (
+        <>
+          <WhatsAppField {...shared} />
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Foto, apresentação e redes sociais você completa depois. Nada fica
+            público antes de você publicar.
           </p>
-          <div
-            role="progressbar"
-            aria-label="Criação do perfil"
-            aria-valuemin={1}
-            aria-valuemax={STEPS.length}
-            aria-valuenow={step + 1}
-            className="mt-2 flex gap-1.5"
-          >
-            {STEPS.map((s, i) => (
-              <span
-                key={s.title}
-                className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-coral-700' : 'bg-neutral-200 dark:bg-neutral-700'}`}
-              />
-            ))}
-          </div>
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="mt-4 font-display text-2xl font-bold text-neutral-900 focus:outline-none dark:text-neutral-100"
-          >
-            {title}
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-            {hint}
-          </p>
-        </div>
-
-        {step === 0 && <IdentityFields {...shared} />}
-        {step === 1 && (
-          <>
-            <LocationFields {...shared} />
-            <ModalitiesField {...shared} />
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <SpecialtiesField {...shared} />
-            <AgeGroupsField {...shared} />
-          </>
-        )}
-        {last && (
-          <>
-            <WhatsAppField {...shared} />
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
-              Foto, apresentação e redes sociais você completa depois. Nada fica
-              público antes de você publicar.
-            </p>
-          </>
-        )}
-
-        <div className="flex items-center justify-between gap-3">
-          {step > 0 ? (
-            <button
-              type="button"
-              className={SECONDARY}
-              onClick={() => go(step - 1)}
-            >
-              Voltar
-            </button>
-          ) : (
-            <span />
-          )}
-          <button
-            type="submit"
-            className={`${PRIMARY} ${focusRing}`}
-            disabled={busy}
-            aria-busy={busy}
-          >
-            <BusyLabel busy={busy} busyText="Criando…">
-              {last ? 'Criar perfil' : 'Continuar'}
-            </BusyLabel>
-          </button>
-        </div>
-      </form>
-    </div>
+        </>
+      )}
+    </SetupShell>
   );
 }

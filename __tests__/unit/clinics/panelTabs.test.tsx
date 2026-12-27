@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// docs/specs/perfil-clinica-ux, R3-R5.
+// docs/specs/perfil-clinica-ux, R5, R7-R9.
 import { ClinicPanel } from '@/components/clinics/ClinicPanel';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -62,10 +62,14 @@ const reply = (body: unknown, status = 200) =>
 // jsdom has no layout.
 Element.prototype.scrollIntoView = jest.fn();
 
+let role: 'responsible' | 'admin' = 'responsible';
+let current: typeof clinic | null = clinic;
 let refused: Record<string, string[]> | null = null;
 
 beforeEach(() => {
   refused = null;
+  role = 'responsible';
+  current = clinic;
   global.fetch = jest.fn((url: unknown, init?: { method?: string }) => {
     if (String(url).startsWith('/api/geo/')) {
       return reply({
@@ -78,63 +82,124 @@ beforeEach(() => {
     }
     return reply({
       success: true,
-      data: { clinic, team, role: 'responsible' },
+      data: current ? { clinic: current, team, role } : null,
     });
   }) as unknown as typeof fetch;
 });
 
 const open = async () => {
   render(<ClinicPanel />);
-  return (await screen.findByLabelText('Nome da clínica')) as HTMLInputElement;
+  await screen.findByText('Identidade');
 };
-const tab = (name: string) => screen.getByRole('tab', { name });
-const selected = (name: string) =>
-  tab(name).getAttribute('aria-selected') === 'true';
+const row = (label: string) =>
+  screen.getByText(label, { selector: 'button > span' }).closest('button')!;
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+const writes = () =>
+  (global.fetch as jest.Mock).mock.calls.filter(
+    ([, init]) => init?.method === 'PUT'
+  );
 
-it('should split the clinic into four tabs', async () => {
+it('should read as a list beside the real page', async () => {
   await open();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(row('Nome').textContent).toContain('Clínica Teste');
+  expect(
+    screen.getByTitle('Prévia da clínica no celular').getAttribute('src')
+  ).toBe('/previa/clinica/clinic0000000001?moldura=1');
   expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-    'Dados',
     'Página',
     'Equipe',
-    'Publicação',
   ]);
-  expect(selected('Dados')).toBe(true);
 });
 
-it('should offer to save only after a change, and discard it', async () => {
-  const name = await open();
-  expect(screen.queryByText('Você tem alterações não salvas.')).toBeNull();
-  fireEvent.change(name, { target: { value: 'Outro nome' } });
-  expect(screen.getByText('Você tem alterações não salvas.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
-  expect(name.value).toBe('Clínica Teste');
-});
-
-it('should keep unsaved edits when a logo is uploaded', async () => {
-  const name = await open();
-  fireEvent.change(name, { target: { value: 'Outro nome' } });
-  const input = screen
-    .getByText('Enviar logo')
-    .closest('label')!
-    .querySelector('input')!;
-  fireEvent.change(input, {
-    target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] },
-  });
-  await waitFor(() =>
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/painel/clinica/logo',
-      expect.anything()
-    )
+it('should save one row, sending the whole clinic', async () => {
+  await open();
+  fireEvent.click(row('Horário'));
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Horário de atendimento' }),
+    {
+      target: { value: '8h às 18h' },
+    }
   );
-  await new Promise((r) => setTimeout(r, 50));
-  expect(name.value).toBe('Outro nome');
+  press('Salvar');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(JSON.parse(writes()[0][1].body)).toMatchObject({
+    hours: '8h às 18h',
+    name: 'Clínica Teste',
+    cityIbgeCode: 4204301,
+  });
 });
 
-it('should open the tab of a refused field', async () => {
-  const name = await open();
+it('should keep the dialog open on a refused save', async () => {
+  await open();
   refused = { bio: ['A apresentação é longa demais.'] };
-  fireEvent.change(name, { target: { value: 'Outro nome' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-  await waitFor(() => expect(selected('Página')).toBe(true));
+  fireEvent.click(row('Apresentação'));
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Apresentação curta' }),
+    {
+      target: { value: 'Outra' },
+    }
+  );
+  press('Salvar');
+  await screen.findByText('A apresentação é longa demais.');
+});
+
+// PR #103: an administrator edits, but identity and publishing stay with the
+// responsible.
+it('should lock identity and hide publishing for an administrator', async () => {
+  role = 'admin';
+  await open();
+  for (const label of ['Nome', 'CNPJ', 'Endereço', 'Resp. técnica']) {
+    expect(screen.queryByText(label, { selector: 'button > span' })).toBeNull();
+  }
+  expect(row('WhatsApp')).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: 'Enviar para aprovação' })
+  ).toBeNull();
+});
+
+it('should ask for consent before sending for approval', async () => {
+  await open();
+  press('Enviar para aprovação');
+  const confirm = screen.getByRole('button', {
+    name: 'Confirmar',
+  }) as HTMLButtonElement;
+  expect(confirm.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(confirm.disabled).toBe(false);
+});
+
+it('should register a new clinic in three steps, saving once', async () => {
+  current = null;
+  render(<ClinicPanel />);
+  await screen.findByText('Passo 1 de 3');
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  press('Continuar');
+  expect(screen.getAllByText('Preencha.').length).toBeGreaterThan(0);
+  type('Nome da clínica', 'Clínica Teste');
+  type('Nome de usuário', 'clinica.teste');
+  type('CNPJ', '12345678000195');
+  press('Continuar');
+  type('CEP', '89700000');
+  type('Estado', 'SC');
+  await screen.findByRole('option', { name: 'Concórdia' });
+  type('Cidade', '4204301');
+  type('Bairro', 'Centro');
+  type('Rua', 'Rua A');
+  type('Número', '1');
+  press('Continuar');
+  type('WhatsApp', '49999999999');
+  expect(writes()).toHaveLength(0);
+  press('Cadastrar clínica');
+  await waitFor(() => expect(writes()).toHaveLength(1));
+});
+
+// Regression: an empty tag list rendered a blank value.
+it('should offer to add an empty list', async () => {
+  await open();
+  for (const label of ['Atendimentos', 'Quem atende', 'Estrutura']) {
+    expect(row(label).textContent).toContain('Adicionar');
+  }
 });

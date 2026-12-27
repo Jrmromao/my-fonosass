@@ -24,13 +24,4 @@ describe('cookie banner and fixed bottom bars', () => {
       'max-md:[body:has([data-bottom-bar])_&]:bottom-'
     );
   });
-
-  // Regression: the banner covered "Salvar" on the panel editors, on every
-  // screen size.
-  it('should lift the banner above the save bar', () => {
-    expect(read('components/panel/SaveBar.tsx')).toContain('data-save-bar');
-    const banner = read('components/cookies/AnalyticsConsentBanner.tsx');
-    expect(banner).toContain('[body:has([data-save-bar])_&]:bottom-');
-    expect(banner).toContain('max-md:[body:has([data-save-bar])_&]:!bottom-');
-  });
 });

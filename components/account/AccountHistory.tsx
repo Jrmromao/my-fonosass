@@ -1,5 +1,7 @@
 'use client';
 
+import { EmptyState } from '@/components/panel/EmptyState';
+import { History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { HistoryItem } from '@/lib/account/historyView';
@@ -164,9 +166,9 @@ function HistoryList({
   const items = data.data.items;
   if (!items.length) {
     return (
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Ainda não há nada no histórico.
-      </p>
+      <EmptyState icon={History} title="Ainda não há nada no histórico">
+        O que mudar aqui aparece nesta lista, com a data.
+      </EmptyState>
     );
   }
   const pages = data.pagination?.totalPages ?? 1;

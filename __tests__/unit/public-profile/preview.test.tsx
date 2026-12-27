@@ -87,6 +87,7 @@ describe('framing', () => {
     expect(frame).toEqual([
       ['/(.*)', 'DENY'],
       ['/previa/perfil', 'SAMEORIGIN'],
+      ['/previa/clinica/:id', 'SAMEORIGIN'],
     ]);
   });
 });

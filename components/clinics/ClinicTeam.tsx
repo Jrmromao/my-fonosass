@@ -1,5 +1,7 @@
 'use client';
 
+import { EmptyState } from '@/components/panel/EmptyState';
+import { Users } from 'lucide-react';
 import type { TeamRow, TeamView } from '@/lib/clinics/team';
 import { useState } from 'react';
 import {
@@ -255,9 +257,10 @@ export function ClinicTeam({
       </form>
 
       {team.members.length === 0 ? (
-        <p className="text-sm text-neutral-600 dark:text-neutral-300">
-          Ninguém na equipe ainda.
-        </p>
+        <EmptyState icon={Users} title="Ninguém na equipe ainda">
+          Convide pelo e-mail acima. Quem aceitar aparece aqui e na página da
+          clínica.
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
           {team.members.map((m) => (

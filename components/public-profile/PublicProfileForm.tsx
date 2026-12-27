@@ -1,7 +1,7 @@
 'use client';
 
 import { BusyLabel } from '@/components/ui/busy-label';
-import { PanelSkeleton } from '@/components/ui/panel-skeleton';
+import { EditorSkeleton } from '@/components/panel/EditorSkeleton';
 import {
   Dialog,
   DialogContent,
@@ -31,7 +31,7 @@ import {
 } from './PreviewFrame';
 import { ProfileAvatar } from './ProfileAvatar';
 import { NextStep, ProfileHeader } from './ProfileHeader';
-import { Row, RowGroup, Tags } from './ProfileRows';
+import { Row, RowGroup } from '@/components/panel/Rows';
 import {
   AgeGroupsField,
   type ApiBody,
@@ -390,14 +390,7 @@ export function PublicProfileForm({
     </h1>
   );
 
-  if (loading) {
-    return (
-      <>
-        {plainTitle}
-        <PanelSkeleton label="Carregando o perfil…" />
-      </>
-    );
-  }
+  if (loading) return <EditorSkeleton label="Carregando o perfil…" />;
 
   if (forbidden) {
     return (
@@ -517,17 +510,17 @@ export function PublicProfileForm({
             <Row label="Onde" value={where} onClick={() => edit('local')} />
             <Row
               label="Formas"
-              value={<Tags items={labels(view.modalities, MODALITIES)} />}
+              tags={labels(view.modalities, MODALITIES)}
               onClick={() => edit('formas')}
             />
             <Row
               label="Especialidades"
-              value={<Tags items={labels(view.specialties, SPECIALTIES)} />}
+              tags={labels(view.specialties, SPECIALTIES)}
               onClick={() => edit('especialidades')}
             />
             <Row
               label="Atende"
-              value={<Tags items={labels(view.ageGroups, AGE_GROUPS)} />}
+              tags={labels(view.ageGroups, AGE_GROUPS)}
               onClick={() => edit('idades')}
             />
           </RowGroup>
@@ -631,12 +624,19 @@ export function PublicProfileForm({
                 Ampliar
               </button>
             </div>
-            <PreviewFrame device={device} version={version} />
+            <PreviewFrame
+              src="/previa/perfil?moldura=1"
+              name="do perfil"
+              device={device}
+              version={version}
+            />
           </div>
         </aside>
       </div>
 
       <PreviewDialog
+        src="/previa/perfil?moldura=1"
+        name="do perfil"
         open={preview}
         onOpenChange={setPreview}
         initial={previewDevice}

@@ -254,6 +254,10 @@ const nextConfig = {
         headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
       },
       {
+        source: '/previa/clinica/:id',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
+      {
         // Every API except the two public image routes, which serve the same
         // watermarked thumbnail to everyone and set their own public cache
         // (app/api/free-preview, app/api/public-preview).

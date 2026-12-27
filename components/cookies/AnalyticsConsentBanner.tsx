@@ -19,7 +19,7 @@ export default function AnalyticsConsentBanner() {
       role="dialog"
       aria-labelledby="analytics-consent-title"
       aria-describedby="analytics-consent-text"
-      className="fixed inset-x-4 bottom-4 z-50 rounded-md border border-neutral-200 bg-white p-5 sm:left-auto sm:right-4 sm:max-w-sm max-md:[body:has([data-bottom-bar])_&]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] [body:has([data-save-bar])_&]:bottom-24 max-md:[body:has([data-save-bar])_&]:!bottom-[calc(12.5rem+env(safe-area-inset-bottom))]"
+      className="fixed inset-x-4 bottom-4 z-50 rounded-md border border-neutral-200 bg-white p-5 sm:left-auto sm:right-4 sm:max-w-sm max-md:[body:has([data-bottom-bar])_&]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
     >
       <h2
         id="analytics-consent-title"

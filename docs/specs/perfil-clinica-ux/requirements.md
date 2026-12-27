@@ -19,9 +19,12 @@
 
 - R7. A prévia DEVE mostrar a página real em tamanho de celular ou de
   computador. Só o mesmo site pode emoldurar, e só `/previa/perfil`.
-- R8. O perfil existente DEVE aparecer como lista; cada linha abre somente os
-  seus campos. Substitui as abas e a barra de salvar no perfil (R3 vale para a
-  clínica).
+- R8. O perfil e a clínica existentes DEVEM aparecer como lista; cada linha
+  abre somente os seus campos. Substitui R3 e R4 (barra de salvar e abas).
+- R9. Para a administradora da clínica, identidade, endereço e responsável
+  técnica aparecem travados, e não há ação de publicar.
+- R10. Carregamento imita o formato da tela; lista vazia explica o que aparece
+  ali e o próximo passo.
 
 ## Fora do escopo
 

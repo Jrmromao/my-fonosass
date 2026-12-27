@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 
 /**
@@ -63,10 +64,16 @@ export function DeviceToggle({
 }
 
 export function PreviewFrame({
+  src,
+  name,
   device,
   version,
   maxWidth,
 }: {
+  /** Framed preview page of this site. */
+  src: string;
+  /** "do perfil" or "da clínica", for the frame's accessible name. */
+  name: string;
   device: Device;
   /** Changes after every save, to load the page again. */
   version: string;
@@ -75,6 +82,8 @@ export function PreviewFrame({
   const box = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(maxWidth ?? 340);
   const { width, height } = SIZES[device];
+  const frame = `${device}-${version}`;
+  const [loaded, setLoaded] = useState('');
 
   useEffect(() => {
     const el = box.current;
@@ -102,17 +111,25 @@ export function PreviewFrame({
         }`}
       >
         <div
-          className="overflow-hidden"
+          className="relative overflow-hidden"
           style={{ width: width * scale, height: height * scale }}
         >
+          {loaded !== frame && (
+            <div
+              role="status"
+              className="absolute inset-0 space-y-3 bg-white p-4 dark:bg-white"
+            >
+              <span className="sr-only">Carregando a prévia…</span>
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-2/5 w-full rounded-2xl" />
+              <Skeleton className="h-1/4 w-full rounded-2xl" />
+            </div>
+          )}
           <iframe
-            key={`${device}-${version}`}
-            src="/previa/perfil?moldura=1"
-            title={
-              device === 'mobile'
-                ? 'Prévia do perfil no celular'
-                : 'Prévia do perfil no computador'
-            }
+            key={frame}
+            src={src}
+            onLoad={() => setLoaded(frame)}
+            title={`Prévia ${name} no ${device === 'mobile' ? 'celular' : 'computador'}`}
             className="origin-top-left border-0"
             style={{ width, height, transform: `scale(${scale})` }}
           />
@@ -127,7 +144,11 @@ export function PreviewDialog({
   onOpenChange,
   initial,
   version,
+  src,
+  name,
 }: {
+  src: string;
+  name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initial: Device;
@@ -151,6 +172,8 @@ export function PreviewDialog({
           <DeviceToggle device={device} onChange={setDevice} />
         </div>
         <PreviewFrame
+          src={src}
+          name={name}
           device={device}
           version={version}
           maxWidth={device === 'mobile' ? 330 : undefined}

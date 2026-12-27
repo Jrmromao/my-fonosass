@@ -1,5 +1,8 @@
 'use client';
 
+import { EmptyState } from '@/components/panel/EmptyState';
+import { Skeleton } from '@/components/ui/skeleton';
+import { MousePointerClick } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface ClickStatsData {
@@ -72,15 +75,16 @@ export function ClickStats({
         </p>
       )}
       {!data && !error && (
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-          Carregando…
-        </p>
+        <div role="status" className="mt-3 space-y-3">
+          <span className="sr-only">Carregando os cliques…</span>
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-24 w-full" />
+        </div>
       )}
       {data && data.total === 0 && (
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-          Ainda não há cliques. Coloque o link na bio do Instagram ou envie pelo
-          WhatsApp.
-        </p>
+        <EmptyState icon={MousePointerClick} title="Ainda não há cliques">
+          Coloque o link na bio do Instagram ou envie pelo WhatsApp.
+        </EmptyState>
       )}
       {data && data.total > 0 && (
         <>
