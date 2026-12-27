@@ -23,9 +23,15 @@ test('sign in, save, publish and unpublish the public profile', async ({
     .fill(`Perfil de teste. ${new Date().toISOString()}`);
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Perfil salvo.')).toBeVisible();
+  // While the dialog is closing, the page behind it is hidden from queries.
+  await expect(page.getByRole('dialog', { name: 'Sobre você' })).toBeHidden();
 
   // A retry may find it already published.
   const publish = page.getByRole('button', { name: 'Publicar perfil' });
+  // isVisible() does not wait: let the header settle first.
+  await expect(
+    publish.or(page.getByRole('button', { name: 'Despublicar' }))
+  ).toBeVisible();
   if (await publish.isVisible()) {
     await publish.click();
     await page.getByRole('checkbox', { name: /Concordo que nome/ }).check();
