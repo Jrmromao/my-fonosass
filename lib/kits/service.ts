@@ -51,9 +51,18 @@ const oneLine = (text: string) => {
 };
 
 /** The published kit as visitors see it, or null (R4). */
-export async function getPublicKit(slug: string): Promise<KitView | null> {
+export function getPublicKit(slug: string): Promise<KitView | null> {
+  return buildKit({ slug, published: true });
+}
+
+/** The same page for a draft, for the admin's preview only. */
+export function getKitPreview(id: string): Promise<KitView | null> {
+  return buildKit({ id });
+}
+
+async function buildKit(where: Prisma.KitWhereInput): Promise<KitView | null> {
   const kit = await prisma.kit.findFirst({
-    where: { slug, published: true },
+    where,
     include: {
       author: {
         select: {
@@ -196,21 +205,109 @@ export async function updateKit(id: string, input: KitInput) {
   }
 }
 
+/** An activity as the editor and the library show it. */
+export interface KitActivityRef {
+  id: string;
+  title: string;
+  /** "Fonema /s/" or the type, for the picker. */
+  subject: string;
+  free: boolean;
+}
+
+const REF = { id: true, name: true, phoneme: true, type: true } as const;
+
+async function toRefs() {
+  const free = new Set((await getFreeSamples()).map((s) => s.id));
+  return (a: {
+    id: string;
+    name: string;
+    phoneme: string;
+    type: string;
+  }): KitActivityRef => ({
+    id: a.id,
+    title: cleanTitle(a.name),
+    subject: a.phoneme
+      ? `Fonema ${phonemeLabel(a.phoneme)}`
+      : label(TYPE_LABELS, a.type),
+    free: free.has(a.id),
+  });
+}
+
 /** Every kit with its numbers, newest first (R8). */
 export async function listKits() {
-  const kits = await prisma.kit.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      items: { orderBy: { position: 'asc' }, select: { activityId: true } },
-      stats: { select: { views: true, signups: true } },
-    },
-  });
+  const [kits, ref] = await Promise.all([
+    prisma.kit.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        items: {
+          orderBy: { position: 'asc' },
+          select: { activity: { select: REF } },
+        },
+        stats: { select: { views: true, signups: true } },
+      },
+    }),
+    toRefs(),
+  ]);
   return kits.map(({ items, stats, authorId: _authorId, ...kit }) => ({
     ...kit,
-    activityIds: items.map((i) => i.activityId),
+    activities: items.map((i) => ref(i.activity)),
     views: stats.reduce((sum, s) => sum + s.views, 0),
     signups: stats.reduce((sum, s) => sum + s.signups, 0),
   }));
+}
+
+/** Published activities for the picker, by name or phoneme. */
+export async function searchKitActivities(
+  search: string
+): Promise<KitActivityRef[]> {
+  const term = search.trim().replace(/^\/|\/$/g, '');
+  const [rows, ref] = await Promise.all([
+    prisma.activity.findMany({
+      where: {
+        ...VISIBLE,
+        ...(term
+          ? {
+              OR: [
+                { name: { contains: term, mode: 'insensitive' } },
+                { phoneme: { equals: term.toUpperCase() } },
+              ],
+            }
+          : {}),
+      },
+      select: REF,
+      orderBy: { createdAt: 'desc' },
+      take: 40,
+    }),
+    toRefs(),
+  ]);
+  return rows.map(ref);
+}
+
+/** Published kits for the "Kits prontos" shelf of the library (R9). */
+export async function listLibraryKits() {
+  const [kits, ref] = await Promise.all([
+    prisma.kit.findMany({
+      where: { published: true },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        slug: true,
+        title: true,
+        items: {
+          where: { activity: VISIBLE },
+          orderBy: { position: 'asc' },
+          select: { activity: { select: REF } },
+        },
+      },
+      take: 30,
+    }),
+    toRefs(),
+  ]);
+  return kits
+    .filter((k) => k.items.length > 0)
+    .map(({ items, ...kit }) => ({
+      ...kit,
+      activities: items.map((i) => ref(i.activity)),
+    }));
 }
 
 /** +1 for a published kit, today. Best effort: never throws. */

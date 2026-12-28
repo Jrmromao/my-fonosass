@@ -42,10 +42,15 @@ jest.mock('@/lib/kits/service', () => ({
   KitError: class extends Error {},
   createKit: (...a: unknown[]) => mockCreate(...a),
   listKits: async () => [],
+  searchKitActivities: async () => [],
+  listLibraryKits: async () => [],
+  getKitPreview: async () => ({ slug: 'x' }),
   countKit: (...a: unknown[]) => mockCount(...a),
 }));
 
 import { GET, POST } from '@/app/api/admin/kits/route';
+import { GET as searchActivities } from '@/app/api/admin/kits/atividades/route';
+import { GET as libraryKits } from '@/app/api/kits/route';
 import { POST as countSignup } from '@/app/api/kits/[slug]/conta/route';
 
 const { Denied } = jest.requireMock('@/lib/activities/approval');
@@ -128,5 +133,24 @@ describe('new account from a kit', () => {
   it('should require a signed-in user', async () => {
     mockAuth.mockResolvedValue({ userId: null });
     expect((await countSignup(request(), params)).status).toBe(401);
+  });
+});
+
+describe('picker and library shelf', () => {
+  const search = () =>
+    searchActivities({
+      nextUrl: new URL('https://x.test/?busca=sapo'),
+    } as never);
+
+  it('should search only for admins', async () => {
+    expect((await search()).status).toBe(200);
+    mockRequireAdmin.mockRejectedValue(new Denied(403));
+    expect((await search()).status).toBe(403);
+  });
+
+  it('should show the shelf only to signed-in people', async () => {
+    expect((await libraryKits()).status).toBe(200);
+    mockAuth.mockResolvedValue({ userId: null });
+    expect((await libraryKits()).status).toBe(401);
   });
 });

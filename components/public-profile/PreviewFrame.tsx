@@ -146,9 +146,12 @@ export function PreviewDialog({
   version,
   src,
   name,
+  title = 'Como os pais veem',
 }: {
   src: string;
   name: string;
+  /** Who will see the page. */
+  title?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initial: Device;
@@ -163,7 +166,7 @@ export function PreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[94vh] max-w-5xl overflow-y-auto bg-neutral-50 dark:bg-neutral-900">
         <DialogHeader>
-          <DialogTitle>Como os pais veem</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             A última versão salva da sua página.
           </DialogDescription>

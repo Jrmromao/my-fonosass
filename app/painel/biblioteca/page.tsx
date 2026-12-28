@@ -2,6 +2,7 @@
 
 import { NewActivityDialog } from '@/components/dialogs/new-activity-dialog';
 import { ActivityBrowser } from '@/components/library/ActivityBrowser';
+import { KitShelf } from '@/components/kits/KitShelf';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { LibraryTopicGroups } from '@/components/library/LibraryTopicGroups';
 import { Input } from '@/components/ui/input';
@@ -171,31 +172,34 @@ export default function LibraryIndexPage() {
           />
         </div>
       ) : (
-        <div className="p-4">
-          {isError ? (
-            <div className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
-              <p>Não foi possível carregar a biblioteca.</p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="mt-3 font-semibold underline underline-offset-2"
-              >
-                Tentar de novo
-              </button>
-            </div>
-          ) : isLoading ? (
-            <div className="space-y-5">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-48 w-full rounded-2xl" />
-              ))}
-            </div>
-          ) : (
-            <LibraryTopicGroups
-              phonemeCounts={phonemeCounts}
-              typeCounts={typeCounts}
-            />
-          )}
-        </div>
+        <>
+          <KitShelf />
+          <div className="p-4">
+            {isError ? (
+              <div className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
+                <p>Não foi possível carregar a biblioteca.</p>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="mt-3 font-semibold underline underline-offset-2"
+                >
+                  Tentar de novo
+                </button>
+              </div>
+            ) : isLoading ? (
+              <div className="space-y-5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-48 w-full rounded-2xl" />
+                ))}
+              </div>
+            ) : (
+              <LibraryTopicGroups
+                phonemeCounts={phonemeCounts}
+                typeCounts={typeCounts}
+              />
+            )}
+          </div>
+        </>
       )}
     </div>
   );

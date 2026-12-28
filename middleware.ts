@@ -66,7 +66,7 @@ const isProtectedAPIRoute = createRouteMatcher([
 ]);
 
 /** Keep in step with the X-Frame-Options rule in next.config.js. */
-const FRAMED_PREVIEW = /^\/previa\/(perfil|clinica\/[a-z0-9]+)$/i;
+const FRAMED_PREVIEW = /^\/previa\/(perfil|(clinica|kit)\/[a-z0-9]+)$/i;
 
 const clerk = clerkMiddleware(
   async (auth, req) => {

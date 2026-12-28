@@ -21,6 +21,7 @@ export function KitActions({
   url,
   free,
   all,
+  preview = false,
 }: {
   slug: string;
   title: string;
@@ -28,8 +29,12 @@ export function KitActions({
   free: { id: string; name: string }[];
   /** Set when the signed-in person has full access. */
   all: { id: string; name: string }[] | null;
+  /** The admin's preview: show what a visitor sees. */
+  preview?: boolean;
 }) {
-  const { isSignedIn, isLoaded } = useAuth();
+  const auth = useAuth();
+  const isSignedIn = preview ? false : auth.isSignedIn;
+  const isLoaded = preview || auth.isLoaded;
   const params = useSearchParams();
   const fromSignUp = params.get('conta') === '1';
   const { downloadActivity, downloadingId, error } = useActivityDownload(() => {
