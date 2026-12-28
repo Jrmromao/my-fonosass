@@ -17,6 +17,7 @@ model User {
   fullName               String
   role                   UserRole                @default(USER)
   createdActivities      Activity[]              @relation("ActivityCreator")
+  kits                   Kit[]
   reviewedActivities     Activity[]              @relation("ActivityReviewer")
   subscriptions          Subscription?
   consentRecords         ConsentRecord[]
@@ -59,6 +60,7 @@ model Activity {
   categories           ActivityCategory[]     @relation("ActivityToActivityCategory")
   downloadStats        ActivityDownloadStat[]
   freeSampleSelections FreeSampleSelection[]
+  kitItems             KitItem[]
 
   @@index([isPublic, createdAt])
   @@index([type])
@@ -960,4 +962,49 @@ enum EmailStatus {
 enum ClinicRole {
   PROFESSIONAL
   ADMIN
+}
+
+/// Shareable set of activities with a public page (docs/specs/kits-compartilhaveis).
+model Kit {
+  id        String         @id @default(cuid())
+  slug      String         @unique
+  title     String
+  /// "Como eu uso este kit", written by the author.
+  tip       String
+  ageRange  String?
+  published Boolean        @default(false)
+  authorId  String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  items     KitItem[]
+  stats     KitDailyStat[]
+
+  @@index([published, createdAt])
+  @@map("kits")
+}
+
+model KitItem {
+  id         String   @id @default(cuid())
+  kitId      String
+  activityId String
+  position   Int
+  kit        Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([kitId, activityId])
+  @@map("kit_items")
+}
+
+/// Counts only: nothing about who visited.
+model KitDailyStat {
+  id      String   @id @default(cuid())
+  kitId   String
+  day     DateTime @db.Date
+  views   Int      @default(0)
+  signups Int      @default(0)
+  kit     Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@unique([kitId, day])
+  @@map("kit_daily_stats")
 }

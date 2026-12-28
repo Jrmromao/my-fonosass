@@ -1,0 +1,95 @@
+'use client';
+
+import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
+import { useActivityDownload } from '@/hooks/useActivityDownload';
+import { useAuth } from '@clerk/nextjs';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
+const PRIMARY = `flex min-h-12 w-full items-center justify-center rounded-lg bg-coral-700 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-coral-800 disabled:opacity-60 ${focusRing}`;
+
+/**
+ * The one action of a kit page: create the account, or download what this
+ * person has access to. Fixed to the bottom on phones (R5, R6).
+ */
+export function KitActions({
+  slug,
+  title,
+  url,
+  free,
+  all,
+}: {
+  slug: string;
+  title: string;
+  url: string;
+  free: { id: string; name: string }[];
+  /** Set when the signed-in person has full access. */
+  all: { id: string; name: string }[] | null;
+}) {
+  const { isSignedIn, isLoaded } = useAuth();
+  const params = useSearchParams();
+  const fromSignUp = params.get('conta') === '1';
+  const { downloadActivity, downloadingId, error } = useActivityDownload(() => {
+    window.location.href = '/painel/assinar';
+  });
+
+  useEffect(() => {
+    if (!isSignedIn || !fromSignUp) return;
+    void fetch(`/api/kits/${slug}/conta`, { method: 'POST' }).catch(() => null);
+  }, [isSignedIn, fromSignUp, slug]);
+
+  const signUp = `/cadastro?redirect_url=${encodeURIComponent(`/kit/${slug}?conta=1`)}`;
+  const list = all ?? free;
+  const count = list.length === 1 ? '1 atividade' : `${list.length} atividades`;
+
+  const download = async () => {
+    for (const activity of list) await downloadActivity(activity);
+  };
+
+  return (
+    <div
+      data-bottom-bar
+      data-kit-bar
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:static md:border-0 md:bg-transparent md:p-0"
+    >
+      {!isLoaded ? (
+        <div className={`${PRIMARY} opacity-60`} aria-hidden />
+      ) : !isSignedIn ? (
+        <Link href={signUp} className={PRIMARY}>
+          {free.length > 0
+            ? `Criar conta grátis e baixar ${free.length === 1 ? '1 atividade' : `${free.length} atividades`}`
+            : 'Criar conta grátis'}
+        </Link>
+      ) : list.length > 0 ? (
+        <button
+          type="button"
+          className={PRIMARY}
+          onClick={download}
+          disabled={downloadingId !== null}
+        >
+          {downloadingId ? 'Preparando...' : `Baixar ${count}`}
+        </button>
+      ) : (
+        <Link href="/painel/assinar" className={PRIMARY}>
+          Assinar para baixar o kit
+        </Link>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-center text-sm text-coral-800">
+          {error}
+        </p>
+      )}
+      <div className="mt-2 flex justify-center">
+        <ShareProfileButton
+          url={url}
+          title={title}
+          label="Enviar para uma colega"
+          className="h-10 border-0"
+        />
+      </div>
+    </div>
+  );
+}
