@@ -102,3 +102,16 @@ it('should keep a new title only after Salvar', async () => {
     published: false,
   });
 });
+
+// As on the profile and clinic editors: the preview can be opened large.
+it('should enlarge the preview at the chosen size', () => {
+  render(<KitEditor initial={kit} onClose={() => {}} />);
+  press('Computador');
+  press('Ampliar');
+  expect(screen.getByRole('dialog').textContent).toContain(
+    'Como as colegas veem'
+  );
+  expect(
+    screen.getAllByTitle('Prévia do kit no computador').length
+  ).toBeGreaterThan(1);
+});

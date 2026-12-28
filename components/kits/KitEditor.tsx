@@ -90,6 +90,7 @@ export function KitEditor({
   const [picking, setPicking] = useState(false);
   const [device, setDevice] = useState<Device>('mobile');
   const [preview, setPreview] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<Device>('mobile');
   const [confirm, confirmDialog] = useConfirm();
   const dirty = snapshot(kit) !== snapshot(saved);
 
@@ -207,7 +208,10 @@ export function KitEditor({
           {src && (
             <button
               type="button"
-              onClick={() => setPreview(true)}
+              onClick={() => {
+                setPreviewDevice('mobile');
+                setPreview(true);
+              }}
               className={`${SECONDARY} xl:hidden`}
             >
               Ver como fica
@@ -305,12 +309,22 @@ export function KitEditor({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <DeviceToggle device={device} onChange={setDevice} />
-                  {dirty && (
-                    <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                      Salve para atualizar
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewDevice(device);
+                      setPreview(true);
+                    }}
+                    className={`rounded-sm text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline dark:text-neutral-100 ${focusRing}`}
+                  >
+                    Ampliar
+                  </button>
                 </div>
+                {dirty && (
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Salve para atualizar
+                  </p>
+                )}
                 <PreviewFrame
                   src={src}
                   name="do kit"
@@ -334,7 +348,7 @@ export function KitEditor({
           title="Como as colegas veem"
           open={preview}
           onOpenChange={setPreview}
-          initial="mobile"
+          initial={previewDevice}
           version={String(version)}
         />
       )}
