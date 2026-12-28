@@ -1,5 +1,7 @@
 'use client';
 
+import { EmptyState } from '@/components/panel/EmptyState';
+import { Users } from 'lucide-react';
 import type { TeamRow, TeamView } from '@/lib/clinics/team';
 import { useState } from 'react';
 import {
@@ -51,13 +53,19 @@ function rowStatus(m: TeamRow): string {
 export function ClinicTeam({
   team,
   onChange,
+  viewer = 'responsible',
 }: {
   team: TeamView;
   onChange: () => Promise<void>;
+  /** An administrator cannot touch who pays or who administers. */
+  viewer?: 'responsible' | 'admin';
 }) {
+  const responsible = viewer === 'responsible';
   const send = useSend();
   const [email, setEmail] = useState('');
-  const [billing, setBilling] = useState<'CLINIC' | 'SELF'>('CLINIC');
+  const [billing, setBilling] = useState<'CLINIC' | 'SELF'>(
+    viewer === 'responsible' ? 'CLINIC' : 'SELF'
+  );
   const [fields, setFields] = useState<Record<string, string[] | undefined>>(
     {}
   );
@@ -82,6 +90,39 @@ export function ClinicTeam({
       setFields(body.fields ?? {});
       notify.error(body.error, undefined, { report: !body.fields });
       if (body.fields?.email) document.getElementById('invite-email')?.focus();
+    }
+  };
+
+  const setRole = async (row: TeamRow) => {
+    const promote = row.role !== 'ADMIN';
+    const ok = await confirm({
+      title: promote
+        ? `Tornar ${row.name ?? 'a profissional'} administradora?`
+        : 'Remover da administração?',
+      description: promote
+        ? 'Ela poderá editar a página, convidar e remover profissionais e ver o histórico da clínica, com os nomes da equipe e os e-mails convidados. Pagamentos, dados legais e publicação continuam só com você.'
+        : 'Ela continua na equipe, mas deixa de administrar a clínica.',
+      confirmText: promote ? 'Tornar administradora' : 'Remover',
+      destructive: !promote,
+    });
+    if (!ok) return;
+    setBusy(row.id);
+    const body = await send(
+      `/api/painel/clinica/equipe/${row.id}/papel`,
+      'PATCH',
+      { role: promote ? 'ADMIN' : 'PROFESSIONAL' }
+    );
+    setBusy(null);
+    if (body.success) {
+      notify.success(
+        promote
+          ? 'Agora ela é administradora.'
+          : 'Ela deixou de ser administradora.',
+        'Avisamos por e-mail.'
+      );
+      await onChange();
+    } else {
+      notify.error(body.error);
     }
   };
 
@@ -155,7 +196,7 @@ export function ClinicTeam({
           />
           <FieldError messages={fields.email} />
         </div>
-        <fieldset>
+        <fieldset hidden={!responsible}>
           <legend className={LABEL}>Quem paga o acesso</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {(['CLINIC', 'SELF'] as const).map((value) => {
@@ -216,9 +257,10 @@ export function ClinicTeam({
       </form>
 
       {team.members.length === 0 ? (
-        <p className="text-sm text-neutral-600 dark:text-neutral-300">
-          Ninguém na equipe ainda.
-        </p>
+        <EmptyState icon={Users} title="Ninguém na equipe ainda">
+          Convide pelo e-mail acima. Quem aceitar aparece aqui e na página da
+          clínica.
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
           {team.members.map((m) => (
@@ -241,6 +283,11 @@ export function ClinicTeam({
                   <span className="mr-2 rounded bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                     {BILLING_LABEL[m.billing]}
                   </span>
+                  {m.role === 'ADMIN' && (
+                    <span className="mr-2 rounded bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-950 dark:bg-violet-900 dark:text-violet-100">
+                      Administradora
+                    </span>
+                  )}
                   {rowStatus(m)}
                 </p>
                 {m.isOwner && (
@@ -263,7 +310,20 @@ export function ClinicTeam({
                     </BusyLabel>
                   </button>
                 )}
-                {m.status === 'ACTIVE' &&
+                {responsible && m.status === 'ACTIVE' && !m.isOwner && (
+                  <button
+                    type="button"
+                    className={GHOST}
+                    disabled={busy !== null}
+                    onClick={() => setRole(m)}
+                  >
+                    {m.role === 'ADMIN'
+                      ? 'Remover da administração'
+                      : 'Tornar administradora'}
+                  </button>
+                )}
+                {responsible &&
+                  m.status === 'ACTIVE' &&
                   !m.pendingBilling &&
                   !(m.isOwner && m.billing === 'SELF') && (
                     <button
@@ -285,14 +345,16 @@ export function ClinicTeam({
                         : 'Mudar para "A clínica paga"'}
                     </button>
                   )}
-                <button
-                  type="button"
-                  className={`${GHOST} text-coral-800 dark:text-coral-300 hover:text-coral-900 dark:hover:text-coral-100`}
-                  disabled={busy !== null}
-                  onClick={() => act(m.id, 'remove')}
-                >
-                  {m.status === 'INVITED' ? 'Cancelar convite' : 'Remover'}
-                </button>
+                {(responsible || (m.role !== 'ADMIN' && !m.isOwner)) && (
+                  <button
+                    type="button"
+                    className={`${GHOST} text-coral-800 dark:text-coral-300 hover:text-coral-900 dark:hover:text-coral-100`}
+                    disabled={busy !== null}
+                    onClick={() => act(m.id, 'remove')}
+                  >
+                    {m.status === 'INVITED' ? 'Cancelar convite' : 'Remover'}
+                  </button>
+                )}
               </div>
             </li>
           ))}

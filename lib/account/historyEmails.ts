@@ -83,6 +83,13 @@ export async function sendEventEmail(event: EmailEvent): Promise<boolean> {
       });
       break;
     }
+    case 'role_granted':
+    case 'role_removed':
+      result = await EmailService.sendClinicRoleChanged({
+        ...to,
+        granted: event.type === 'role_granted',
+      });
+      break;
     case 'billing_requested':
       result = await EmailService.sendClinicBillingRequest(to);
       break;

@@ -1,4 +1,5 @@
 'use client';
+import { useIsClinicAdministrator } from '@/lib/clinics/useIsClinicAdministrator';
 import { Button } from '@/components/ui/button';
 import { useUserRole } from '@/hooks/useUserRole';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,7 @@ export function Sidebar({ className }: SidebarProps) {
   const { user } = useUser();
   const userRole = useUserRole();
   const isAdmin = userRole.role === 'ADMIN';
+  const administersClinic = useIsClinicAdministrator();
 
   const publicItems: NavItem[] = [
     ...(isPublicProfileEnabled()
@@ -75,7 +77,8 @@ export function Sidebar({ className }: SidebarProps) {
           },
         ]
       : []),
-    ...(isClinicsEnabled() && (isClinicRegistrationOpen() || isAdmin)
+    ...(isClinicsEnabled() &&
+    (isClinicRegistrationOpen() || isAdmin || administersClinic)
       ? [{ title: 'Minha clínica', icon: Building2, href: '/painel/clinica' }]
       : []),
   ];

@@ -1,5 +1,7 @@
 'use client';
 
+import { EmptyState } from '@/components/panel/EmptyState';
+import { History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { HistoryItem } from '@/lib/account/historyView';
@@ -34,7 +36,7 @@ function recorded(scope: 'account' | 'clinic', hasClinic: boolean): Group[] {
     return [
       {
         lines: [
-          'Convites enviados, entradas, saídas e mudanças de quem paga',
+          'Convites enviados, entradas, saídas, mudanças de quem paga e de administradoras',
           'Alterações na página, envio para aprovação, aprovação e suspensão',
           'Falhas no pagamento da clínica',
         ],
@@ -51,7 +53,7 @@ function recorded(scope: 'account' | 'clinic', hasClinic: boolean): Group[] {
     {
       title: 'Seu vínculo com clínicas',
       lines: [
-        'Convites recebidos e respostas, entrada e saída da equipe',
+        'Convites recebidos e respostas, entrada e saída da equipe e do papel de administradora',
         'Mudanças no acesso pago pela clínica',
         'Só o que diz respeito a você. O histórico da clínica é visto apenas pela responsável',
       ],
@@ -164,9 +166,9 @@ function HistoryList({
   const items = data.data.items;
   if (!items.length) {
     return (
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Ainda não há nada no histórico.
-      </p>
+      <EmptyState icon={History} title="Ainda não há nada no histórico">
+        O que mudar aqui aparece nesta lista, com a data.
+      </EmptyState>
     );
   }
   const pages = data.pagination?.totalPages ?? 1;

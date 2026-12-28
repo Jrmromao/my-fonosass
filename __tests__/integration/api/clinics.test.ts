@@ -230,6 +230,14 @@ const mockService = {
   ),
   reorderSpacePhotos: jest.fn(async (_o: string, _ids: string[]) => clinicRow),
 };
+// Roles are tested against a real database (clinic-permissions.docker.test.ts).
+jest.mock('@/lib/clinics/permissions', () => ({
+  isClinicAdministrator: async () => false,
+  findManagedClinic: async (id: string) => {
+    const clinic = await mockService.getOwnClinic(id);
+    return clinic ? { clinic, role: 'responsible' } : null;
+  },
+}));
 jest.mock('@/lib/clinics/service', () => ({
   getOwnClinic: (o: string) => mockService.getOwnClinic(o),
   isClinicVisible: (id: string) => mockService.isClinicVisible(id),

@@ -103,7 +103,7 @@ describe('AccountHistory clinic legend', () => {
       json: async () => ({ success: true, data: { items: [], hasClinic } }),
     })) as unknown as typeof fetch;
     show();
-    await screen.findByText('Ainda não há nada no histórico.');
+    await screen.findByText('Ainda não há nada no histórico');
   };
 
   it('should leave clinics out for someone who has none', async () => {

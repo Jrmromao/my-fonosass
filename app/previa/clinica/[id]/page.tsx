@@ -1,3 +1,4 @@
+import { InertPreview } from '@/components/public-profile/InertPreview';
 import { ClinicPublicPage } from '@/components/clinics/ClinicPublicPage';
 import { getClinicPreview, previewAccess } from '@/lib/clinics/service';
 import { isClinicsEnabled } from '@/lib/features';
@@ -32,8 +33,10 @@ const focusRing =
  */
 export default async function ClinicPreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ moldura?: string }>;
 }) {
   if (!isClinicsEnabled()) notFound();
   const { id } = await params;
@@ -58,43 +61,50 @@ export default async function ClinicPreviewPage({
         ? 'Aprovada, mas tirada do ar pela responsável.'
         : STATUS_TEXT[preview.status];
 
+  // Inside the panel's frame: the page alone, as visitors see it.
+  const framed = (await searchParams)?.moldura === '1';
+
   return (
     <ClinicPublicPage
       clinic={preview.view}
       previewBanner={
-        <div
-          role="status"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-neutral-400 bg-neutral-50 px-4 py-3 text-sm text-neutral-900"
-        >
-          <p>
-            <strong>Prévia</strong> da página{' '}
-            <span className="whitespace-nowrap">@{preview.view.handle}</span>.{' '}
-            {state}
-            {preview.needsReview
-              ? ' Há alterações de nome, CNPJ ou endereço para revisar.'
-              : ''}
-          </p>
-          <span className="flex gap-3">
-            {preview.visible && (
+        framed ? (
+          <InertPreview />
+        ) : (
+          <div
+            role="status"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-neutral-400 bg-neutral-50 px-4 py-3 text-sm text-neutral-900"
+          >
+            <p>
+              <strong>Prévia</strong> da página{' '}
+              <span className="whitespace-nowrap">@{preview.view.handle}</span>.{' '}
+              {state}
+              {preview.needsReview
+                ? ' Há alterações de nome, CNPJ ou endereço para revisar.'
+                : ''}
+            </p>
+            <span className="flex gap-3">
+              {preview.visible && (
+                <Link
+                  href={profilePath(preview.view.handle)}
+                  className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}
+                >
+                  Ver a página publicada
+                </Link>
+              )}
               <Link
-                href={profilePath(preview.view.handle)}
+                href={
+                  access.isOwner
+                    ? '/painel/clinica'
+                    : '/painel/administracao?tab=clinicas'
+                }
                 className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}
               >
-                Ver a página publicada
+                {access.isOwner ? 'Voltar ao painel' : 'Voltar à aprovação'}
               </Link>
-            )}
-            <Link
-              href={
-                access.isOwner
-                  ? '/painel/clinica'
-                  : '/painel/administracao?tab=clinicas'
-              }
-              className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}
-            >
-              {access.isOwner ? 'Voltar ao painel' : 'Voltar à aprovação'}
-            </Link>
-          </span>
-        </div>
+            </span>
+          </div>
+        )
       }
     />
   );

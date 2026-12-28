@@ -9,6 +9,17 @@ import { readFileSync } from 'node:fs';
 
 const FILES = [
   'components/ui/use-confirm.tsx',
+  'components/panel/SectionTabs.tsx',
+  'components/public-profile/profileFields.tsx',
+  'components/public-profile/ProfileSetup.tsx',
+  'components/public-profile/ProfileHeader.tsx',
+  'components/panel/Rows.tsx',
+  'components/panel/EmptyState.tsx',
+  'components/panel/SetupShell.tsx',
+  'components/clinics/ClinicFields.tsx',
+  'components/clinics/ClinicHeader.tsx',
+  'components/clinics/ClinicMedia.tsx',
+  'components/public-profile/PreviewFrame.tsx',
   'components/public-profile/PublicProfileForm.tsx',
   'components/public-profile/ClickStats.tsx',
   'components/public-profile/ProfileAvatar.tsx',

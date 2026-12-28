@@ -12,7 +12,8 @@ export const inputClass =
 export const PRIMARY = `inline-flex h-11 items-center justify-center rounded-md bg-coral-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-coral-800 disabled:opacity-60 ${focusRing}`;
 export const SECONDARY = `inline-flex h-11 items-center justify-center rounded-md border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
 export const GHOST = `inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100 disabled:opacity-60 ${focusRing}`;
-export const CARD = 'rounded-3xl bg-white p-6 dark:bg-neutral-900';
+export const CARD =
+  'rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-900';
 export const H2 =
   'font-display text-lg font-bold text-neutral-900 dark:text-neutral-100';
 export const LABEL =

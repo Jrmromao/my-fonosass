@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ClinicSection {
   id: string;
@@ -20,6 +20,21 @@ export function ClinicSectionNav({
   className?: string;
 }) {
   const [active, setActive] = useState(sections[0]?.id ?? '');
+
+  const list = useRef<HTMLUListElement>(null);
+
+  // Narrow phones: keep the current tab on screen. Scrolls only this bar
+  // (scrollIntoView would also move the page).
+  useEffect(() => {
+    const bar = list.current;
+    const item =
+      bar?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
+    if (!bar || !item || !bar.scrollTo) return;
+    bar.scrollTo({
+      left: Math.max(0, item.offsetLeft + item.offsetWidth - bar.clientWidth),
+      behavior: 'smooth',
+    });
+  }, [active]);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -49,7 +64,10 @@ export function ClinicSectionNav({
 
   return (
     <nav aria-label="Seções da página" className={className}>
-      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+      <ul
+        ref={list}
+        className="relative flex overflow-x-auto [scrollbar-width:none] max-md:justify-between md:gap-1"
+      >
         {sections.map((s) => {
           const current = s.id === active;
           return (
@@ -58,7 +76,7 @@ export function ClinicSectionNav({
                 href={`#${s.id}`}
                 aria-current={current ? 'location' : undefined}
                 onClick={() => setActive(s.id)}
-                className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--clinic-ring)] focus-visible:ring-offset-2 ${
+                className={`inline-flex h-10 items-center rounded-full px-2 text-[13px] font-semibold md:px-4 md:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--clinic-ring)] focus-visible:ring-offset-2 ${
                   current
                     ? 'bg-[color:var(--clinic-primary)] text-[color:var(--clinic-on-primary)]'
                     : 'text-neutral-700 hover:bg-[color:var(--clinic-soft)] hover:text-[color:var(--clinic-on-soft)]'

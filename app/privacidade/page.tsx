@@ -205,7 +205,7 @@ export default function PrivacyPolicyPage() {
             valores e se o e-mail de aviso foi enviado. Sem nomes, e-mails nem
             endereço IP.{' '}
             {CLINICS &&
-              'A responsável por uma clínica vê o que muda na equipe, mas não os pagamentos nem a assinatura das profissionais.'}
+              'A responsável por uma clínica e as administradoras que ela escolher veem os nomes da equipe, os e-mails convidados e o que muda na clínica. Administradoras não veem pagamentos nem a assinatura das profissionais.'}
           </li>
           <li>
             <strong>Registros de auditoria:</strong> anotamos as ações de

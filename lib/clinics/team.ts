@@ -1,4 +1,5 @@
 import { requireClinic } from './permissions';
+import type { EventMetadata } from '@/lib/account/eventTypes';
 import { recordAccountEvent } from '@/lib/account/history';
 import 'server-only';
 import { prisma } from '@/app/db';
@@ -66,7 +67,11 @@ async function assertSeatFree(
   }
 }
 
-const requireOwnerClinic = (ownerId: string) => requireClinic(ownerId, 'team');
+const requireTeamClinic = (userId: string) => requireClinic(userId, 'team');
+
+/** Who acted, when it was not the responsible person (shown in the history). */
+const byActor = (actorId: string, ownerId: string): EventMetadata =>
+  actorId === ownerId ? {} : { actorUserId: actorId };
 
 /**
  * Hourly invitation limit per clinic (R3). Counted in audit_events, not in
@@ -112,6 +117,7 @@ export interface TeamRow {
   status: 'INVITED' | 'ACTIVE';
   /** The owner herself on her team: her subscription is what pays the clinic. */
   isOwner?: boolean;
+  role?: 'PROFESSIONAL' | 'ADMIN';
   billing: ClinicBilling;
   pendingBilling: ClinicBilling | null;
   email: string | null;
@@ -133,7 +139,10 @@ export interface TeamView {
 }
 
 /** Team for the owner's panel (R4a). Never shows whether an invitee has an account. */
-export async function getTeam(clinicId: string): Promise<TeamView> {
+export async function getTeam(
+  clinicId: string,
+  viewer: 'responsible' | 'admin' = 'responsible'
+): Promise<TeamView> {
   const now = new Date();
   const clinic = await prisma.clinic.findUniqueOrThrow({
     where: { id: clinicId },
@@ -162,6 +171,7 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
       id: m.id,
       status: m.status as 'INVITED' | 'ACTIVE',
       isOwner: m.userId === clinic.ownerId,
+      role: m.role,
       billing: m.billing,
       pendingBilling: m.pendingBilling,
       // Invited rows show only the address the owner typed.
@@ -173,7 +183,9 @@ export async function getTeam(clinicId: string): Promise<TeamView> {
       expiresAt: m.status === 'INVITED' ? m.expiresAt.toISOString() : null,
       accessUntil: m.accessUntil?.toISOString() ?? null,
       acceptedAt: m.acceptedAt?.toISOString() ?? null,
+      // Her own payments are not an administrator's business.
       ownSubscriptionEndsAt:
+        viewer === 'responsible' &&
         m.status === 'ACTIVE' &&
         m.ownCancelScheduled &&
         m.user?.subscriptions?.currentPeriodEnd &&
@@ -210,7 +222,8 @@ export async function createInvite(
   email: string,
   billing: ClinicBilling
 ): Promise<{ id: string }> {
-  const clinic = await requireOwnerClinic(ownerId);
+  const clinic = await requireTeamClinic(ownerId);
+  if (billing === 'CLINIC') await requireClinic(ownerId, 'billing');
   if (clinic.status !== 'APPROVED' || clinic.suspended) {
     throw new ClinicError(
       403,
@@ -219,7 +232,10 @@ export async function createInvite(
   }
   if (billing === 'CLINIC') {
     const own = await prisma.user.count({
-      where: { id: ownerId, email: { equals: email, mode: 'insensitive' } },
+      where: {
+        id: clinic.ownerId,
+        email: { equals: email, mode: 'insensitive' },
+      },
     });
     if (own) throw new ClinicError(422, OWNER_PAYS_HERSELF);
   }
@@ -260,6 +276,7 @@ export async function createInvite(
       await tx.clinicMember.delete({ where: { id: existing.id } });
     }
     const reset = {
+      role: 'PROFESSIONAL' as const,
       ownCancelScheduled: false,
       endedAt: null,
       accessUntil: null,
@@ -286,10 +303,13 @@ export async function createInvite(
   });
 
   await recordAccountEvent({
-    userId: ownerId,
+    userId: clinic.ownerId,
     clinicId: clinic.id,
     type: 'clinic_invite_sent',
-    metadata: { paid: billing === 'CLINIC' },
+    metadata: {
+      paid: billing === 'CLINIC',
+      ...byActor(ownerId, clinic.ownerId),
+    },
   });
   // On her own history, if the address already has an account. The clinic
   // never sees it, so it learns nothing about the address (R3).
@@ -313,7 +333,7 @@ export async function resendInvite(
   ownerId: string,
   memberId: string
 ): Promise<void> {
-  const clinic = await requireOwnerClinic(ownerId);
+  const clinic = await requireTeamClinic(ownerId);
   const now = new Date();
   const { token, tokenHash } = newToken();
   const expiresAt = inviteExpiry(now);
@@ -344,7 +364,8 @@ export async function resendInvite(
 /** The departure, on her history and on the clinic's. */
 async function recordDeparture(
   member: ClinicMember,
-  reason: StopReason
+  reason: StopReason,
+  actorId: string
 ): Promise<void> {
   if (!member.userId) return;
   const left = reason === 'left';
@@ -362,7 +383,10 @@ async function recordDeparture(
     userId: clinic.ownerId,
     clinicId: clinic.id,
     type: left ? 'clinic_member_left' : 'clinic_member_removed',
-    metadata: { memberUserId: member.userId },
+    metadata: {
+      memberUserId: member.userId,
+      ...(left ? {} : byActor(actorId, clinic.ownerId)),
+    },
   });
 }
 
@@ -403,14 +427,15 @@ async function releaseInvite(member: ClinicMember, now: Date): Promise<void> {
  */
 async function endMembership(
   member: ClinicMember,
-  reason: StopReason
+  reason: StopReason,
+  actorId: string
 ): Promise<void> {
   if (member.status === 'INVITED') {
     await releaseInvite(member, new Date());
     return;
   }
   if (member.status !== 'ACTIVE') return;
-  await recordDeparture(member, reason);
+  await recordDeparture(member, reason, actorId);
   const now = new Date();
   const covered =
     member.billing === 'CLINIC' &&
@@ -429,7 +454,12 @@ async function endMembership(
     member.accessUntil && member.accessUntil < end ? member.accessUntil : end;
   await prisma.clinicMember.update({
     where: { id: member.id },
-    data: { status: 'ENDED', endedAt: now, pendingBilling: null },
+    data: {
+      status: 'ENDED',
+      endedAt: now,
+      pendingBilling: null,
+      role: 'PROFESSIONAL',
+    },
   });
   if (covered) await askToContinue([member.id], accessUntil, reason);
 }
@@ -439,12 +469,16 @@ export async function removeMember(
   ownerId: string,
   memberId: string
 ): Promise<void> {
-  const clinic = await requireOwnerClinic(ownerId);
+  const clinic = await requireTeamClinic(ownerId);
   const member = await prisma.clinicMember.findFirst({
     where: { id: memberId, clinicId: clinic.id, status: { not: 'ENDED' } },
   });
   if (!member) throw new ClinicError(404, INVITE_NOT_FOUND);
-  await endMembership(member, 'removed');
+  // Only the responsible removes an administrator or herself from the team.
+  if (member.role === 'ADMIN' || member.userId === clinic.ownerId) {
+    await requireClinic(ownerId, 'roles');
+  }
+  await endMembership(member, 'removed', ownerId);
 }
 
 /**
@@ -457,7 +491,7 @@ export async function changeBilling(
   memberId: string,
   billing: ClinicBilling
 ): Promise<void> {
-  const clinic = await requireOwnerClinic(ownerId);
+  const clinic = await requireClinic(ownerId, 'billing');
   const member = await prisma.clinicMember.findFirst({
     where: { id: memberId, clinicId: clinic.id, status: { not: 'ENDED' } },
     include: { user: { select: { email: true, fullName: true } } },
@@ -547,6 +581,7 @@ export interface MyClinic {
   clinicId: string;
   clinicName: string;
   clinicHandle: string;
+  role?: 'PROFESSIONAL' | 'ADMIN';
   status: 'ACTIVE' | 'ENDED';
   billing: ClinicBilling;
   accessUntil: string | null;
@@ -637,6 +672,7 @@ export async function getMyClinics(
         clinicId: m.clinicId,
         clinicName: m.clinic.name,
         clinicHandle: m.clinic.handle,
+        role: m.role,
         status:
           m.status === 'ACTIVE' ? ('ACTIVE' as const) : ('ENDED' as const),
         billing: m.billing,
@@ -1030,7 +1066,7 @@ export async function leaveClinic(
     where: { clinicId, userId, status: 'ACTIVE' },
   });
   if (!member) throw new ClinicError(404, 'Você não está nesta clínica.');
-  await endMembership(member, 'left');
+  await endMembership(member, 'left', userId);
 }
 
 /** Undo the cancellation scheduled when she accepted (R4c, D4b). */
@@ -1130,5 +1166,49 @@ export async function onOwnSubscriptionStarted(userId: string): Promise<void> {
       billing: 'SELF',
       pendingBilling: null,
     },
+  });
+}
+
+/**
+ * Promote a team member to administrator or back (R1). Only the responsible.
+ */
+export async function setMemberRole(
+  actorId: string,
+  memberId: string,
+  role: 'ADMIN' | 'PROFESSIONAL'
+): Promise<void> {
+  const clinic = await requireClinic(actorId, 'roles');
+  const member = await prisma.clinicMember.findFirst({
+    where: { id: memberId, clinicId: clinic.id, status: 'ACTIVE' },
+  });
+  if (!member?.userId || member.userId === clinic.ownerId) {
+    throw new ClinicError(404, 'Profissional não encontrada na equipe.');
+  }
+  if (member.role === role) return;
+  const taken = 'Esta profissional já administra outra clínica.';
+  if (role === 'ADMIN' && (await ownsAClinic(member.userId))) {
+    throw new ClinicError(422, taken);
+  }
+  try {
+    await prisma.clinicMember.update({
+      where: { id: member.id },
+      data: { role },
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new ClinicError(422, taken);
+    throw error;
+  }
+  const granted = role === 'ADMIN';
+  await recordAccountEvent({
+    userId: member.userId,
+    type: granted ? 'role_granted' : 'role_removed',
+    metadata: { clinicName: clinic.name },
+    email: true,
+  });
+  await recordAccountEvent({
+    userId: clinic.ownerId,
+    clinicId: clinic.id,
+    type: granted ? 'clinic_role_granted' : 'clinic_role_removed',
+    metadata: { memberUserId: member.userId },
   });
 }

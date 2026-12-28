@@ -45,6 +45,20 @@ test.describe('clinic page', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('shows every menu item whole on a phone', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'on wide screens the menu always fits');
+    const width = page.viewportSize()!.width;
+    const tabs = page
+      .getByRole('navigation', { name: 'Seções da página' })
+      .filter({ visible: true })
+      .getByRole('link');
+    for (const tab of await tabs.all()) {
+      const box = (await tab.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test('opens a team member on the same page, booking through the clinic', async ({
     page,
   }) => {

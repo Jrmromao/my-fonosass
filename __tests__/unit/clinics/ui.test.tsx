@@ -757,6 +757,56 @@ describe('ClinicTeam', () => {
     ).toBeNull();
   });
 
+  it('should show an administrator neither billing nor role controls', () => {
+    const row = {
+      status: 'ACTIVE' as const,
+      pendingBilling: null,
+      email: null,
+      handle: null,
+      invitedAt: '2026-12-24T12:00:00.000Z',
+      expiresAt: null,
+      accessUntil: null,
+      acceptedAt: '2026-12-25T12:00:00.000Z',
+      ownSubscriptionEndsAt: null,
+    };
+    const team = {
+      seatLimit: 5,
+      seatsUsed: 1,
+      members: [
+        {
+          ...row,
+          id: 'a',
+          name: 'Ana',
+          billing: 'SELF' as const,
+          role: 'PROFESSIONAL' as const,
+        },
+        {
+          ...row,
+          id: 'b',
+          name: 'Bia',
+          billing: 'CLINIC' as const,
+          role: 'ADMIN' as const,
+        },
+      ],
+    };
+    const { unmount } = render(
+      <ClinicTeam team={team} viewer="admin" onChange={async () => undefined} />
+    );
+    expect(screen.queryByRole('button', { name: /administra/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mudar para/ })).toBeNull();
+    // She may remove a professional, not another administrator.
+    expect(screen.getAllByRole('button', { name: 'Remover' })).toHaveLength(1);
+    unmount();
+
+    render(<ClinicTeam team={team} onChange={async () => undefined} />);
+    expect(
+      screen.getByRole('button', { name: 'Tornar administradora' })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Remover da administração' })
+    ).toBeTruthy();
+  });
+
   it('should not offer "A clínica paga" when the seats are full', () => {
     render(
       <ClinicTeam

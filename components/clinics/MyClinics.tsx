@@ -90,7 +90,7 @@ export function MyClinics() {
   return (
     <section
       id="clinicas"
-      className={`mx-4 mt-6 space-y-5 ${CARD}`}
+      className={`mx-auto mt-6 w-[calc(100%-2rem)] max-w-2xl space-y-5 sm:w-[calc(100%-4rem)] xl:max-w-6xl ${CARD}`}
       aria-labelledby="clinicas-titulo"
     >
       <h2 id="clinicas-titulo" className={H2}>

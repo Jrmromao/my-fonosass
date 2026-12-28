@@ -13,7 +13,7 @@ const read = (file: string) =>
 describe('cookie banner and fixed bottom bars', () => {
   it.each([
     'components/clinics/ClinicPublicPage.tsx',
-    'app/fono/[slug]/page.tsx',
+    'components/public-profile/ProfilePublicPage.tsx',
     'components/layout/MobileTabBar.tsx',
   ])('should mark the bottom bar in %s', (file) => {
     expect(read(file)).toContain('data-bottom-bar');
