@@ -80,15 +80,25 @@ export function KitPublicView({
               <li key={activity.id}>
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
                   {/* Plain <img>: both preview routes serve sized WebP. */}
-                  {activity.free ? (
+                  {/* Sharp and enlargeable: free samples for everyone,
+                      every sheet for someone with full access. */}
+                  {activity.free || full ? (
                     <a
-                      href={activity.image.replace('w=512', 'w=1024')}
+                      href={
+                        activity.free
+                          ? activity.image.replace('w=512', 'w=1024')
+                          : `/api/activities/${activity.id}/preview?w=960`
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-coral-700"
                     >
                       <img
-                        src={activity.image}
+                        src={
+                          activity.free
+                            ? activity.image
+                            : `/api/activities/${activity.id}/preview?w=480`
+                        }
                         alt={`${activity.title}, ampliar`}
                         className="h-full w-full object-contain"
                       />

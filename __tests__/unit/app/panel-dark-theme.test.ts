@@ -15,6 +15,7 @@ const FILES = [
   'components/public-profile/ProfileHeader.tsx',
   'components/panel/Rows.tsx',
   'components/kits/KitEditor.tsx',
+  'components/kits/SheetZoom.tsx',
   'components/kits/KitsPanel.tsx',
   'components/kits/KitShelf.tsx',
   'components/kits/SortableActivities.tsx',

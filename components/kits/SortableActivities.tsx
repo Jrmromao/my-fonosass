@@ -9,6 +9,7 @@ import {
 import type { KitActivityRef } from '@/lib/kits/service';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { SheetZoom } from './SheetZoom';
 
 export function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length || from === to) return list;
@@ -77,12 +78,14 @@ export function SortableActivities({
           >
             <GripVertical className="mt-6 h-4 w-4" />
           </span>
-          <img
-            src={`/api/activities/${activity.id}/preview?w=480`}
-            alt=""
-            draggable={false}
-            className="h-[72px] w-[54px] shrink-0 rounded-md border border-neutral-200 bg-white object-cover dark:border-neutral-700 dark:bg-white"
-          />
+          <SheetZoom id={activity.id} title={activity.title}>
+            <img
+              src={`/api/activities/${activity.id}/preview?w=480`}
+              alt=""
+              draggable={false}
+              className="h-[72px] w-[54px] rounded-md border border-neutral-200 bg-white object-cover dark:border-neutral-700 dark:bg-white"
+            />
+          </SheetZoom>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {activity.title}

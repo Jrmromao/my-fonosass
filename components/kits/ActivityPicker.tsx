@@ -16,6 +16,7 @@ import type { KitActivityRef } from '@/lib/kits/service';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { SheetZoom } from './SheetZoom';
 
 /** Tap the sheets to add them to the kit. */
 export function ActivityPicker({
@@ -99,7 +100,14 @@ export function ActivityPicker({
               {results.map((activity) => {
                 const on = picked.some((a) => a.id === activity.id);
                 return (
-                  <li key={activity.id}>
+                  <li key={activity.id} className="relative">
+                    <SheetZoom
+                      id={activity.id}
+                      title={activity.title}
+                      className="!absolute left-2 top-2 z-10 h-6 w-6"
+                    >
+                      <span />
+                    </SheetZoom>
                     <button
                       type="button"
                       aria-pressed={on}
