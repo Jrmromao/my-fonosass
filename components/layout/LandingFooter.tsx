@@ -43,6 +43,11 @@ export default function LandingFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/ajuda" className={linkClass}>
+                  Como usar
+                </Link>
+              </li>
+              <li>
                 <Link href="/faq" className={linkClass}>
                   Perguntas Frequentes
                 </Link>
