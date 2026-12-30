@@ -53,12 +53,13 @@ const current = () =>
     .map((a) => a.textContent);
 
 describe('Sidebar', () => {
-  it('should group the items and keep account links at the bottom', () => {
+  it('should group the items and leave the account pages to the profile menu', () => {
     render(<Sidebar />);
     expect(menu().getByText('Materiais')).toBeTruthy();
     expect(menu().getByText('Divulgação')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Configurações' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Assinatura' })).toBeTruthy();
+    // Both are under "Meu Perfil" in the account menu.
+    expect(screen.queryByRole('link', { name: 'Configurações' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Assinatura' })).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Reportar problema' })
     ).toBeTruthy();
@@ -91,14 +92,7 @@ describe('Sidebar', () => {
     expect(screen.queryByText('Divulgação')).toBeNull();
   });
 
-  it('should mark only Assinatura on the subscription tab', () => {
-    mockPath = '/painel/perfil';
-    mockTab = 'assinatura';
-    render(<Sidebar />);
-    expect(current()).toEqual(['Assinatura']);
-  });
-
-  it('should not mark Configurações on the public profile page', () => {
+  it('should mark only the public profile on its page', () => {
     mockPath = '/painel/perfil-publico';
     render(<Sidebar />);
     expect(current()).toEqual(['Perfil público']);

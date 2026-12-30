@@ -25,7 +25,6 @@ export async function POST(
     const undone = await prisma.activity.updateMany({
       where: {
         id: g.id,
-        fromBatch: true,
         status: 'PUBLISHED',
         reviewedById: g.adminId,
         reviewedAt: { gte: new Date(Date.now() - UNDO_WINDOW_MS) },

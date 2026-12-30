@@ -23,6 +23,13 @@ export function shortName(name: string): string {
   return photo ? `Foto ${photo[1]}` : base;
 }
 
+export const moveItem = <T>(list: T[], from: number, to: number): T[] => {
+  if (to < 0 || to >= list.length || from === to) return list;
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};
+
 export interface ActivityMetadata {
   name: string;
   description: string;

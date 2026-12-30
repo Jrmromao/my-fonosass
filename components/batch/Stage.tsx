@@ -7,7 +7,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useQuery } from '@tanstack/react-query';
+import { useCSRF } from '@/hooks/useCSRF';
+import { moveItem } from '@/lib/activities/batch';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
 
@@ -42,6 +44,11 @@ function Sheet({ page, className }: { page: Page; className: string }) {
 export function Stage({ id }: { id: string }) {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const { csrfToken, fetchCSRFToken } = useCSRF();
   const { data, isError } = useQuery<Page[]>({
     queryKey: ['admin-activity-pages', id],
     queryFn: async () => {
@@ -55,6 +62,35 @@ export function Stage({ id }: { id: string }) {
   });
   const page = data?.[Math.min(index, data.length - 1)];
 
+  /** Shown at once; put back if the server refuses. */
+  const reorder = async (from: number, to: number) => {
+    if (!data) return;
+    const next = moveItem(data, from, to);
+    if (next === data) return;
+    const key = ['admin-activity-pages', id];
+    queryClient.setQueryData(key, next);
+    setIndex(to);
+    setProblem(null);
+    const res = await fetch(`/api/admin/activities/${id}/reorder`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken ?? (await fetchCSRFToken()) ?? '',
+      },
+      body: JSON.stringify({ ids: next.map((p) => p.id) }),
+    }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    if (!res?.ok) {
+      queryClient.setQueryData(key, data);
+      setProblem(json?.error ?? 'Não foi possível mudar a ordem.');
+      return;
+    }
+    // Page 1 is the picture in the queue.
+    void queryClient.invalidateQueries({
+      queryKey: ['admin-pending-activities'],
+    });
+  };
+
   return (
     <div className="relative flex h-[60vh] min-h-0 gap-4 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-800/50 lg:h-auto">
       {data && data.length > 1 && (
@@ -63,15 +99,41 @@ export function Stage({ id }: { id: string }) {
             <li key={p.id}>
               <button
                 type="button"
-                aria-label={`Página ${i + 1}`}
+                aria-label={`Página ${i + 1}. Arraste ou use as setas para mudar a ordem.`}
                 aria-current={p === page ? 'page' : undefined}
                 onClick={() => setIndex(i)}
-                className={`relative grid h-16 w-12 place-items-center overflow-hidden rounded-md bg-white ${focusRing} ${p === page ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : 'ring-1 ring-black/10'}`}
+                draggable
+                onDragStart={(e) => {
+                  // Firefox starts a drag only with data.
+                  e.dataTransfer?.setData('text/plain', p.id);
+                  setDragging(i);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragging !== null) void reorder(dragging, i);
+                }}
+                onDragEnd={() => {
+                  setDragging(null);
+                  setOver(null);
+                }}
+                onKeyDown={(e) => {
+                  const step =
+                    e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  void reorder(i, i + step);
+                }}
+                className={`${dragging === i ? 'opacity-40' : ''} ${dragging !== null && over === i && dragging !== i ? '!ring-[3px] !ring-emerald-600' : ''} cursor-grab active:cursor-grabbing relative grid h-16 w-12 place-items-center overflow-hidden rounded-md bg-white ${focusRing} ${p === page ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : 'ring-1 ring-black/10'}`}
               >
                 {p.thumbnailUrl ? (
                   <img
                     src={p.thumbnailUrl}
                     alt=""
+                    draggable={false}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -86,6 +148,14 @@ export function Stage({ id }: { id: string }) {
         </ol>
       )}
       <div className="min-w-0 flex-1">
+        {problem && (
+          <p
+            role="alert"
+            className="mb-2 text-sm text-coral-800 dark:text-coral-300"
+          >
+            {problem}
+          </p>
+        )}
         {page ? (
           <Sheet page={page} className="h-full w-full" />
         ) : (

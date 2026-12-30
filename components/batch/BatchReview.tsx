@@ -10,7 +10,7 @@ import { Stage } from './Stage';
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-coral-700';
 
-/** Step 2: the queue, the sheet and its data side by side. */
+/** The queue, the sheet and its data side by side. */
 export function BatchReview({
   queue,
   currentId,

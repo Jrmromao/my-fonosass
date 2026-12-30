@@ -5,45 +5,42 @@ import {
   PENDING_KEY,
   usePendingActivities,
 } from '@/components/dashboard/ActivityReviewPanel';
+import { LoadingBlock } from '@/components/ui/spinner';
 import { useConfirm } from '@/components/ui/use-confirm';
 import { useCSRF } from '@/hooks/useCSRF';
 import { shortName } from '@/lib/activities/batch';
 import { useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { BatchReview } from './BatchReview';
 import type { BatchMetadata } from './BatchReviewForm';
 import { MergeGrid } from './MergeGrid';
-
-type Step = 'merge' | 'complete' | 'others';
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700';
 
 /**
- * The Revisão tab when there is a batch upload: join pages, then complete and
- * publish (docs/specs/envio-em-lote).
+ * The Revisão tab: one queue of everything pending, with joining pages as a
+ * tool on the side (docs/specs/envio-em-lote).
  */
-export function BatchWorkspace({ others }: { others: ReactNode }) {
+export function BatchWorkspace() {
   const queryClient = useQueryClient();
   const { csrfToken, fetchCSRFToken } = useCSRF();
   /** A quick click can come before the token has arrived. */
   const token = async () => csrfToken ?? (await fetchCSRFToken()) ?? '';
-  const { data } = usePendingActivities();
-  const [step, setStep] = useState<Step>('merge');
+  const { data, isLoading, isError, refetch } = usePendingActivities();
+  const [joining, setJoining] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [published, setPublished] = useState(0);
   const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
-  // Upload order: the queue the API sends is newest first.
+  // Oldest first (upload order): the API sends the newest first.
   const queue = (data ?? [])
-    .filter((a) => a.fromBatch && a.status === 'PENDING_REVIEW')
+    .filter((a) => a.status === 'PENDING_REVIEW')
     .reverse();
-  const otherCount = (data ?? []).filter(
-    (a) => !a.fromBatch && a.status === 'PENDING_REVIEW'
-  ).length;
 
   const patchItem = (id: string, patch: Partial<PendingActivity>) =>
     queryClient.setQueryData<PendingActivity[]>(PENDING_KEY, (prev = []) =>
@@ -118,39 +115,63 @@ export function BatchWorkspace({ others }: { others: ReactNode }) {
     }
   };
 
-  const steps: { value: Step; label: string }[] = [
-    { value: 'merge', label: '1 · Juntar páginas' },
-    { value: 'complete', label: '2 · Completar e publicar' },
-    ...(otherCount
-      ? [{ value: 'others' as const, label: `Outras (${otherCount})` }]
-      : []),
-  ];
+  if (isLoading) return <LoadingBlock label="Carregando revisões..." />;
+  if (isError) {
+    return (
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        Não foi possível carregar as revisões.{' '}
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="font-semibold underline underline-offset-4"
+        >
+          Tentar de novo
+        </button>
+      </p>
+    );
+  }
+
+  const bar = `inline-flex h-10 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${focusRing}`;
+  const status = (
+    <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
+      {published > 0
+        ? `${published} de ${published + queue.length} publicadas`
+        : queue.length === 1
+          ? '1 pendente'
+          : `${queue.length} pendentes`}
+    </p>
+  );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl bg-neutral-200/70 p-1 dark:bg-neutral-800">
-          {steps.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              aria-pressed={step === s.value}
-              onClick={() => setStep(s.value)}
-              className={`h-9 rounded-lg px-4 text-sm font-semibold ${focusRing} ${step === s.value ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-950 dark:text-neutral-100' : 'text-neutral-600 dark:text-neutral-400'}`}
-            >
-              {s.label}
-            </button>
-          ))}
+      {queue.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {joining ? (
+            <>
+              <button
+                type="button"
+                className={bar}
+                onClick={() => setJoining(false)}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+                Voltar para a fila
+              </button>
+              {status}
+            </>
+          ) : (
+            <>
+              {status}
+              <button
+                type="button"
+                className={bar}
+                onClick={() => setJoining(true)}
+              >
+                Juntar páginas
+              </button>
+            </>
+          )}
         </div>
-        <p
-          role="status"
-          className="text-sm text-neutral-600 dark:text-neutral-400"
-        >
-          {published > 0
-            ? `${published} de ${published + queue.length} publicadas`
-            : `${queue.length} para completar`}
-        </p>
-      </div>
+      )}
 
       {problem && (
         <p
@@ -161,16 +182,14 @@ export function BatchWorkspace({ others }: { others: ReactNode }) {
         </p>
       )}
 
-      {step === 'others' && others ? (
-        others
-      ) : queue.length === 0 ? (
+      {queue.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-6 py-20 text-center dark:border-neutral-800 dark:bg-neutral-900">
           <p className="font-display text-xl font-bold">
             {published > 0
               ? published === 1
                 ? '1 atividade publicada'
                 : `${published} atividades publicadas`
-              : 'Nada para completar'}
+              : 'Nada para revisar'}
           </p>
           <Link
             href="/painel/biblioteca"
@@ -179,7 +198,7 @@ export function BatchWorkspace({ others }: { others: ReactNode }) {
             Ver na biblioteca
           </Link>
         </div>
-      ) : step === 'merge' ? (
+      ) : joining ? (
         <MergeGrid queue={queue} onMerge={merge} onSplit={split} />
       ) : (
         <BatchReview

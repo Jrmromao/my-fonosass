@@ -28,7 +28,6 @@ export async function POST(
         where: {
           id: g.id,
           status: 'PENDING_REVIEW',
-          fromBatch: true,
           reviewedAt: null,
         },
         select: {
@@ -73,7 +72,7 @@ export async function POST(
     });
     if (created === null) {
       return fail(
-        'Só dá para separar atividades do lote ainda pendentes.',
+        'Só dá para separar atividades pendentes e nunca publicadas.',
         409
       );
     }

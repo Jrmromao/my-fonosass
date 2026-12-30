@@ -46,6 +46,7 @@ jest.mock('@/app/db', () => ({
 import { POST as approve } from '@/app/api/admin/activities/[id]/approve/route';
 import { POST as undo } from '@/app/api/admin/activities/[id]/undo-approval/route';
 import { POST as split } from '@/app/api/admin/activities/[id]/split/route';
+import { POST as reorder } from '@/app/api/admin/activities/[id]/reorder/route';
 import { POST as merge } from '@/app/api/admin/activities/merge/route';
 import { AuthzError } from '@/lib/activities/approval';
 
@@ -82,15 +83,14 @@ describe('merge', () => {
     });
   });
 
-  it('should refuse what is not a pending batch activity', async () => {
+  it('should refuse what is not pending', async () => {
     mockActivity.findMany.mockResolvedValue([found('a', ['a1'])]);
     const res = await merge(post({ ids: ['a', 'published'] }));
     expect(res.status).toBe(409);
-    expect(mockActivity.findMany.mock.calls[0][0].where).toMatchObject({
-      status: 'PENDING_REVIEW',
-      fromBatch: true,
-      reviewedAt: null,
-    });
+    // However it was created: pending and never published.
+    const { where } = mockActivity.findMany.mock.calls[0][0];
+    expect(where).toMatchObject({ status: 'PENDING_REVIEW', reviewedAt: null });
+    expect(where.fromBatch).toBeUndefined();
     expect(mockActivity.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -160,7 +160,6 @@ describe('undo an approval', () => {
     expect((await run()).status).toBe(200);
     const { where, data } = mockActivity.updateMany.mock.calls[0][0];
     expect(where).toMatchObject({
-      fromBatch: true,
       status: 'PUBLISHED',
       reviewedById: 'admin',
     });
@@ -237,5 +236,53 @@ describe('rate limit', () => {
     expect(rateLimiters.adminContent['config'].maxRequests).toBeGreaterThan(
       1000
     );
+  });
+});
+
+describe('reorder pages', () => {
+  const run = (ids: string[]) =>
+    reorder(post({ ids }), { params: Promise.resolve({ id: 'a' }) });
+
+  it('should number the pages in the order sent', async () => {
+    mockActivity.findFirst.mockResolvedValue({
+      files: [{ id: 'p1' }, { id: 'p2' }],
+    });
+    expect((await run(['p2', 'p1'])).status).toBe(200);
+    expect(mockActivity.findFirst.mock.calls[0][0].where).toMatchObject({
+      status: 'PENDING_REVIEW',
+    });
+    expect(
+      mockFile.update.mock.calls.map(([c]) => [c.where.id, c.data.position])
+    ).toEqual([
+      ['p2', 0],
+      ['p1', 1],
+    ]);
+  });
+
+  // Seen in the local log: quick drags deadlocked updating the same rows.
+  it('should lock the activity before touching its pages', async () => {
+    mockActivity.findFirst.mockResolvedValue({
+      files: [{ id: 'p1' }, { id: 'p2' }],
+    });
+    await run(['p2', 'p1']);
+    expect(mockActivity.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'a' } })
+    );
+    expect(mockActivity.update.mock.invocationCallOrder[0]).toBeLessThan(
+      mockFile.update.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('should refuse other pages, published activities and non-admins', async () => {
+    mockActivity.findFirst.mockResolvedValue({
+      files: [{ id: 'p1' }, { id: 'p2' }],
+    });
+    expect((await run(['p1', 'other'])).status).toBe(409);
+    expect((await run(['p1'])).status).toBe(400);
+    mockActivity.findFirst.mockResolvedValue(null);
+    expect((await run(['p1', 'p2'])).status).toBe(409);
+    mockRequireAdmin.mockRejectedValue(new AuthzError(403, 'no'));
+    expect((await run(['p1', 'p2'])).status).toBe(403);
+    expect(mockFile.update).not.toHaveBeenCalled();
   });
 });

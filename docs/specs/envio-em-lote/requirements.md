@@ -43,6 +43,14 @@ dados e aprova depois.
 - R13. QUANDO a atividade tem várias páginas, o download DEVE ser um único PDF,
   sem alterar os arquivos guardados.
 
+- R14. No passo 2, DEVE ser possível mudar a ordem das páginas arrastando as
+  miniaturas (ou com as setas do teclado). Teste:
+  `__tests__/unit/batch/reorder.test.tsx` e `routes.test.ts`.
+
+- R15. A aba Revisão DEVE ter uma fila única com tudo o que está pendente, do
+  lote ou não; juntar páginas é uma ferramenta acionada por um botão. Substitui
+  os "dois passos" de R10.
+
 ## Fora do escopo
 
 Arquivos acima de 4 MB, preenchimento automático dos dados, aprovação em lote.

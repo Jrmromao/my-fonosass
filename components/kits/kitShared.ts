@@ -20,9 +20,9 @@ export const NEW_KIT: EditableKit = {
   activities: [],
 };
 
-export const KITS_PATH = '/painel/administracao/kits';
+export const KITS_PATH = '/painel/kits';
 
-export const KIT_LIST_PATH = '/painel/administracao?tab=kits';
+export const KIT_LIST_PATH = '/painel/kits';
 
 export const FIELDS = {
   title: { label: 'Título', hint: 'Ex.: Primeiras sessões de /s/' },

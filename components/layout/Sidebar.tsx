@@ -11,21 +11,21 @@ import {
   ChevronRight,
   ClipboardList,
   Contact,
-  CreditCard,
   FolderCog,
+  Layers,
   LayoutDashboard,
-  Settings,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import {
   isClinicRegistrationOpen,
   isClinicsEnabled,
+  isKitsEnabled,
   isPublicProfileEnabled,
 } from '@/lib/features';
 import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Footer from './footer';
 import { MobileTabBar } from './MobileTabBar';
@@ -47,13 +47,6 @@ interface NavSection {
   items: NavItem[];
 }
 
-const SUBSCRIPTION_HREF = '/painel/perfil?tab=assinatura';
-
-const ACCOUNT_ITEMS: NavItem[] = [
-  { title: 'Configurações', icon: Settings, href: '/painel/perfil' },
-  { title: 'Assinatura', icon: CreditCard, href: SUBSCRIPTION_HREF },
-];
-
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
 
@@ -61,7 +54,6 @@ export function Sidebar({ className }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(true); // Start collapsed to match server
   const [isHydrated, setIsHydrated] = useState(false);
   const pathname = usePathname() ?? '';
-  const tab = useSearchParams()?.get('tab');
   const { user } = useUser();
   const userRole = useUserRole();
   const isAdmin = userRole.role === 'ADMIN';
@@ -89,6 +81,9 @@ export function Sidebar({ className }: SidebarProps) {
       label: 'Materiais',
       items: [
         { title: 'Biblioteca', icon: BookOpen, href: '/painel/biblioteca' },
+        ...(isKitsEnabled() && isAdmin
+          ? [{ title: 'Kits', icon: Layers, href: '/painel/kits' }]
+          : []),
       ],
     },
     { label: 'Divulgação', items: publicItems },
@@ -117,13 +112,6 @@ export function Sidebar({ className }: SidebarProps) {
   ].filter((section) => section.items.length > 0);
 
   const isActive = (href: string) => {
-    // Settings and subscription share a page: the tab tells them apart.
-    if (href === SUBSCRIPTION_HREF) {
-      return pathname === '/painel/perfil' && tab === 'assinatura';
-    }
-    if (href === '/painel/perfil') {
-      return pathname === href && tab !== 'assinatura';
-    }
     if (href === '/painel') return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -243,10 +231,9 @@ export function Sidebar({ className }: SidebarProps) {
           ))}
         </nav>
 
-        {/* Account: always at the bottom. */}
+        {/* Settings and subscription live in the profile menu below. */}
         <div className="shrink-0 border-t border-neutral-200 px-3 py-3 dark:border-neutral-800">
           <ul className="space-y-1">
-            {ACCOUNT_ITEMS.map(renderItem)}
             <li>
               <ReportIssueButton
                 variant={compact ? 'sidebarCompact' : 'sidebar'}

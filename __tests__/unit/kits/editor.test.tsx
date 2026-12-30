@@ -233,7 +233,7 @@ describe('a new kit', () => {
     expect(writes()[0][1].method).toBe('POST');
     expect(sent()).toMatchObject({ title: 'Ki', published: false });
     await waitFor(() =>
-      expect(window.location.pathname).toBe('/painel/administracao/kits/kit1')
+      expect(window.location.pathname).toBe('/painel/kits/kit1')
     );
     expect(screen.getByTitle('Prévia do kit no celular')).toBeTruthy();
   });

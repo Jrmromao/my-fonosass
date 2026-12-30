@@ -10,8 +10,7 @@ import { AnalyticsPanel } from '@/components/dashboard/AnalyticsPanel';
 import { BuildBadge } from '@/components/dashboard/BuildBadge';
 import { ClinicModerationPanel } from '@/components/dashboard/ClinicModerationPanel';
 import { ReleaseNotesPanel } from '@/components/dashboard/ReleaseNotesPanel';
-import { isClinicsEnabled, isKitsEnabled } from '@/lib/features';
-import { KitsPanel } from '@/components/kits/KitsPanel';
+import { isClinicsEnabled } from '@/lib/features';
 import { AdminPanel } from '@/components/settings/AdminPanel';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TONES } from '@/components/library/tones';
@@ -34,7 +33,6 @@ const TABS = [
     ? ([{ value: 'clinicas', label: 'Clínicas' }] as const)
     : []),
   // Shareable activity kits (docs/specs/kits-compartilhaveis), behind its flag.
-  ...(isKitsEnabled() ? ([{ value: 'kits', label: 'Kits' }] as const) : []),
 ] as const;
 
 // 2x2 equal segments on phones (all visible, nothing scrolls), one compact
@@ -142,12 +140,6 @@ export default function AdminResourcesPage() {
           <TabsContent value="ferramentas" className={panelClass}>
             <AdminPanel />
           </TabsContent>
-
-          {isKitsEnabled() && (
-            <TabsContent value="kits" className={panelClass}>
-              <KitsPanel />
-            </TabsContent>
-          )}
 
           {isClinicsEnabled() && (
             <TabsContent value="clinicas" className={panelClass}>

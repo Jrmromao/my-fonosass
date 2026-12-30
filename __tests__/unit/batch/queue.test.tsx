@@ -9,6 +9,10 @@ import { render, screen } from '@testing-library/react';
 jest.mock('@/hooks/useCSRF', () => ({ useCSRF: () => ({ csrfToken: 't' }) }));
 
 it('should read the queue again when opened, even if just cached', async () => {
+  // jsdom has no matchMedia; the form uses it before focusing.
+  window.matchMedia = (() => ({
+    matches: false,
+  })) as unknown as typeof window.matchMedia;
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
@@ -34,6 +38,6 @@ it('should read the queue again when opened, even if just cached', async () => {
     </QueryClientProvider>
   );
   expect(
-    await screen.findByRole('button', { name: /Recém-enviada/ })
+    await screen.findByRole('button', { name: /^Recém-enviada/ })
   ).toBeTruthy();
 });

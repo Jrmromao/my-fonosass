@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// The Revisão tab with a batch upload (docs/specs/envio-em-lote).
+// The Revisão tab: one queue of everything pending (docs/specs/envio-em-lote).
 import { ActivityReviewPanel } from '@/components/dashboard/ActivityReviewPanel';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -90,13 +90,13 @@ const current = () =>
   document.querySelector('[aria-current="true"]')!.textContent;
 const complete = async () => {
   open();
-  await screen.findByRole('button', { name: 'sapo' });
-  press('2 · Completar e publicar');
+  await screen.findByLabelText('Título');
 };
 
 it('should join the sheets in the order they were tapped', async () => {
   open();
-  await screen.findByRole('button', { name: 'sapo' });
+  await screen.findByLabelText('Título');
+  press('Juntar páginas');
   press('bolo');
   press('sapo');
   press('Juntar em 1 atividade');
@@ -122,7 +122,8 @@ it('should start empty, say what is missing, and publish then move on', async ()
   expect(screen.getByText('“Sapo” publicada')).toBeTruthy();
 
   press('Desfazer');
-  await screen.findByText('2 para completar');
+  await screen.findByText('1 de 2 publicadas').catch(() => {});
+  await screen.findByText('2 pendentes');
   expect(made('POST')[1].url).toBe('/api/admin/activities/a/undo-approval');
   expect(title().value).toBe('Sapo');
 });
@@ -161,10 +162,39 @@ it('should keep it even when coming back before the save is answered', async () 
 it('should wait for the security token when clicked before it arrives', async () => {
   mockToken = null;
   open();
-  await screen.findByRole('button', { name: 'sapo' });
+  await screen.findByLabelText('Título');
+  press('Juntar páginas');
   press('bolo');
   press('sapo');
   press('Juntar em 1 atividade');
   await waitFor(() => expect(made('POST')).toHaveLength(1));
   expect(made('POST')[0].token).toBe('fresh');
+});
+
+// Created with "Nova atividade": already filled in, only to check and publish.
+it('should treat any pending activity alike, and not rewrite it', async () => {
+  const single = {
+    ...item('c', 'x'),
+    name: 'Sapo pronto',
+    description: '{"objetivo":"Soprar \\"forte\\""}',
+    type: 'ANIMALS',
+    fromBatch: false,
+    author: 'Eliane',
+  };
+  const answer = global.fetch;
+  global.fetch = jest.fn(async (url: string, init?: RequestInit) =>
+    url.endsWith('/pending')
+      ? {
+          ok: true,
+          json: async () => ({ success: true, activities: [single] }),
+        }
+      : answer(url, init)
+  ) as unknown as typeof fetch;
+  await complete();
+  expect(screen.getByText(/Enviada por Eliane em 30\/12\/2026/)).toBeTruthy();
+  expect(screen.getByText(/pronta/)).toBeTruthy();
+  press('Publicar e ir para a próxima');
+  await screen.findByText('1 atividade publicada');
+  expect(made('PATCH')).toHaveLength(0);
+  expect(made('POST')[0].url).toBe('/api/admin/activities/c/approve');
 });

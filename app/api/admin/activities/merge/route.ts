@@ -8,7 +8,7 @@ import { SecurityMiddleware } from '@/lib/security/securityMiddleware';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
-// Join pending batch activities: the pages move to the first one, in the
+// Join pending activities: the pages move to the first one, in the
 // order given, and the others are deleted (docs/specs/envio-em-lote, R9).
 // Only rows change; the stored files stay where they are.
 
@@ -39,7 +39,6 @@ export async function POST(request: NextRequest) {
         where: {
           id: { in: body.data.ids },
           status: 'PENDING_REVIEW',
-          fromBatch: true,
           // Never published: nothing else points to it yet.
           reviewedAt: null,
         },
@@ -56,7 +55,7 @@ export async function POST(request: NextRequest) {
         },
       });
       if (found.length !== body.data.ids.length) {
-        return 'Só dá para juntar atividades do envio em lote ainda pendentes.';
+        return 'Só dá para juntar atividades pendentes e nunca publicadas.';
       }
       const pages = body.data.ids.flatMap(
         (id) => found.find((a) => a.id === id)!.files

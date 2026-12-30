@@ -42,7 +42,11 @@ export function BatchReviewForm({
   onSkip,
   onReject,
 }: {
-  activity: BatchMetadata & { id: string };
+  activity: BatchMetadata & {
+    id: string;
+    author?: string | null;
+    createdAt: string;
+  };
   onSaved: (id: string, saved: BatchMetadata) => void;
   onPublished: (id: string, saved: BatchMetadata) => void;
   onSkip: () => void;
@@ -73,19 +77,30 @@ export function BatchReviewForm({
     phoneme,
   });
 
-  // Only what is long enough to be accepted; the rest stays as it was.
+  // Only what she changed and is long enough to be accepted. Untouched text is
+  // never written back.
+  const changed = (value: string, stored: string, min: number) =>
+    value.trim().length >= min && value.trim() !== stored.trim()
+      ? value.trim()
+      : undefined;
   const body = {
-    name: name.trim().length >= 3 ? name.trim() : undefined,
-    description:
-      description.trim().length >= 10 ? description.trim() : undefined,
-    category: category || undefined,
-    phoneme: chosen?.requiresPhoneme ? phoneme : undefined,
+    name: changed(name, activity.name, 3),
+    description: changed(description, activity.description, 10),
+    category: chosen && chosen.type !== activity.type ? chosen.id : undefined,
+    phoneme:
+      chosen?.requiresPhoneme && phoneme !== activity.phoneme
+        ? phoneme
+        : undefined,
   };
   const content = JSON.stringify(body);
   const saved = useRef(content);
 
   const patch = async (json: string) => {
-    if (json === '{}') return null;
+    // Nothing to write: what is stored is what she sees.
+    if (json === '{}') {
+      const { name, description, type, phoneme } = activity;
+      return { name, description, type, phoneme };
+    }
     const res = await fetch(`/api/admin/activities/${activity.id}`, {
       method: 'PATCH',
       headers: {
@@ -161,6 +176,10 @@ export function BatchReviewForm({
       }}
       className="flex min-h-full flex-col gap-4"
     >
+      <p className="-mb-1 text-xs text-neutral-500 dark:text-neutral-400">
+        {activity.author ? `Enviada por ${activity.author} em ` : 'Enviada em '}
+        {new Date(activity.createdAt).toLocaleDateString('pt-BR')}
+      </p>
       <div>
         <label htmlFor="batch-name" className={LABEL}>
           Título

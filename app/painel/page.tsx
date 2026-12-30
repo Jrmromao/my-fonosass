@@ -22,6 +22,7 @@ import {
   Download,
   Sparkles,
 } from 'lucide-react';
+import { isKitsEnabled } from '@/lib/features';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -226,6 +227,9 @@ export default function Dashboard() {
                 label="Assinatura"
               />
               <QuickLink href="/painel/perfil" label="Perfil" />
+              {isAdmin && isKitsEnabled() && (
+                <QuickLink href="/painel/kits" label="Kits" />
+              )}
               {isAdmin && (
                 <QuickLink href="/painel/administracao" label="Administração" />
               )}

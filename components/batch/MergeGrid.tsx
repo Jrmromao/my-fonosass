@@ -17,7 +17,7 @@ const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
 const QUIET = `rounded-md text-sm font-medium text-neutral-300 hover:text-white dark:text-neutral-600 dark:hover:text-neutral-900 ${focusRing}`;
 
-/** Step 1: tap the sheets that are one activity, in page order, and join. */
+/** Tap the sheets that are one activity, in page order, and join. */
 export function MergeGrid({
   queue,
   onMerge,
@@ -30,6 +30,12 @@ export function MergeGrid({
   const [picked, setPicked] = useState<string[]>([]);
   const [zoomed, setZoomed] = useState<PendingActivity | null>(null);
   const [busy, setBusy] = useState(false);
+  const [joinedFirst, setJoinedFirst] = useState(false);
+  const joined = queue.filter((a) => (a.pageCount ?? 1) > 1).length;
+  // Upload order by default: pages of one activity tend to sit side by side.
+  const shown = joinedFirst
+    ? [...queue].sort((a, b) => (b.pageCount ?? 1) - (a.pageCount ?? 1))
+    : queue;
   // What was picked and is still pending.
   const chosen = picked.filter((id) => queue.some((a) => a.id === id));
   const pages = chosen.reduce(
@@ -48,12 +54,23 @@ export function MergeGrid({
 
   return (
     <div className="pb-24">
-      <p className="mb-4 text-sm text-neutral-600 dark:text-neutral-400">
-        Toque nas folhas que são a mesma atividade, na ordem das páginas. Se
-        cada uma já é uma atividade, vá direto para o passo 2.
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Toque nas folhas que são a mesma atividade, na ordem das páginas.
+        </p>
+        {joined > 0 && (
+          <button
+            type="button"
+            aria-pressed={joinedFirst}
+            onClick={() => setJoinedFirst((on) => !on)}
+            className={`h-9 rounded-lg border px-3 text-sm font-semibold ${focusRing} ${joinedFirst ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900' : 'border-neutral-300 bg-white text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100'}`}
+          >
+            Juntadas primeiro ({joined})
+          </button>
+        )}
+      </div>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
-        {queue.map((a) => {
+        {shown.map((a) => {
           const order = chosen.indexOf(a.id) + 1;
           const name = shortName(a.name);
           const many = (a.pageCount ?? 1) > 1;

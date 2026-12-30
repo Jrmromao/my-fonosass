@@ -7,7 +7,11 @@ import {
   submitActivityForReview,
 } from '@/lib/actions/activity.action';
 import { ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
-import { fileBaseName, MAX_BATCH_FILES } from '@/lib/activities/batch';
+import {
+  fileBaseName,
+  MAX_BATCH_FILES,
+  moveItem,
+} from '@/lib/activities/batch';
 import {
   ACCEPTED_PAGE_EXTENSIONS,
   findIdenticalPages,
@@ -37,13 +41,6 @@ const QUIET = `rounded-sm text-sm font-medium hover:underline ${MUTED} ${focusRi
 
 const groupError = (group: Group) =>
   group.files.map(pageFileError).find(Boolean) ?? null;
-
-export const moveItem = <T,>(list: T[], from: number, to: number) => {
-  if (to < 0 || to >= list.length || from === to) return list;
-  const next = [...list];
-  next.splice(to, 0, ...next.splice(from, 1));
-  return next;
-};
 
 function Thumb({ file, className }: { file: File; className: string }) {
   const [url, setUrl] = useState<string | null>(null);
