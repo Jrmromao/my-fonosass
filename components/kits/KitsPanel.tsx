@@ -24,6 +24,7 @@ type AdminKit = EditableKit & {
   slug: string;
   views: number;
   signups: number;
+  downloads: number;
 };
 
 const focusRing =
@@ -134,7 +135,7 @@ export function KitsPanel() {
                     </span>
                     <span className="block text-xs text-neutral-600 dark:text-neutral-400">
                       {kit.published
-                        ? `No ar · ${plural(kit.views, 'visita', 'visitas')} · ${plural(kit.signups, 'conta nova', 'contas novas')}`
+                        ? `No ar · ${plural(kit.views, 'visita', 'visitas')} · ${plural(kit.downloads, 'download', 'downloads')} · ${plural(kit.signups, 'conta nova', 'contas novas')}`
                         : `Rascunho · ${plural(kit.activities.length, 'atividade', 'atividades')}`}
                     </span>
                   </span>

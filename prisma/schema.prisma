@@ -83,7 +83,7 @@ model ActivityFile {
   fileType        String
   sizeInBytes     Int
   /// Page order. 0 everywhere except merged activities (then by upload time).
-  position       Int      @default(0)
+  position        Int      @default(0)
   uploadedById    String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -837,7 +837,7 @@ model ClinicMember {
   tokenHash           String?             @unique
   status              ClinicMemberStatus  @default(INVITED)
   /// ADMIN helps run the clinic (docs/specs/clinica-papeis); never billing.
-  role         ClinicRole         @default(PROFESSIONAL)
+  role                ClinicRole          @default(PROFESSIONAL)
   billing             ClinicBilling       @default(CLINIC)
   /// "Só vincular" -> "A clínica paga" aguardando o aceite da profissional.
   pendingBilling      ClinicBilling?
@@ -1002,12 +1002,14 @@ model KitItem {
 
 /// Counts only: nothing about who visited.
 model KitDailyStat {
-  id      String   @id @default(cuid())
-  kitId   String
-  day     DateTime @db.Date
-  views   Int      @default(0)
-  signups Int      @default(0)
-  kit     Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  kitId     String
+  day       DateTime @db.Date
+  views     Int      @default(0)
+  signups   Int      @default(0)
+  /// Zip downloads of the whole kit.
+  downloads Int      @default(0)
+  kit       Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
 
   @@unique([kitId, day])
   @@map("kit_daily_stats")

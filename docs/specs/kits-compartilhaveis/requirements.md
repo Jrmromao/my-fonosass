@@ -34,6 +34,11 @@ um conjunto de kits prontos.
 - R9. Os kits publicados pela curadoria (Eliane) DEVEM aparecer na Biblioteca
   como "Kits prontos"; a assinante baixa o kit inteiro. Tela nova: mockup antes.
 
+- R10. QUANDO alguém baixa o kit, o sistema DEVE entregar um único zip, com uma
+  pasta com o nome do kit e um arquivo por atividade, e contar um download do
+  kit (sem dados de quem baixou; a equipe não conta). O total aparece em
+  Estatísticas.
+
 ## Fora do escopo
 
 Kits criados por assinantes, kits de clínica, indicação com mês grátis, link de

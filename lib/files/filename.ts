@@ -8,7 +8,7 @@ export const DOWNLOAD_BRAND = 'Almanaque da Fala';
 const MAX_BASE_LENGTH = 120;
 
 /** Removes characters that are invalid in file names on Windows/macOS. */
-function cleanPart(value: string): string {
+export function cleanPart(value: string): string {
   return value
     .normalize('NFC')
     .replace(/[\u0000-\u001f\u007f]/g, '')

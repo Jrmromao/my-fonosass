@@ -1,11 +1,11 @@
 'use client';
 
 import { ShareProfileButton } from '@/components/public-profile/ShareProfileButton';
-import { useActivityDownload } from '@/hooks/useActivityDownload';
+import { fileNameFromDisposition } from '@/lib/files/filename';
 import { useAuth } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2';
@@ -37,9 +37,8 @@ export function KitActions({
   const isLoaded = preview || auth.isLoaded;
   const params = useSearchParams();
   const fromSignUp = params.get('conta') === '1';
-  const { downloadActivity, downloadingId, error } = useActivityDownload(() => {
-    window.location.href = '/painel/assinar';
-  });
+  const [preparing, setPreparing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSignedIn || !fromSignUp) return;
@@ -50,8 +49,30 @@ export function KitActions({
   const list = all ?? free;
   const count = list.length === 1 ? '1 atividade' : `${list.length} atividades`;
 
+  /** The whole kit as one zip, counted once. */
   const download = async () => {
-    for (const activity of list) await downloadActivity(activity);
+    setPreparing(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/kits/${slug}/download`, { method: 'POST' });
+      if (res.status === 403) {
+        window.location.href = '/painel/assinar';
+        return;
+      }
+      if (!res.ok) throw new Error();
+      const href = URL.createObjectURL(await res.blob());
+      const link = document.createElement('a');
+      link.href = href;
+      link.download =
+        fileNameFromDisposition(res.headers.get('content-disposition')) ??
+        `${title}.zip`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    } catch {
+      setError('Não foi possível baixar. Tente de novo.');
+    } finally {
+      setPreparing(false);
+    }
   };
 
   return (
@@ -73,9 +94,9 @@ export function KitActions({
           type="button"
           className={PRIMARY}
           onClick={download}
-          disabled={downloadingId !== null}
+          disabled={preparing}
         >
-          {downloadingId ? 'Preparando...' : `Baixar ${count}`}
+          {preparing ? 'Preparando...' : `Baixar ${count}`}
         </button>
       ) : (
         <Link href="/painel/assinar" className={PRIMARY}>
