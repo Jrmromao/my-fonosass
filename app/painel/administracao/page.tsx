@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ActivityManagerPanel } from '@/components/dashboard/ActivityManagerPanel';
 import {
   ActivityReviewPanel,
@@ -80,12 +81,19 @@ export default function AdminResourcesPage() {
 
   return (
     <div>
-      <PageHeader
-        band={TONES.violet.band}
-        title="Administração"
-        description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
-        actions={<BuildBadge />}
-      />
+      {/* Reviewing needs the height: no banner there. */}
+      {tab === 'revisao' ? (
+        <h1 className="px-4 pt-4 font-display text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
+          Administração
+        </h1>
+      ) : (
+        <PageHeader
+          band={TONES.violet.band}
+          title="Administração"
+          description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
+          actions={<BuildBadge />}
+        />
+      )}
 
       <div className="p-4">
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
@@ -108,6 +116,14 @@ export default function AdminResourcesPage() {
           </TabsList>
 
           <TabsContent value="atividades" className={`space-y-4 ${panelClass}`}>
+            <div className="flex justify-end">
+              <Link
+                href="/painel/administracao/lote"
+                className="inline-flex h-10 items-center rounded-md bg-coral-700 px-4 text-sm font-semibold text-white hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+              >
+                Enviar em lote
+              </Link>
+            </div>
             <ActivityManagerPanel />
           </TabsContent>
 

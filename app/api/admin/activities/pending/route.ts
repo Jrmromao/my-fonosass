@@ -23,10 +23,11 @@ export async function GET() {
         phoneme: true,
         type: true,
         status: true,
+        fromBatch: true,
         createdAt: true,
         // Page 1 (same order as the library), for the list thumbnail.
         files: {
-          orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+          orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { name: 'asc' }],
           select: { id: true, s3Key: true, fileType: true },
           take: 1,
         },
@@ -50,7 +51,7 @@ export async function GET() {
               ? await getSignedUrl(
                   s3,
                   new GetObjectCommand({ Bucket: BUCKET, Key: first.s3Key }),
-                  { expiresIn: 300 }
+                  { expiresIn: 3600 }
                 )
               : null,
           };

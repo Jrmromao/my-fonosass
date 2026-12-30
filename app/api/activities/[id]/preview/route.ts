@@ -90,7 +90,7 @@ export async function GET(
         activityId: parsed.data.id,
         activity: { status: 'PUBLISHED', isPublic: true },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
       select: { id: true, s3Key: true, fileType: true },
     });
     const file = fileId

@@ -1,5 +1,6 @@
 'use client';
 
+import { BatchWorkspace } from '@/components/batch/BatchWorkspace';
 import { ActivityPagesViewer } from '@/components/dashboard/ActivityPagesViewer';
 import {
   AlertDialog,
@@ -29,7 +30,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-interface PendingActivity {
+export interface PendingActivity {
   id: string;
   name: string;
   phoneme: string;
@@ -41,9 +42,11 @@ interface PendingActivity {
   pageCount?: number;
   thumbnailUrl?: string | null;
   files?: { id: string; s3Key: string; fileType: string }[];
+  /** From the batch upload: joined and completed in its own workspace. */
+  fromBatch?: boolean;
 }
 
-const PENDING_KEY = ['admin-pending-activities'];
+export const PENDING_KEY = ['admin-pending-activities'];
 
 /** Pending activities, shared by the Revisão tab and its count badge. */
 export function usePendingActivities(enabled = true) {
@@ -57,6 +60,10 @@ export function usePendingActivities(enabled = true) {
       return data.activities ?? [];
     },
     staleTime: 30_000,
+    // Others (and the batch upload) add to the queue between visits.
+    refetchOnMount: 'always',
+    // Each read signs new image addresses: not on every window focus.
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -68,13 +75,22 @@ const dateFmt = (iso: string) =>
   });
 
 export function ActivityReviewPanel() {
+  const { data } = usePendingActivities();
+  if (!data?.some((a) => a.fromBatch)) return <SingleReview />;
+  const others = data.some((a) => !a.fromBatch);
+  return <BatchWorkspace others={others ? <SingleReview /> : null} />;
+}
+
+/** Activities created one at a time: read, then approve or reject. */
+function SingleReview() {
   const queryClient = useQueryClient();
   const {
-    data: activities = [],
+    data: everything = [],
     isLoading,
     isError,
     refetch,
   } = usePendingActivities();
+  const activities = everything.filter((a) => !a.fromBatch);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

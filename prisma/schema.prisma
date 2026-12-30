@@ -53,6 +53,8 @@ model Activity {
   reviewedById         String?
   reviewedAt           DateTime?
   reviewFeedback       String?
+  /// Created by the batch upload: its metadata must be completed to approve.
+  fromBatch            Boolean                @default(false)
   createdBy            User                   @relation("ActivityCreator", fields: [createdById], references: [id])
   reviewedBy           User?                  @relation("ActivityReviewer", fields: [reviewedById], references: [id])
   files                ActivityFile[]
@@ -80,6 +82,8 @@ model ActivityFile {
   s3Url           String
   fileType        String
   sizeInBytes     Int
+  /// Page order. 0 everywhere except merged activities (then by upload time).
+  position       Int      @default(0)
   uploadedById    String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

@@ -1,16 +1,20 @@
 export const dynamic = 'force-dynamic';
 import { prisma } from '@/app/db';
+import { findCategory } from '@/lib/activityCategories';
 import {
   fail,
   failFrom,
   guardActivityChange,
   ok,
 } from '@/lib/activities/adminRoute';
+import { categoryOfType } from '@/lib/activities/batch';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { refreshPublicCatalogPages } from '@/lib/cache/publicPages';
 import { deleteObjects } from '@/lib/files/archive';
 import { deletePreviews } from '@/lib/files/preview';
+import { PHONEMES } from '@/lib/phonemes';
 import { sanitizeInput } from '@/lib/security/inputValidation';
+import type { ActivityType } from '@prisma/client';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
@@ -48,10 +52,18 @@ const patchSchema = z
           )
       )
       .optional(),
+    category: z
+      .string()
+      .refine((id) => !!findCategory(id), 'Escolha a categoria da atividade.')
+      .optional(),
+    phoneme: z
+      .string()
+      .refine((p) => p === '' || PHONEMES.includes(p), 'Fonema inválido.')
+      .optional(),
   })
   .strict()
-  .refine((v) => v.name !== undefined || v.description !== undefined, {
-    message: 'Informe o título ou a descrição.',
+  .refine((v) => Object.values(v).some((value) => value !== undefined), {
+    message: 'Informe o que mudar.',
   });
 
 export async function PATCH(
@@ -69,11 +81,22 @@ export async function PATCH(
 
     const current = await prisma.activity.findUnique({
       where: { id: g.id },
-      select: { id: true, name: true, description: true },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        type: true,
+        phoneme: true,
+      },
     });
     if (!current) return fail('Atividade não encontrada.', 404);
 
-    const data: { name?: string; description?: string } = {};
+    const data: {
+      name?: string;
+      description?: string;
+      type?: ActivityType;
+      phoneme?: string;
+    } = {};
     if (body.data.name !== undefined && body.data.name !== current.name) {
       data.name = body.data.name;
     }
@@ -83,6 +106,17 @@ export async function PATCH(
     ) {
       data.description = body.data.description;
     }
+    const category = findCategory(body.data.category);
+    if (category && category.type !== current.type) {
+      data.type = category.type as ActivityType;
+    }
+    // Only "Fonema" activities carry a phoneme.
+    const type = data.type ?? current.type;
+    const phoneme =
+      categoryOfType(type) && !categoryOfType(type)!.requiresPhoneme
+        ? ''
+        : (body.data.phoneme ?? current.phoneme);
+    if (phoneme !== current.phoneme) data.phoneme = phoneme;
 
     const changed = Object.keys(data);
     const updated =
@@ -91,7 +125,13 @@ export async function PATCH(
         : await prisma.activity.update({
             where: { id: g.id },
             data,
-            select: { id: true, name: true, description: true },
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              type: true,
+              phoneme: true,
+            },
           });
 
     if (changed.length > 0) {

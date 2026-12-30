@@ -32,7 +32,8 @@ const CLERK_HOSTS = [
 
 /**
  * LocalStack S3 (scripts/dev.sh). Development only: presigned URLs there are
- * http://localhost:4566/<bucket>/<key>, which "https:" does not cover.
+ * http://localhost:4566/<bucket>/<key>, which "https:" does not cover. The port
+ * comes from AWS_S3_ENDPOINT when set (a second worktree uses another).
  */
 const LOCAL_S3 = 'http://localhost:4566';
 
@@ -60,7 +61,7 @@ export function buildContentSecurityPolicy(
   nonce?: string,
   isDev = process.env.NODE_ENV !== 'production'
 ): string {
-  const localS3 = isDev ? [LOCAL_S3] : [];
+  const localS3 = isDev ? [process.env.AWS_S3_ENDPOINT || LOCAL_S3] : [];
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [

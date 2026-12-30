@@ -7,6 +7,7 @@ import {
   requireAdmin,
   type ActivityStatus,
 } from '@/lib/activities/approval';
+import { missingMetadata } from '@/lib/activities/batch';
 import { AuditAction, recordAudit } from '@/lib/audit/audit';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -21,7 +22,15 @@ export async function POST(
 
     const activity = await prisma.activity.findUnique({
       where: { id },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        status: true,
+        fromBatch: true,
+        name: true,
+        description: true,
+        type: true,
+        phoneme: true,
+      },
     });
     if (!activity) {
       return NextResponse.json(
@@ -31,6 +40,14 @@ export async function POST(
     }
 
     assertTransition(activity.status as ActivityStatus, 'PUBLISHED');
+
+    const missing = activity.fromBatch ? missingMetadata(activity) : [];
+    if (missing.length > 0) {
+      return NextResponse.json(
+        { error: `Para aprovar falta: ${missing.join(', ')}.` },
+        { status: 409 }
+      );
+    }
 
     await prisma.activity.update({
       where: { id },

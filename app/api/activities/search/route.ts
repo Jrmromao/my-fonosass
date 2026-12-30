@@ -69,7 +69,11 @@ export async function GET(request: NextRequest) {
           files: {
             select: { id: true, name: true, fileType: true, s3Key: true },
             // Page order: upload order, then name (files sent together).
-            orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+            orderBy: [
+              { position: 'asc' },
+              { createdAt: 'asc' },
+              { name: 'asc' },
+            ],
           },
         },
         orderBy: { createdAt: 'desc' },

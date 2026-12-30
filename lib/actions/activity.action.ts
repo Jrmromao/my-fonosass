@@ -5,6 +5,10 @@ import { requireAdmin } from '@/lib/activities/approval';
 import PDFService from '@/services/PDFService';
 import S3Service from '@/services/S3Service';
 import { findCategory } from '@/lib/activityCategories';
+import {
+  PLACEHOLDER_DESCRIPTION,
+  placeholderTitle,
+} from '@/lib/activities/batch';
 import { isWatermarkableImage, watermarkImage } from '@/lib/images/watermark';
 import { PHONEMES } from '@/lib/phonemes';
 import { $Enums, ActivityType as ActivityTypeEnum } from '@prisma/client';
@@ -51,6 +55,7 @@ type ActivityInput = {
  */
 
 import {
+  batchUploadRateLimiter,
   fileUploadRateLimiter,
   validateFile,
   validateFileContentAsync,
@@ -152,6 +157,50 @@ export async function createActivity(formData: FormData) {
       error:
         error instanceof Error ? error.message : 'Failed to create activity',
     };
+  }
+}
+
+/**
+ * One activity of a batch: a draft with placeholder metadata, to be completed
+ * in Revisão. Its pages and the submit follow, as for createActivity.
+ */
+export async function createBatchActivity(formData: FormData) {
+  try {
+    let userId: string;
+    let dbUserId: string;
+    try {
+      ({ userId, dbUserId } = await requireAdmin());
+    } catch {
+      return { success: false, error: 'Você não tem permissão para isso.' };
+    }
+
+    const fileName = sanitizeInput(
+      (formData.get('fileName') as string) || '',
+      200
+    );
+    if (!fileName) return { success: false, error: 'Arquivo ausente.' };
+    const category = findCategory(formData.get('category') as string);
+
+    const rateLimit = batchUploadRateLimiter.canUpload(userId);
+    if (!rateLimit.allowed) return { success: false, error: rateLimit.error };
+
+    const activity = await prisma.activity.create({
+      data: {
+        name: placeholderTitle(fileName),
+        description: PLACEHOLDER_DESCRIPTION,
+        type: (category?.type ?? 'OTHER') as ActivityType,
+        phoneme: '',
+        createdBy: { connect: { id: dbUserId } },
+        status: 'DRAFT',
+        isPublic: false,
+        fromBatch: true,
+      },
+      select: { id: true },
+    });
+    return { success: true, activity };
+  } catch (error) {
+    logger.error('activity-action', 'Error creating batch activity', error);
+    return { success: false, error: 'Não foi possível criar a atividade.' };
   }
 }
 

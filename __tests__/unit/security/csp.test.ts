@@ -112,3 +112,20 @@ describe('Content-Security-Policy', () => {
     );
   });
 });
+
+// A second worktree runs LocalStack on another port (.dev-instance).
+describe('local storage host', () => {
+  afterEach(() => {
+    delete process.env.AWS_S3_ENDPOINT;
+  });
+
+  it('should follow AWS_S3_ENDPOINT in development, and never in production', () => {
+    process.env.AWS_S3_ENDPOINT = 'http://localhost:4567';
+    const images = (isDev: boolean) =>
+      buildContentSecurityPolicy(undefined, isDev)
+        .split('; ')
+        .find((d) => d.startsWith('img-src'));
+    expect(images(true)).toContain('http://localhost:4567');
+    expect(images(false)).not.toContain('localhost');
+  });
+});

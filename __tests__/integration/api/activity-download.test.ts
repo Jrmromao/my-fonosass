@@ -15,17 +15,23 @@ jest.mock('@/app/db', () => ({
 
 jest.mock('@aws-sdk/client-s3', () => ({
   S3Client: jest.fn().mockImplementation(() => ({ send: jest.fn() })),
-  GetObjectCommand: jest.fn(),
+  GetObjectCommand: jest.fn((input) => ({ input })),
 }));
 
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: jest.fn(async () => 'https://s3.example.com/signed-url'),
 }));
 
-// The jsdom environment has no ReadableStream; the zip itself is covered in
-// __tests__/unit/lib/zipStream.test.ts.
-jest.mock('@/lib/files/zipStream', () => ({
-  zipStream: jest.fn(() => 'zip-bytes'),
+// The PDF itself is covered in __tests__/unit/lib/mergePdf.test.ts.
+jest.mock('@/lib/files/mergePdf', () => ({
+  mergeIntoPdf: jest.fn(async () => new Uint8Array([37, 80, 68, 70])),
+}));
+jest.mock('@/lib/files/s3Client', () => ({
+  createS3Client: () => ({
+    send: async (command: { input: { Key: string } }) => ({
+      Body: { transformToByteArray: async () => command.input.Key },
+    }),
+  }),
 }));
 
 const mocks = () => ({
@@ -125,30 +131,30 @@ describe('POST /api/activities/[id]/download', () => {
     expect(mocks().prisma.activityDownloadStat.upsert).not.toHaveBeenCalled();
   });
 
-  it('lets a free user download a free sample, all pages as one zip', async () => {
+  it('lets a free user download a free sample, all pages as one PDF', async () => {
     setup({ freeSampleIds: ['act-1'] });
     const res = await call();
     expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toBe('application/zip');
+    expect(res.headers.get('Content-Type')).toBe('application/pdf');
   });
 
-  it('returns a zip for several pages, counted as ONE download', async () => {
+  it('returns one PDF for several pages, counted as ONE download', async () => {
     setup({ subscribed: true });
     const res = await call();
     const { prisma } = mocks();
     expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toBe('application/zip');
+    expect(res.headers.get('Content-Type')).toBe('application/pdf');
     expect(res.headers.get('Cache-Control')).toBe('private, no-store');
     const disposition = res.headers.get('Content-Disposition') ?? '';
     expect(disposition).toContain(
-      'filename="Almanaque da Fala - Fonema B - Peixe.zip"'
+      'filename="Almanaque da Fala - Fonema B - Peixe.pdf"'
     );
     expect(prisma.downloadHistory.create).toHaveBeenCalledTimes(1);
     expect(prisma.downloadHistory.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: 'u1',
         activityId: 'act-1',
-        fileName: 'Almanaque da Fala - Fonema B - Peixe.zip',
+        fileName: 'Almanaque da Fala - Fonema B - Peixe.pdf',
         fileSize: 400,
       }),
     });
@@ -160,16 +166,16 @@ describe('POST /api/activities/[id]/download', () => {
     );
   });
 
-  it('zips only the chosen pages, in page order', async () => {
+  it('puts only the chosen pages in the PDF, in page order', async () => {
     setup({ subscribed: true });
-    const { zipStream } = require('@/lib/files/zipStream');
+    const { mergeIntoPdf } = require('@/lib/files/mergePdf');
     // Sent out of order on purpose.
     const res = await call({ fileIds: ['f3', 'f1'] });
     expect(res.status).toBe(200);
-    const entries = zipStream.mock.calls[0][0] as { name: string }[];
-    expect(entries.map((e) => e.name)).toEqual([
-      'Almanaque da Fala - Fonema B - Peixe (página 1 de 4).pdf',
-      'Almanaque da Fala - Fonema B - Peixe (página 3 de 4).pdf',
+    const files = mergeIntoPdf.mock.calls[0][0] as { bytes: string }[];
+    expect(files.map((f) => f.bytes)).toEqual([
+      'activities/p1.pdf',
+      'activities/p3.pdf',
     ]);
     expect(mocks().prisma.downloadHistory.create).toHaveBeenCalledTimes(1);
   });
@@ -211,7 +217,7 @@ describe('POST /api/activities/[id]/download', () => {
       { params: Promise.resolve({ id: 'act-1' }) }
     );
     expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toBe('application/zip');
+    expect(res.headers.get('Content-Type')).toBe('application/pdf');
   });
 
   it('refuses more pages than the limit', async () => {
