@@ -91,6 +91,7 @@ describe('framing', () => {
       ['/(.*)', 'DENY'],
       ['/previa/perfil', 'SAMEORIGIN'],
       ['/previa/clinica/:id', 'SAMEORIGIN'],
+      ['/previa/kit/:id', 'SAMEORIGIN'],
     ]);
   });
 });

@@ -104,6 +104,13 @@ export async function uploadActivityPage(input: {
       location = result.Location;
     }
 
+    // After the last page, also in a merged activity.
+    const last = await prisma.activityFile.findFirst({
+      where: { activityId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+
     const row = await prisma.activityFile.create({
       data: {
         activityId,
@@ -113,6 +120,7 @@ export async function uploadActivityPage(input: {
         fileType: file.type,
         sizeInBytes: stored.length,
         uploadedById,
+        position: last?.position ?? 0,
       },
       select: { id: true },
     });

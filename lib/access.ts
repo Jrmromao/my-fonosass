@@ -72,7 +72,7 @@ async function loadSamples(ids: string[]): Promise<FreeSample[]> {
       files: {
         where: { fileType: { startsWith: 'image/' } },
         select: { id: true },
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
         take: 1,
       },
     },

@@ -44,7 +44,7 @@ export async function GET(
         status: true,
         files: {
           // Same order as the library and downloads (page 1 first).
-          orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+          orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true, fileType: true, s3Key: true },
         },
       },

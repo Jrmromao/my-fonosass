@@ -420,8 +420,8 @@ function downloadLabel(files: { id: string }[], picked: string[]): string {
     return `Baixar página ${page}`;
   }
   return picked.length === files.length
-    ? `Baixar ${picked.length} páginas (.zip)`
-    : `Baixar ${picked.length} páginas selecionadas (.zip)`;
+    ? `Baixar ${picked.length} páginas (um PDF)`
+    : `Baixar ${picked.length} páginas selecionadas (um PDF)`;
 }
 
 /** Thumbnail, or a placeholder for activities without an image (PDF only). */

@@ -34,9 +34,9 @@ export type ActivityDownloadResult =
     }
   | {
       success: true;
-      kind: 'zip';
-      zipName: string;
-      entries: { s3Key: string; entryName: string }[];
+      kind: 'pdf';
+      pdfName: string;
+      entries: { s3Key: string; fileType: string }[];
       bucket: string;
     }
   | {
@@ -61,8 +61,8 @@ const fail = (
 export { createS3Client };
 
 /**
- * Download of one activity: one page (signed URL) or several pages (a zip
- * the route streams). Access rules are the same as resolveFileDownload
+ * Download of one activity: one page (signed URL) or several pages (one PDF
+ * the route builds). Access rules are the same as resolveFileDownload
  * (lib/access.ts). The download counts ONCE per activity, whatever the number
  * of pages: one DownloadHistory row and one anonymous counter increment.
  */
@@ -91,7 +91,7 @@ export async function resolveActivityDownload(input: {
         status: true,
         // Same order as the library (page 1 first).
         files: {
-          orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+          orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { name: 'asc' }],
           select: {
             id: true,
             s3Key: true,
@@ -148,19 +148,19 @@ export async function resolveActivityDownload(input: {
         number: p.number,
         total,
       });
-    const zip = pages.length > 1;
-    const savedName = zip ? `${base}.zip` : nameOf(pages[0]);
+    const several = pages.length > 1;
+    const savedName = several ? `${base}.pdf` : nameOf(pages[0]);
 
     let result: ActivityDownloadResult;
-    if (zip) {
+    if (several) {
       result = {
         success: true,
-        kind: 'zip',
-        zipName: savedName,
+        kind: 'pdf',
+        pdfName: savedName,
         bucket,
         entries: pages.map((p) => ({
           s3Key: p.file.s3Key,
-          entryName: nameOf(p),
+          fileType: p.file.fileType,
         })),
       };
     } else {

@@ -15,6 +15,7 @@ import {
   isClinicRegistrationOpen,
   isClinicsEnabled,
   isPublicProfileEnabled,
+  isKitsEnabled,
 } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
@@ -26,6 +27,7 @@ import {
   Contact,
   FolderCog,
   HelpCircle,
+  Layers,
   LogOut,
   Menu,
   ShieldCheck,
@@ -69,6 +71,9 @@ const clinicItem: NavItem = {
 };
 
 const adminItems: NavItem[] = [
+  ...(isKitsEnabled()
+    ? [{ title: 'Kits', href: '/painel/kits', icon: Layers }]
+    : []),
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
   { title: 'Correções LGPD', href: '/painel/correcoes', icon: ShieldCheck },
   { title: 'Auditoria', href: '/painel/auditoria', icon: ClipboardList },

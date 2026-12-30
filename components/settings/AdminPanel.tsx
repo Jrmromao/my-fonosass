@@ -3,6 +3,7 @@
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SettingsSection } from '@/components/settings/SettingsSection';
 import { LibraryTopicsCard } from '@/components/settings/LibraryTopicsCard';
 import { useCSRF } from '@/hooks/useCSRF';
 import { FREE_SAMPLE_COUNT } from '@/lib/access-constants';
@@ -39,28 +40,6 @@ const monthLabel = (key: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-
-function Card({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
-      <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-        {title}
-      </h3>
-      <p className="mt-1 mb-5 text-sm text-neutral-600 dark:text-neutral-400">
-        {description}
-      </p>
-      {children}
-    </section>
-  );
-}
 
 function ActivityLine({ activity }: { activity: SampleActivity }) {
   return (
@@ -112,9 +91,9 @@ function ViewAsCard() {
   };
 
   return (
-    <Card
+    <SettingsSection
       title="Ver como"
-      description="Teste a área do usuário sem trocar o seu papel. Só reduz o acesso: o administrador continua sendo administrador e pode sair a qualquer momento pela faixa no topo."
+      description="Veja o site como uma usuária vê. Para sair, use a faixa no topo."
     >
       <div className="flex flex-wrap gap-2">
         <Button
@@ -139,7 +118,7 @@ function ViewAsCard() {
           {error}
         </p>
       )}
-    </Card>
+    </SettingsSection>
   );
 }
 
@@ -228,9 +207,9 @@ function FreeSamplesCard() {
     );
 
   return (
-    <Card
+    <SettingsSection
       title="Atividades grátis do mês"
-      description={`${FREE_SAMPLE_COUNT} atividades ficam grátis para quem tem conta. Elas aparecem na página inicial, nas páginas de entrar e criar conta, e com o selo "Grátis" na biblioteca. Por padrão são as ${FREE_SAMPLE_COUNT} primeiras atividades publicadas do /s/ com imagem. Você pode escolher outras para um mês; quando o mês acaba, volta ao padrão.`}
+      description={`${FREE_SAMPLE_COUNT} atividades abertas para quem tem conta. No fim do mês, volta ao padrão.`}
     >
       <div
         role="group"
@@ -388,6 +367,6 @@ function FreeSamplesCard() {
           {error}
         </p>
       )}
-    </Card>
+    </SettingsSection>
   );
 }

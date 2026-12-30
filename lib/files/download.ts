@@ -89,7 +89,11 @@ export async function resolveFileDownload(input: {
             type: true,
             // Page order (same as the library), to number the saved file.
             files: {
-              orderBy: [{ createdAt: 'asc' }, { name: 'asc' }],
+              orderBy: [
+                { position: 'asc' },
+                { createdAt: 'asc' },
+                { name: 'asc' },
+              ],
               select: { id: true },
             },
           },

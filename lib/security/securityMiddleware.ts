@@ -10,6 +10,7 @@ export interface SecurityConfig {
   requireAuth?: boolean;
   rateLimitType?:
     | 'general'
+    | 'adminContent'
     | 'auth'
     | 'userCreation'
     | 'fileUpload'

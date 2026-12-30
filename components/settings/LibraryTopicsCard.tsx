@@ -1,5 +1,6 @@
 'use client';
 
+import { SettingsSection } from '@/components/settings/SettingsSection';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -73,19 +74,17 @@ export function LibraryTopicsCard() {
   const publicCount = data?.filter((t) => t.publicBody !== null).length ?? 0;
 
   return (
-    <section className="rounded-2xl bg-violet-50 dark:bg-violet-950/40 p-6">
-      <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-        Textos da biblioteca
-      </h3>
-      <p className="mt-1 mb-5 text-sm text-neutral-600 dark:text-neutral-400">
-        O parágrafo que aparece no topo da página de cada fonema e tema. Sem
-        texto próprio, a página usa o texto padrão. Cada tema também pode ter um
-        texto mais longo para a página pública (/atividades), que ajuda a página
-        a aparecer no Google.
-        {data &&
-          ` ${customCount} de ${data.length} parágrafos personalizados, ${publicCount} com texto da página pública.`}
-      </p>
-
+    <SettingsSection
+      title="Textos da biblioteca"
+      description={
+        <>
+          O texto no topo de cada fonema e tema, e o da página pública que
+          aparece no Google.
+          {data &&
+            ` ${customCount} de ${data.length} personalizados, ${publicCount} com página pública.`}
+        </>
+      }
+    >
       {isLoading ? (
         <p
           role="status"
@@ -119,15 +118,11 @@ export function LibraryTopicsCard() {
                   <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {topic.title}
                   </span>
-                  <span
-                    className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${
-                      topic.customAbout !== null
-                        ? 'bg-sun-200 text-violet-950'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
-                    }`}
-                  >
-                    {topic.customAbout !== null ? 'Personalizado' : 'Padrão'}
-                  </span>
+                  {topic.customAbout !== null && (
+                    <span className="rounded-sm bg-sun-200 px-1.5 py-0.5 text-[11px] font-semibold text-violet-950">
+                      Personalizado
+                    </span>
+                  )}
                   {topic.publicBody !== null && (
                     <span className="rounded-sm bg-sky-200 px-1.5 py-0.5 text-[11px] font-semibold text-violet-950">
                       Página pública
@@ -146,7 +141,7 @@ export function LibraryTopicsCard() {
           ))}
         </ul>
       )}
-    </section>
+    </SettingsSection>
   );
 }
 

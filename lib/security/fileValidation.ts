@@ -308,7 +308,7 @@ function getFileExtension(filename: string): string {
   return lastDot === -1 ? '' : filename.substring(lastDot);
 }
 
-function sanitizeFilename(filename: string): string {
+export function sanitizeFilename(filename: string): string {
   // Remove or replace dangerous characters
   return filename
     .replace(/[<>:"|?*]/g, '_') // Replace invalid characters with underscore
@@ -330,8 +330,11 @@ function formatFileSize(bytes: number): string {
  */
 export class FileUploadRateLimiter {
   private uploads: Map<string, number[]> = new Map();
-  private readonly maxUploadsPerMinute = 10;
-  private readonly maxUploadsPerHour = 100;
+
+  constructor(
+    private readonly maxUploadsPerMinute = 10,
+    private readonly maxUploadsPerHour = 100
+  ) {}
 
   canUpload(userId: string): { allowed: boolean; error?: string } {
     const now = Date.now();
@@ -376,3 +379,6 @@ export class FileUploadRateLimiter {
 
 // Global rate limiter instance
 export const fileUploadRateLimiter = new FileUploadRateLimiter();
+
+/** The batch upload creates up to 250 activities in a row. */
+export const batchUploadRateLimiter = new FileUploadRateLimiter(100, 600);

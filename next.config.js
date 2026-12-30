@@ -1,4 +1,9 @@
 /** @type {import('next').NextConfig} */
+const PDF_PREVIEW_FILES = [
+  './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
+  './node_modules/pdfjs-dist/standard_fonts/**',
+];
+
 const nextConfig = {
   // Do not advertise the framework (OWASP 2026-12-25, L7).
   poweredByHeader: false,
@@ -18,10 +23,11 @@ const nextConfig = {
     ],
     // Release notes shown in Administração > Novidades are read with fs.
     '/api/admin/releases': ['./docs/releases/**'],
-    // Library previews (lib/files/preview.ts) read pdf.js standard fonts.
-    '/api/activities/*/preview': [
-      './node_modules/pdfjs-dist/standard_fonts/**',
-    ],
+    // PDF previews (lib/files/preview.ts): pdf.js loads its worker and the
+    // standard fonts at runtime, so both must be listed for every route that
+    // renders one.
+    '/api/activities/*/preview': PDF_PREVIEW_FILES,
+    '/api/public-preview/*': PDF_PREVIEW_FILES,
     // Per-post social cards generated with next/og (Satori).
     '/blog/*/og': ['./assets/fonts/Inter-Medium.ttf'],
   },
@@ -255,6 +261,10 @@ const nextConfig = {
       },
       {
         source: '/previa/clinica/:id',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
+      {
+        source: '/previa/kit/:id',
         headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
       },
       {

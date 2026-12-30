@@ -30,7 +30,7 @@ export async function guardActivityChange(
   const security = await SecurityMiddleware.apply(request, {
     requireAuth: true,
     requireCSRF: true,
-    rateLimitType: 'general',
+    rateLimitType: 'adminContent',
     validateInput: false,
   });
   if (!security.success) return { response: security.response! };

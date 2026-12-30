@@ -163,6 +163,14 @@ export const rateLimiters = {
     },
   }),
 
+  // Admins working on activities: a review session saves, merges and publishes
+  // hundreds of times. Its own bucket, so page telemetry cannot use it up.
+  adminContent: RateLimiter.getInstance('adminContent', {
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 1500,
+    keyGenerator: (req) => `adminContent:${getClientIp(req)}`,
+  }),
+
   // Authentication endpoints (stricter)
   auth: RateLimiter.getInstance('auth', {
     windowMs: 15 * 60 * 1000, // 15 minutes

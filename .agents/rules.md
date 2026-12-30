@@ -36,6 +36,10 @@ When generating or modifying Portuguese text, always verify accents and grammar 
 - Typography: font-display (Nunito) for headings, font-sans (Inter) for body
 - No multi-color gradients, no decorative blur blobs
 - UI must look hand-crafted, not AI-generated
+- **Mockup before building:** before building a new screen, a new feature with
+  UI or a visual redesign, sketch a mockup (static page or image, made-up data,
+  desktop and phone), show it to the owner and wait for approval. Bug fixes and
+  small copy or spacing corrections do not need one.
 
 ## Architecture & Code Quality
 

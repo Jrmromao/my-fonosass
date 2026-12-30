@@ -4,7 +4,11 @@ import {
   MailLink,
   Section,
 } from '@/components/legal/LegalPage';
-import { isClinicsEnabled, isPublicProfileEnabled } from '@/lib/features';
+import {
+  isClinicsEnabled,
+  isKitsEnabled,
+  isPublicProfileEnabled,
+} from '@/lib/features';
 import { COMPANY } from '@/lib/legal/company';
 import { shortDomain } from '@/lib/public-profile/shortLink';
 import type { Metadata } from 'next';
@@ -237,6 +241,14 @@ export default function PrivacyPolicyPage() {
             {COMPANY.brandName}.
             {CLINICS &&
               ' Na página de uma clínica, inclusive nos cards da equipe, a conversa é com a clínica, no WhatsApp dela.'}
+          </p>
+        )}
+        {isKitsEnabled() && (
+          <p>
+            <strong>Kits de atividades:</strong> contamos, por dia, quantas
+            vezes a página de um kit foi aberta e quantas contas foram criadas a
+            partir dela. São só números: não guardamos quem visitou nem ligamos
+            a conta ao kit. Um cookie evita contar o mesmo navegador duas vezes.
           </p>
         )}
         {SHORT_LINK && (

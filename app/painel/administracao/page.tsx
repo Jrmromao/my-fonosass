@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ActivityManagerPanel } from '@/components/dashboard/ActivityManagerPanel';
 import {
   ActivityReviewPanel,
@@ -31,6 +32,7 @@ const TABS = [
   ...(isClinicsEnabled()
     ? ([{ value: 'clinicas', label: 'Clínicas' }] as const)
     : []),
+  // Shareable activity kits (docs/specs/kits-compartilhaveis), behind its flag.
 ] as const;
 
 // 2x2 equal segments on phones (all visible, nothing scrolls), one compact
@@ -105,6 +107,14 @@ export default function AdminResourcesPage() {
           </TabsList>
 
           <TabsContent value="atividades" className={`space-y-4 ${panelClass}`}>
+            <div className="flex justify-end">
+              <Link
+                href="/painel/administracao/lote"
+                className="inline-flex h-10 items-center rounded-md bg-coral-700 px-4 text-sm font-semibold text-white hover:bg-coral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 focus-visible:ring-offset-2"
+              >
+                Enviar em lote
+              </Link>
+            </div>
             <ActivityManagerPanel />
           </TabsContent>
 

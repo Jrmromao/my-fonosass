@@ -28,3 +28,8 @@ export function isClinicRegistrationOpen(): boolean {
 export function isAccountHistoryEnabled(): boolean {
   return process.env.NEXT_PUBLIC_ACCOUNT_HISTORY_ENABLED === 'true';
 }
+
+/** Shareable activity kits (docs/specs/kits-compartilhaveis). */
+export function isKitsEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_KITS_ENABLED === 'true';
+}

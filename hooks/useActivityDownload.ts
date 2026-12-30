@@ -14,7 +14,7 @@ function saveAs(href: string, name: string) {
 
 /**
  * Downloads an activity through POST /api/activities/[id]/download.
- * One page: the server answers a signed URL. Several pages: a zip. Both
+ * One page: the server answers a signed URL. Several pages: one PDF. Both
  * count as one download. `onRequiresSubscription` runs on a 403 for a free
  * user.
  */
@@ -51,13 +51,13 @@ export function useActivityDownload(onRequiresSubscription: () => void) {
         }
       );
 
-      if (res.ok && res.headers.get('content-type')?.includes('zip')) {
+      if (res.ok && res.headers.get('content-type')?.includes('pdf')) {
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         saveAs(
           url,
           fileNameFromDisposition(res.headers.get('content-disposition')) ??
-            `${activity.name}.zip`
+            `${activity.name}.pdf`
         );
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
         setLastDownloaded(activity.name);

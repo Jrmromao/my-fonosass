@@ -24,4 +24,12 @@ describe('cookie banner and fixed bottom bars', () => {
       'max-md:[body:has([data-bottom-bar])_&]:bottom-'
     );
   });
+
+  // The kit bar holds two actions, so it is taller than the others.
+  it('should lift the banner higher above the kit page bar', () => {
+    expect(read('components/kits/KitActions.tsx')).toContain('data-kit-bar');
+    expect(read('components/cookies/AnalyticsConsentBanner.tsx')).toContain(
+      'max-md:[body:has([data-kit-bar])_&]:!bottom-'
+    );
+  });
 });
