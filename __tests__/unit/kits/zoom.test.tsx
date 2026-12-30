@@ -66,3 +66,13 @@ it('should keep a paid sheet blurred for everyone else', () => {
     screen.getByRole('img', { name: /desfocada/ }).getAttribute('src')
   ).toBe('/api/public-preview/p1');
 });
+
+it('should tell visitors how often the kit was downloaded, once it has been', () => {
+  const page = (downloads: number) =>
+    render(<KitPublicView kit={{ ...kit, downloads }} full={false} />);
+  page(0).unmount();
+  expect(screen.queryByText(/download/)).toBeNull();
+  page(1).unmount();
+  page(12);
+  expect(screen.getByText(/12 downloads/)).toBeTruthy();
+});

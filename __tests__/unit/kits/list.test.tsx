@@ -23,6 +23,7 @@ const kit = {
   activities: [],
   views: 0,
   signups: 0,
+  downloads: 0,
 };
 
 it('should delete a kit from the list after confirming', async () => {

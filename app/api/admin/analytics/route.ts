@@ -79,6 +79,8 @@ export async function GET() {
       topActivities,
       byPhoneme,
       byType,
+      publishedKits,
+      kitDownloadsThisMonth,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { createdAt: { gte: thisMonth } } }),
@@ -128,7 +130,32 @@ export async function GET() {
         _count: { type: true },
         orderBy: { _count: { type: 'desc' } },
       }),
+      // Daily counters only: nothing about who downloaded. Every published
+      // kit is listed, also at zero.
+      prisma.kit.findMany({
+        where: { published: true },
+        select: {
+          id: true,
+          title: true,
+          stats: { select: { downloads: true, views: true, signups: true } },
+        },
+      }),
+      prisma.kitDailyStat.aggregate({
+        where: { day: { gte: thisMonth } },
+        _sum: { downloads: true },
+      }),
     ]);
+    const sum = (rows: number[]) => rows.reduce((total, n) => total + n, 0);
+    const kits = publishedKits
+      .map((k) => ({
+        id: k.id,
+        title: k.title,
+        downloads: sum(k.stats.map((d) => d.downloads)),
+        views: sum(k.stats.map((d) => d.views)),
+        signups: sum(k.stats.map((d) => d.signups)),
+      }))
+      .sort((a, b) => b.downloads - a.downloads || b.views - a.views)
+      .slice(0, 20);
 
     const topIds = topActivities.map((t) => t.activityId);
     const topDetails =
@@ -163,6 +190,10 @@ export async function GET() {
             count: p._count.phoneme,
           })),
           byType: byType.map((t) => ({ type: t.type, count: t._count.type })),
+        },
+        kits: {
+          downloadsThisMonth: kitDownloadsThisMonth._sum.downloads ?? 0,
+          top: kits,
         },
         downloads: {
           thisMonth: downloadsThisMonth,

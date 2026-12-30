@@ -246,9 +246,11 @@ export default function PrivacyPolicyPage() {
         {isKitsEnabled() && (
           <p>
             <strong>Kits de atividades:</strong> contamos, por dia, quantas
-            vezes a página de um kit foi aberta e quantas contas foram criadas a
-            partir dela. São só números: não guardamos quem visitou nem ligamos
-            a conta ao kit. Um cookie evita contar o mesmo navegador duas vezes.
+            vezes a página de um kit foi aberta, quantas vezes o kit foi baixado
+            e quantas contas foram criadas a partir dela. Essas contagens são só
+            números: não guardamos quem visitou nem ligamos a conta ao kit. Um
+            cookie evita contar o mesmo navegador duas vezes. As atividades
+            baixadas num kit entram no seu histórico, como qualquer outra.
           </p>
         )}
         {SHORT_LINK && (

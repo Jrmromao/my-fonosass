@@ -11,6 +11,7 @@ interface LibraryKit {
   slug: string;
   title: string;
   activities: { id: string; free: boolean }[];
+  downloads?: number;
 }
 
 const SHOWN = 3;
@@ -58,6 +59,9 @@ export function KitShelf() {
                   <span className="block text-xs text-neutral-600 dark:text-neutral-400">
                     {kit.activities.length} atividades
                     {free > 0 ? ` · ${free} grátis` : ''}
+                    {kit.downloads
+                      ? ` · ${kit.downloads} ${kit.downloads === 1 ? 'download' : 'downloads'}`
+                      : ''}
                   </span>
                 </span>
                 <ChevronRight

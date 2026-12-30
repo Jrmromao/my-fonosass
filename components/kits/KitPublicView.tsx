@@ -27,6 +27,9 @@ export function KitPublicView({
     `${kit.activities.length} atividades`,
     kit.phoneme,
     kit.ageRange,
+    // Not "0 downloads": the number appears once there is one.
+    !!kit.downloads &&
+      (kit.downloads === 1 ? '1 download' : `${kit.downloads} downloads`),
   ]
     .filter(Boolean)
     .join(' · ');

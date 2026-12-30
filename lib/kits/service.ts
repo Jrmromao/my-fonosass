@@ -44,6 +44,8 @@ export interface KitView {
   activities: KitActivityView[];
   /** File ids of the free images, for the link preview (server only). */
   freeImageFileIds: string[];
+  /** Zip downloads since the kit was published. */
+  downloads?: number;
 }
 
 const oneLine = (text: string) => {
@@ -65,6 +67,7 @@ async function buildKit(where: Prisma.KitWhereInput): Promise<KitView | null> {
   const kit = await prisma.kit.findFirst({
     where,
     include: {
+      stats: { select: { downloads: true } },
       author: {
         select: {
           fullName: true,
@@ -112,6 +115,7 @@ async function buildKit(where: Prisma.KitWhereInput): Promise<KitView | null> {
   const [only] = phonemes;
 
   return {
+    downloads: (kit.stats ?? []).reduce((sum, d) => sum + d.downloads, 0),
     slug: kit.slug,
     title: kit.title,
     tip: kit.tip,
@@ -262,7 +266,7 @@ export async function listKits() {
           orderBy: { position: 'asc' },
           select: { activity: { select: REF } },
         },
-        stats: { select: { views: true, signups: true } },
+        stats: { select: { views: true, signups: true, downloads: true } },
       },
     }),
     toRefs(),
@@ -272,6 +276,7 @@ export async function listKits() {
     activities: items.map((i) => ref(i.activity)),
     views: stats.reduce((sum, s) => sum + s.views, 0),
     signups: stats.reduce((sum, s) => sum + s.signups, 0),
+    downloads: stats.reduce((sum, s) => sum + s.downloads, 0),
   }));
 }
 
@@ -311,6 +316,7 @@ export async function listLibraryKits() {
       select: {
         slug: true,
         title: true,
+        stats: { select: { downloads: true } },
         items: {
           where: { activity: VISIBLE },
           orderBy: { position: 'asc' },
@@ -323,8 +329,9 @@ export async function listLibraryKits() {
   ]);
   return kits
     .filter((k) => k.items.length > 0)
-    .map(({ items, ...kit }) => ({
+    .map(({ items, stats, ...kit }) => ({
       ...kit,
+      downloads: (stats ?? []).reduce((sum, d) => sum + d.downloads, 0),
       activities: items.map((i) => ref(i.activity)),
     }));
 }
@@ -332,7 +339,7 @@ export async function listLibraryKits() {
 /** +1 for a published kit, today. Best effort: never throws. */
 export async function countKit(
   slug: string,
-  field: 'views' | 'signups',
+  field: 'views' | 'signups' | 'downloads',
   now: Date = new Date()
 ): Promise<void> {
   try {

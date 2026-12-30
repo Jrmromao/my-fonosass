@@ -25,6 +25,16 @@ interface Bucket {
 }
 
 interface Analytics {
+  kits?: {
+    downloadsThisMonth: number;
+    top: {
+      id: string;
+      title: string;
+      downloads: number;
+      views: number;
+      signups: number;
+    }[];
+  };
   users: {
     total: number;
     thisMonth: number;
@@ -107,7 +117,7 @@ export function AnalyticsPanel() {
     );
   }
 
-  const { users, library, downloads } = stats;
+  const { users, library, downloads, kits } = stats;
 
   return (
     <div className="space-y-4">
@@ -247,6 +257,23 @@ export function AnalyticsPanel() {
           )}
         </section>
       </div>
+
+      {kits && kits.top.length > 0 && (
+        <section className={card}>
+          <SectionTitle
+            title="Kits baixados"
+            subtitle={`${fmt(kits.downloadsThisMonth)} neste mês · abaixo, desde o início`}
+          />
+          <BarList
+            rows={kits.top.map((k) => ({
+              key: k.id,
+              label: k.title,
+              sub: `${fmt(k.views)} visitas · ${fmt(k.signups)} contas novas`,
+              value: k.downloads,
+            }))}
+          />
+        </section>
+      )}
 
       <p className="pt-2 text-center text-xs text-muted-foreground">
         Dados agregados e anonimizados. Nenhuma informação pessoal é exibida

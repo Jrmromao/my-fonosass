@@ -21,6 +21,20 @@ jest.mock('@/app/db', () => ({
       count: (...a: unknown[]) => mockCount(...a),
       groupBy: (...a: unknown[]) => mockGroupBy(...a),
     },
+    kit: {
+      // One kit with numbers and one nobody has opened yet.
+      findMany: async () => [
+        { id: 'k2', title: 'Novo', stats: [] },
+        {
+          id: 'k1',
+          title: 'Sons do /s/',
+          stats: [{ downloads: 3, views: 9, signups: 1 }],
+        },
+      ],
+    },
+    kitDailyStat: {
+      aggregate: async () => ({ _sum: { downloads: 2 } }),
+    },
     $queryRaw: (...a: unknown[]) => mockQueryRaw(...a),
   },
 }));
@@ -118,5 +132,26 @@ describe('GET /api/admin/analytics', () => {
         count: 2,
       },
     ]);
+  });
+
+  it('should count kit downloads, without saying who', async () => {
+    mockCount.mockResolvedValue(0);
+    mockGroupBy.mockResolvedValue([]);
+    mockFindMany.mockResolvedValue([]);
+    mockQueryRaw.mockResolvedValue([]);
+    const { body } = await getStats();
+    expect(body.data.kits).toEqual({
+      downloadsThisMonth: 2,
+      top: [
+        {
+          id: 'k1',
+          title: 'Sons do /s/',
+          downloads: 3,
+          views: 9,
+          signups: 1,
+        },
+        { id: 'k2', title: 'Novo', downloads: 0, views: 0, signups: 0 },
+      ],
+    });
   });
 });

@@ -3,7 +3,7 @@
  */
 // R6: a visitor gets one action; sharing is for people who have the material.
 import { KitActions } from '@/components/kits/KitActions';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 let mockSignedIn = false;
 jest.mock('@clerk/nextjs', () => ({
@@ -48,4 +48,27 @@ it('should let a signed-in person send it to a colleague', () => {
   const { container } = show();
   expect(share()).toBeTruthy();
   expect(container.querySelector('[data-kit-bar]')).toBeTruthy();
+});
+
+it('should download the whole kit as one zip, in one click', async () => {
+  mockSignedIn = true;
+  URL.createObjectURL = jest.fn(() => 'blob:kit');
+  URL.revokeObjectURL = jest.fn();
+  const clicked = jest
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => {});
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    blob: async () => new Blob(['zip']),
+    headers: { get: () => 'attachment; filename="Sons.zip"' },
+  })) as unknown as typeof fetch;
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Baixar 1 atividade' }));
+  await waitFor(() => expect(clicked).toHaveBeenCalled());
+  expect(global.fetch).toHaveBeenCalledWith('/api/kits/kit/download', {
+    method: 'POST',
+  });
+  expect((clicked.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+    'Sons.zip'
+  );
 });
