@@ -79,19 +79,12 @@ export default function AdminResourcesPage() {
 
   return (
     <div>
-      {/* Reviewing needs the height: no banner there. */}
-      {tab === 'revisao' ? (
-        <h1 className="px-4 pt-4 font-display text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-          Administração
-        </h1>
-      ) : (
-        <PageHeader
-          band={TONES.violet.band}
-          title="Administração"
-          description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
-          actions={<BuildBadge />}
-        />
-      )}
+      <PageHeader
+        band={TONES.violet.band}
+        title="Administração"
+        description="Atividades, revisão, números da biblioteca, changelog e ferramentas de teste."
+        actions={<BuildBadge />}
+      />
 
       <div className="p-4">
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">

@@ -198,3 +198,14 @@ it('should treat any pending activity alike, and not rewrite it', async () => {
   expect(made('PATCH')).toHaveLength(0);
   expect(made('POST')[0].url).toBe('/api/admin/activities/c/approve');
 });
+
+// The page banner would otherwise push "Publicar" below the fold.
+it('should scroll to the queue on a large screen', async () => {
+  window.matchMedia = (() => ({
+    matches: true,
+  })) as unknown as typeof window.matchMedia;
+  const scroll = jest.fn();
+  window.HTMLElement.prototype.scrollIntoView = scroll;
+  await complete();
+  expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+});

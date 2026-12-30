@@ -12,7 +12,7 @@ import { shortName } from '@/lib/activities/batch';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BatchReview } from './BatchReview';
 import type { BatchMetadata } from './BatchReviewForm';
 import { MergeGrid } from './MergeGrid';
@@ -36,6 +36,13 @@ export function BatchWorkspace() {
   const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
+  // Once, when the queue appears: the whole working area in view, past the
+  // page banner. Not on phones, where the page is read from the top.
+  const reveal = useCallback((node: HTMLDivElement | null) => {
+    if (node && window.matchMedia('(min-width: 1024px)').matches) {
+      node.scrollIntoView?.({ block: 'start' });
+    }
+  }, []);
 
   // Oldest first (upload order): the API sends the newest first.
   const queue = (data ?? [])
@@ -143,7 +150,7 @@ export function BatchWorkspace() {
   );
 
   return (
-    <div className="space-y-4">
+    <div ref={reveal} className="scroll-mt-3 space-y-4">
       {queue.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {joining ? (
