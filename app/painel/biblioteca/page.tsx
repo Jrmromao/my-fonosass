@@ -2,6 +2,7 @@
 
 import { NewActivityDialog } from '@/components/dialogs/new-activity-dialog';
 import { ActivityBrowser } from '@/components/library/ActivityBrowser';
+import { FreeShelf } from '@/components/library/FreeShelf';
 import { KitShelf } from '@/components/kits/KitShelf';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { LibraryTopicGroups } from '@/components/library/LibraryTopicGroups';
@@ -173,6 +174,7 @@ export default function LibraryIndexPage() {
         </div>
       ) : (
         <>
+          <FreeShelf />
           <KitShelf />
           <div className="p-4">
             {isError ? (
