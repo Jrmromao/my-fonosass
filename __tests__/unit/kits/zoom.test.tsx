@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// "Ampliar": review each sheet of a kit at full size.
+// "Ampliar" in the editor, and how the public page shows each sheet.
 import { KitPublicView } from '@/components/kits/KitPublicView';
 import { SortableActivities } from '@/components/kits/SortableActivities';
 import type { KitView } from '@/lib/kits/service';
@@ -50,16 +50,18 @@ const kit: KitView = {
   freeImageFileIds: [],
 };
 
-it('should let someone with full access enlarge a paid sheet', () => {
+// The public page only shows the sheets; reviewing them large is for the editor.
+it('should show sheets sharp with full access, with nothing to enlarge', () => {
   render(<KitPublicView kit={kit} full />);
-  expect(
-    screen.getByRole('link', { name: 'Trilha, ampliar' }).getAttribute('href')
-  ).toBe('/api/activities/p1/preview?w=960');
+  expect(screen.getByRole('img', { name: 'Trilha' }).getAttribute('src')).toBe(
+    '/api/activities/p1/preview?w=480'
+  );
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.queryByText('Ampliar')).toBeNull();
 });
 
 it('should keep a paid sheet blurred for everyone else', () => {
   render(<KitPublicView kit={kit} full={false} />);
-  expect(screen.queryByRole('link', { name: 'Trilha, ampliar' })).toBeNull();
   expect(
     screen.getByRole('img', { name: /desfocada/ }).getAttribute('src')
   ).toBe('/api/public-preview/p1');

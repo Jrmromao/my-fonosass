@@ -1,12 +1,12 @@
 'use client';
 
 import { EmptyState } from '@/components/panel/EmptyState';
-import { Skeleton } from '@/components/ui/skeleton';
+import { KitListSkeleton } from './KitSkeletons';
 import { notify } from '@/lib/ui/notify';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Layers } from 'lucide-react';
-import { useState } from 'react';
-import { type EditableKit, KitEditor, NEW_KIT } from './KitEditor';
+import { useQuery } from '@tanstack/react-query';
+import { Layers } from 'lucide-react';
+import Link from 'next/link';
+import { type EditableKit, KITS_PATH } from './kitShared';
 import { KitStack } from './KitStack';
 
 type AdminKit = EditableKit & {
@@ -24,8 +24,6 @@ const plural = (n: number, one: string, many: string) =>
 
 /** Admin tab "Kits": the list and, one level down, the editor. */
 export function KitsPanel() {
-  const client = useQueryClient();
-  const [editing, setEditing] = useState<EditableKit | null>(null);
   const { data, isLoading, isError, refetch } = useQuery<AdminKit[]>({
     queryKey: ['admin-kits'],
     queryFn: async () => {
@@ -35,19 +33,6 @@ export function KitsPanel() {
       return json.data;
     },
   });
-
-  if (editing) {
-    return (
-      <KitEditor
-        initial={editing}
-        onClose={() => {
-          setEditing(null);
-          void client.invalidateQueries({ queryKey: ['admin-kits'] });
-          void client.invalidateQueries({ queryKey: ['kits'] });
-        }}
-      />
-    );
-  }
 
   const copy = async (slug: string) => {
     const url = `${window.location.origin}/kit/${slug}`;
@@ -60,13 +45,12 @@ export function KitsPanel() {
   };
 
   const create = (
-    <button
-      type="button"
-      onClick={() => setEditing(NEW_KIT)}
-      className={`h-10 rounded-md bg-coral-700 px-4 text-sm font-semibold text-white hover:bg-coral-800 focus-visible:ring-offset-2 ${focusRing}`}
+    <Link
+      href={`${KITS_PATH}/novo`}
+      className={`inline-flex h-10 items-center rounded-md bg-coral-700 px-4 text-sm font-semibold text-white hover:bg-coral-800 focus-visible:ring-offset-2 ${focusRing}`}
     >
       Novo kit
-    </button>
+    </Link>
   );
 
   return (
@@ -78,7 +62,7 @@ export function KitsPanel() {
         {!!data?.length && create}
       </div>
       {isLoading ? (
-        <Skeleton className="h-40 w-full rounded-2xl" />
+        <KitListSkeleton />
       ) : isError ? (
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Não foi possível carregar os kits.{' '}
@@ -102,17 +86,16 @@ export function KitsPanel() {
           {data.map((kit) => (
             <li
               key={kit.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-800"
             >
-              <button
-                type="button"
-                onClick={() => setEditing(kit)}
+              <Link
+                href={`${KITS_PATH}/${kit.id}`}
                 className={`flex min-w-0 flex-1 basis-64 items-center gap-4 rounded-lg text-left ${focusRing}`}
               >
                 <KitStack ids={kit.activities.map((a) => a.id)} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                    {kit.title}
+                    {kit.title || 'Kit sem título'}
                   </span>
                   <span className="block text-xs text-neutral-600 dark:text-neutral-400">
                     {kit.published
@@ -120,11 +103,7 @@ export function KitsPanel() {
                       : `Rascunho · ${plural(kit.activities.length, 'atividade', 'atividades')}`}
                   </span>
                 </span>
-                <ChevronRight
-                  className="h-4 w-4 text-neutral-400 dark:text-neutral-500"
-                  aria-hidden
-                />
-              </button>
+              </Link>
               {kit.published && (
                 <button
                   type="button"

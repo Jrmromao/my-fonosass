@@ -6,6 +6,7 @@ const mockAuth = jest.fn();
 const mockUser = jest.fn();
 const mockCreate = jest.fn();
 const mockCount = jest.fn();
+const mockDelete = jest.fn();
 const mockRequireAdmin = jest.fn();
 
 jest.mock('next/server', () => ({
@@ -42,6 +43,7 @@ jest.mock('@/lib/kits/service', () => ({
   KitError: class extends Error {},
   createKit: (...a: unknown[]) => mockCreate(...a),
   listKits: async () => [],
+  deleteKit: (...a: unknown[]) => mockDelete(...a),
   searchKitActivities: async () => [],
   listLibraryKits: async () => [],
   getKitPreview: async () => ({ slug: 'x' }),
@@ -51,6 +53,7 @@ jest.mock('@/lib/kits/service', () => ({
 import { GET, POST } from '@/app/api/admin/kits/route';
 import { GET as searchActivities } from '@/app/api/admin/kits/atividades/route';
 import { GET as libraryKits } from '@/app/api/kits/route';
+import { DELETE as removeKit } from '@/app/api/admin/kits/[id]/route';
 import { POST as countSignup } from '@/app/api/kits/[slug]/conta/route';
 
 const { Denied } = jest.requireMock('@/lib/activities/approval');
@@ -97,8 +100,15 @@ describe('admin kits', () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  it('should accept an unfinished draft', async () => {
+    const res = await POST(request({ title: '', tip: '', activityIds: [] }));
+    expect(res.status).toBe(201);
+  });
+
   it.each([
-    { ...body, activityIds: ['a'] },
+    { ...body, published: true, activityIds: ['a'] },
+    { ...body, published: true, title: '' },
+    { ...body, published: true, tip: 'curto' },
     { ...body, activityIds: ['a', 'a'] },
     { ...body, authorId: 'someone' },
   ])('should answer 400 for %j', async (bad) => {
@@ -152,5 +162,27 @@ describe('picker and library shelf', () => {
     expect((await libraryKits()).status).toBe(200);
     mockAuth.mockResolvedValue({ userId: null });
     expect((await libraryKits()).status).toBe(401);
+  });
+});
+
+describe('delete a kit', () => {
+  const remove = (id: string) =>
+    removeKit(request(), { params: Promise.resolve({ id }) });
+  const id = 'cmy0000000000000000000000';
+
+  it('should delete for an admin', async () => {
+    expect((await remove(id)).status).toBe(200);
+    expect(mockDelete).toHaveBeenCalledWith(id);
+  });
+
+  it.each([401, 403])('should answer %i without the role', async (status) => {
+    mockRequireAdmin.mockRejectedValue(new Denied(status));
+    expect((await remove(id)).status).toBe(status);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('should not accept a made-up id', async () => {
+    expect((await remove('../x')).status).toBe(404);
+    expect(mockDelete).not.toHaveBeenCalled();
   });
 });

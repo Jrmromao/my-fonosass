@@ -6,6 +6,8 @@ const mockKit = {
   findFirst: jest.fn(),
   findMany: jest.fn(),
   create: jest.fn(),
+  findUnique: jest.fn(),
+  update: jest.fn(),
 };
 const mockCount = jest.fn();
 const mockSamples = jest.fn();
@@ -20,7 +22,12 @@ jest.mock('@/app/db', () => ({
 }));
 jest.mock('@/lib/access', () => ({ getFreeSamples: () => mockSamples() }));
 
-import { createKit, getPublicKit, KitError } from '@/lib/kits/service';
+import {
+  createKit,
+  getPublicKit,
+  KitError,
+  updateKit,
+} from '@/lib/kits/service';
 
 const activity = (id: string, name: string) => ({
   activity: {
@@ -70,7 +77,7 @@ it('should show free sheets sharp and paid ones only blurred', async () => {
 });
 
 it('should not exist without any visible activity', async () => {
-  mockKit.findFirst.mockResolvedValue({ ...row, items: [] });
+  mockKit.findFirst.mockResolvedValue({ ...row, published: true, items: [] });
   await expect(getPublicKit('primeiras-sessoes-s')).resolves.toBeNull();
 });
 
@@ -88,11 +95,25 @@ it('should refuse an activity that is not published', async () => {
   expect(mockKit.create).not.toHaveBeenCalled();
 });
 
-it('should give a second kit with the same title its own address', async () => {
+it('should give a draft no public address', async () => {
   mockCount.mockResolvedValue(2);
+  await createKit('admin', { ...input, published: false });
+  expect(mockKit.create.mock.calls[0][0].data.slug).toMatch(/^_/);
+});
+
+it('should set the address when first published, unique by title', async () => {
+  mockCount.mockResolvedValue(2);
+  mockKit.findUnique.mockResolvedValue({ slug: '_abc' });
   mockKit.findMany.mockResolvedValue([{ slug: 'primeiras-sessoes-de-s' }]);
-  await createKit('admin', input);
-  expect(mockKit.create.mock.calls[0][0].data.slug).toBe(
+  await updateKit('k1', input);
+  expect(mockKit.update.mock.calls[0][0].data.slug).toBe(
     'primeiras-sessoes-de-s-2'
   );
+});
+
+it('should never change an address already published', async () => {
+  mockCount.mockResolvedValue(2);
+  mockKit.findUnique.mockResolvedValue({ slug: 'antigo' });
+  await updateKit('k1', { ...input, title: 'Outro título' });
+  expect(mockKit.update.mock.calls[0][0].data.slug).toBeUndefined();
 });

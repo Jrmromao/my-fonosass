@@ -57,7 +57,7 @@ export function KitActions({
   return (
     <div
       data-bottom-bar
-      data-kit-bar
+      data-kit-bar={isSignedIn || undefined}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:static md:border-0 md:bg-transparent md:p-0"
     >
       {!isLoaded ? (
@@ -87,14 +87,17 @@ export function KitActions({
           {error}
         </p>
       )}
-      <div className="mt-2 flex justify-center">
-        <ShareProfileButton
-          url={url}
-          title={title}
-          label="Enviar para uma colega"
-          className="h-10 border-0"
-        />
-      </div>
+      {/* A visitor gets one thing to do: create the account. */}
+      {isSignedIn && (
+        <div className="mt-2 flex justify-center">
+          <ShareProfileButton
+            url={url}
+            title={title}
+            label="Enviar para uma colega"
+            className="h-10 border-0"
+          />
+        </div>
+      )}
     </div>
   );
 }

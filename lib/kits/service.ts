@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { prisma } from '@/app/db';
 import { getFreeSamples } from '@/lib/access';
 import { TYPE_LABELS, label, phonemeLabel } from '@/lib/activityLabels';
@@ -87,7 +88,8 @@ async function buildKit(where: Prisma.KitWhereInput): Promise<KitView | null> {
       },
     },
   });
-  if (!kit || kit.items.length === 0) return null;
+  // A draft being put together may still be empty in the preview.
+  if (!kit || (kit.published && kit.items.length === 0)) return null;
 
   const samples = await getFreeSamples();
   const imageOf = new Map(samples.map((s) => [s.id, s.imageFileId]));
@@ -174,22 +176,33 @@ export async function createKit(authorId: string, input: KitInput) {
     data: {
       ...data,
       authorId,
-      slug: await freeSlug(input.title),
+      // A draft has no public address yet; "_" never comes out of a title.
+      slug: input.published ? await freeSlug(input.title) : `_${randomUUID()}`,
       items: { create: itemsOf(activityIds) },
     },
     select: { id: true, slug: true },
   });
 }
 
-/** The address never changes: links already shared keep working. */
+/**
+ * The address is set the first time the kit is published and never changes:
+ * links already shared keep working.
+ */
 export async function updateKit(id: string, input: KitInput) {
   await assertEligible(input.activityIds);
   const { activityIds, ...data } = input;
+  const current = await prisma.kit.findUnique({
+    where: { id },
+    select: { slug: true },
+  });
+  if (!current) throw new KitError(404, 'Kit não encontrado.');
+  const firstPublish = input.published && current.slug.startsWith('_');
   try {
     return await prisma.kit.update({
       where: { id },
       data: {
         ...data,
+        ...(firstPublish ? { slug: await freeSlug(input.title) } : {}),
         items: { deleteMany: {}, create: itemsOf(activityIds) },
       },
       select: { id: true, slug: true },
@@ -203,6 +216,12 @@ export async function updateKit(id: string, input: KitInput) {
     }
     throw error;
   }
+}
+
+/** Removes the kit, its items and its counts. */
+export async function deleteKit(id: string): Promise<void> {
+  const { count } = await prisma.kit.deleteMany({ where: { id } });
+  if (count === 0) throw new KitError(404, 'Kit não encontrado.');
 }
 
 /** An activity as the editor and the library show it. */

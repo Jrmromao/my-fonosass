@@ -6,9 +6,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { KIT_LIMITS } from '@/lib/kits/limits';
 import type { KitActivityRef } from '@/lib/kits/service';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { SheetImg } from './SheetImg';
 import { SheetZoom } from './SheetZoom';
 
 export function move<T>(list: T[], from: number, to: number): T[] {
@@ -25,9 +27,12 @@ export function move<T>(list: T[], from: number, to: number): T[] {
 export function SortableActivities({
   items,
   onChange,
+  min = KIT_LIMITS.items.min,
 }: {
   items: KitActivityRef[];
   onChange: (next: KitActivityRef[]) => void;
+  /** "Tirar do kit" stops here (0 while the kit is being put together). */
+  min?: number;
 }) {
   const list = useRef<HTMLUListElement>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -79,9 +84,8 @@ export function SortableActivities({
             <GripVertical className="mt-6 h-4 w-4" />
           </span>
           <SheetZoom id={activity.id} title={activity.title}>
-            <img
-              src={`/api/activities/${activity.id}/preview?w=480`}
-              alt=""
+            <SheetImg
+              id={activity.id}
               draggable={false}
               className="h-[72px] w-[54px] rounded-md border border-neutral-200 bg-white object-cover dark:border-neutral-700 dark:bg-white"
             />
@@ -117,6 +121,7 @@ export function SortableActivities({
                 Descer
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={items.length <= min}
                 className="text-red-700 dark:text-red-300"
                 onSelect={() =>
                   onChange(items.filter((a) => a.id !== activity.id))

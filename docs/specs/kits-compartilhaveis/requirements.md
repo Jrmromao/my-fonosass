@@ -13,7 +13,8 @@ um conjunto de kits prontos.
 
 - R1. QUANDO uma administradora salva um kit (título, texto "Como eu uso este
   kit", faixa de idade e de 2 a 8 atividades publicadas e públicas), o sistema
-  DEVE criar o endereço `/kit/<nome>`.
+  DEVE criar o endereço `/kit/<nome>`. Um rascunho pode estar incompleto e
+  não tem endereço público.
 - R2. A página DEVE mostrar autora e CRFa, o texto, e cada atividade: as grátis
   do mês nítidas, as demais desfocadas, com nome e uma linha de descrição.
 - R3. A página NÃO DEVE expor arquivo pago nem identificador de arquivo.
@@ -22,7 +23,8 @@ um conjunto de kits prontos.
 - R5. QUANDO a visitante cria a conta pelo kit, o sistema DEVE voltar ao kit e
   oferecer o download das atividades grátis. Sem atividade grátis no mês, o
   botão diz apenas "Criar conta".
-- R6. No celular o botão DEVE ficar visível; "Enviar para uma colega" abre o
+- R6. No celular o botão DEVE ficar visível. Visitante vê só o botão da conta;
+  quem já entrou vê também "Enviar para uma colega", que abre o
   compartilhamento do aparelho ou copia o link.
 - R7. O link DEVE ter prévia própria (título, autora, imagem) no WhatsApp e no
   Instagram, sem imagem de atividade paga nítida.

@@ -16,6 +16,7 @@ import type { KitActivityRef } from '@/lib/kits/service';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { SheetImg } from './SheetImg';
 import { SheetZoom } from './SheetZoom';
 
 /** Tap the sheets to add them to the kit. */
@@ -74,7 +75,7 @@ export function ActivityPicker({
         <DialogHeader>
           <DialogTitle>Adicionar atividades</DialogTitle>
           <DialogDescription>
-            O kit pode ter até {KIT_LIMITS.items.max}. Faltam {room}.
+            {chosen.length + picked.length} de {KIT_LIMITS.items.max} no kit.
           </DialogDescription>
         </DialogHeader>
         <Input
@@ -114,9 +115,8 @@ export function ActivityPicker({
                       onClick={() => toggle(activity)}
                       className="relative block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700"
                     >
-                      <img
-                        src={`/api/activities/${activity.id}/preview?w=480`}
-                        alt=""
+                      <SheetImg
+                        id={activity.id}
                         loading="lazy"
                         className={`aspect-[3/4] w-full rounded-xl bg-white object-cover dark:bg-white ${on ? 'border-4 border-neutral-900 dark:border-neutral-100' : 'border border-neutral-200 dark:border-neutral-700'}`}
                       />
