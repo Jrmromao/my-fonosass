@@ -111,6 +111,7 @@ export async function POST(req: Request) {
       const portal = await stripe.billingPortal.sessions.create({
         customer:
           typeof live.customer === 'string' ? live.customer : live.customer.id,
+        locale: 'pt-BR',
         return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura`,
       });
       return NextResponse.json({ url: portal.url });
