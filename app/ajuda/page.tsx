@@ -1,10 +1,9 @@
+import { HelpGuide, type HelpSection } from '@/components/help/HelpGuide';
 import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { isPublicProfileEnabled } from '@/lib/features';
 import { SHARE_IMAGES } from '@/lib/shareImage';
-import { ChevronDown } from 'lucide-react';
 import { Metadata } from 'next';
-import { getImageProps } from 'next/image';
 import Link from 'next/link';
 
 const TITLE = 'Como usar o Almanaque da Fala';
@@ -24,24 +23,7 @@ export const metadata: Metadata = {
   alternates: { canonical: URL },
 };
 
-interface Shot {
-  /** public/ajuda/<file>.webp (computer) and <file>-m.webp (phone). */
-  file: string;
-  alt: string;
-}
-
-interface Step {
-  title: string;
-  text: string;
-  shot?: Shot;
-}
-
-interface Section {
-  id: string;
-  title: string;
-  steps: Step[];
-  profileOnly?: boolean;
-}
+type Section = HelpSection & { profileOnly?: boolean };
 
 const SECTIONS: Section[] = [
   {
@@ -182,6 +164,7 @@ const SECTIONS: Section[] = [
   {
     id: 'problemas',
     title: 'Algo deu errado',
+    numbered: false,
     steps: [
       {
         title: 'Não recebi o e-mail de confirmação',
@@ -203,37 +186,6 @@ const SECTIONS: Section[] = [
   },
 ];
 
-/** A cropped computer image, or the phone one on narrow screens. */
-function Screenshot({ file, alt }: Shot) {
-  const {
-    props: { srcSet: phone },
-  } = getImageProps({
-    src: `/ajuda/${file}-m.webp`,
-    alt,
-    width: 390,
-    height: 520,
-    sizes: '100vw',
-  });
-  const { props: computer } = getImageProps({
-    src: `/ajuda/${file}.webp`,
-    alt,
-    width: 1024,
-    height: 640,
-    sizes: '(min-width: 896px) 810px, 100vw',
-  });
-
-  return (
-    <picture>
-      <source media="(max-width: 639px)" srcSet={phone} sizes="100vw" />
-      <img
-        {...computer}
-        alt={alt}
-        className="mt-4 h-auto w-full max-w-sm rounded-xl border border-violet-200 bg-white sm:max-w-none"
-      />
-    </picture>
-  );
-}
-
 export default function AjudaPage() {
   const sections = SECTIONS.filter(
     (s) => !s.profileOnly || isPublicProfileEnabled()
@@ -253,39 +205,7 @@ export default function AjudaPage() {
             diferentes.
           </p>
 
-          <div className="mt-8 space-y-3">
-            {sections.map((section) => (
-              <details
-                key={section.id}
-                id={section.id}
-                className="group scroll-mt-28 rounded-xl border border-violet-200 bg-white"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 [&::-webkit-details-marker]:hidden">
-                  <h2 className="font-display text-lg font-bold">
-                    {section.title}
-                  </h2>
-                  <ChevronDown
-                    aria-hidden
-                    className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
-                  />
-                </summary>
-                <ol className="space-y-8 border-t border-violet-200 px-5 py-6">
-                  {section.steps.map((step, index) => (
-                    <li key={step.title}>
-                      <h3 className="font-semibold">
-                        {section.id === 'problemas' ? '' : `${index + 1}. `}
-                        {step.title}
-                      </h3>
-                      <p className="mt-2 max-w-2xl leading-relaxed text-neutral-600">
-                        {step.text}
-                      </p>
-                      {step.shot && <Screenshot {...step.shot} />}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ))}
-          </div>
+          <HelpGuide sections={sections} imageDir="/ajuda" />
 
           <p className="mt-10 border-t border-violet-200 pt-8 text-neutral-600">
             Ainda com dúvidas? Veja as{' '}
