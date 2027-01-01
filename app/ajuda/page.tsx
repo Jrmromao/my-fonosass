@@ -2,8 +2,9 @@ import LandingFooter from '@/components/layout/LandingFooter';
 import SharedNavbar from '@/components/layout/SharedNavbar';
 import { isPublicProfileEnabled } from '@/lib/features';
 import { SHARE_IMAGES } from '@/lib/shareImage';
+import { ChevronDown } from 'lucide-react';
 import { Metadata } from 'next';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 
 const TITLE = 'Como usar o Almanaque da Fala';
@@ -24,15 +25,15 @@ export const metadata: Metadata = {
 };
 
 interface Shot {
+  /** public/ajuda/<file>.webp (computer) and <file>-m.webp (phone). */
   file: string;
   alt: string;
-  phone?: boolean;
 }
 
 interface Step {
   title: string;
   text: string;
-  shots: Shot[];
+  shot?: Shot;
 }
 
 interface Section {
@@ -49,128 +50,121 @@ const SECTIONS: Section[] = [
     steps: [
       {
         title: 'Crie sua conta',
-        text: 'Clique em "Criar conta". Use o Google ou preencha nome, e-mail e senha. A senha precisa de pelo menos 8 caracteres, com letra maiúscula, minúscula e número. Depois confirme o seu e-mail.',
-        shots: [{ file: 'cadastro', alt: 'Formulário Criar conta' }],
+        text: 'Clique em "Criar conta". Use o Google ou preencha nome, e-mail e senha (8 caracteres ou mais, com letra maiúscula, minúscula e número). Depois confirme o seu e-mail.',
+        shot: { file: 'cadastro', alt: 'Botão Criar conta no formulário' },
       },
       {
         title: 'Entre quando voltar',
         text: 'Clique em "Entrar" e use a mesma forma de acesso. Se esqueceu a senha, clique em "Esqueci minha senha".',
-        shots: [{ file: 'entrar', alt: 'Formulário Entrar' }],
+        shot: {
+          file: 'entrar',
+          alt: 'Link Esqueci minha senha no formulário Entrar',
+        },
       },
       {
-        title: 'Conheça o Início',
-        text: 'Depois de entrar, o Início mostra as novidades da biblioteca e os atalhos. No celular, o menu fica na parte de baixo da tela.',
-        shots: [
-          { file: 'inicio', alt: 'Tela Início no computador' },
-          {
-            file: 'celular-inicio',
-            alt: 'Tela Início no celular',
-            phone: true,
-          },
-        ],
+        title: 'Comece pelo Início',
+        text: 'Depois de entrar, clique em "Abrir a biblioteca". No celular, o menu fica na parte de baixo da tela.',
+        shot: { file: 'inicio', alt: 'Botão Abrir a biblioteca' },
       },
     ],
   },
   {
     id: 'atividades',
-    title: 'Baixar atividades',
+    title: 'Baixar e imprimir atividades',
     steps: [
       {
-        title: 'Abra a Biblioteca',
-        text: 'No menu, clique em "Biblioteca" e escolha um fonema ou um tema. Você também pode usar a busca. Com a conta gratuita, você baixa 2 atividades.',
-        shots: [
-          { file: 'biblioteca', alt: 'Biblioteca organizada por fonema' },
-          {
-            file: 'celular-biblioteca',
-            alt: 'Biblioteca no celular',
-            phone: true,
-          },
-        ],
+        title: 'Escolha o fonema ou o tema',
+        text: 'Na "Biblioteca", toque no fonema ou no tema. Você também pode usar a busca. Com a conta gratuita, você baixa 2 atividades.',
+        shot: { file: 'biblioteca', alt: 'Fonema /s/ na Biblioteca' },
       },
       {
-        title: 'Escolha a atividade',
+        title: 'Abra a atividade',
         text: 'Clique na atividade para ver os detalhes.',
-        shots: [{ file: 'fonema', alt: 'Atividades do fonema /s/' }],
+        shot: { file: 'fonema', alt: 'Atividade do fonema /s/' },
       },
       {
         title: 'Baixe e imprima',
-        text: 'Clique em "Baixar" para salvar o arquivo e imprima. O botão "Imprimir instruções" imprime as orientações da atividade.',
-        shots: [
-          { file: 'atividade', alt: 'Janela da atividade com o botão Baixar' },
-        ],
+        text: 'Clique em "Baixar" para salvar o arquivo e imprima. "Imprimir instruções" imprime as orientações da atividade.',
+        shot: { file: 'atividade', alt: 'Botão Baixar na janela da atividade' },
       },
     ],
   },
   {
     id: 'assinatura',
-    title: 'Assinar, gerenciar e cancelar',
+    title: 'Assinar, trocar o cartão ou cancelar',
     steps: [
       {
-        title: 'Escolha o plano',
+        title: 'Para assinar',
         text: 'Em "Planos", escolha anual ou mensal e clique no botão de assinar. Se ainda não tiver conta, você cria uma antes do pagamento.',
-        shots: [{ file: 'planos', alt: 'Planos anual e mensal' }],
+        shot: { file: 'planos', alt: 'Botão de assinar o plano anual' },
       },
       {
-        title: 'Gerencie ou cancele',
-        text: 'Abra "Perfil" e a aba "Assinatura". Em "Gerenciar assinatura" você troca o cartão, vê as faturas e cancela quando quiser.',
-        shots: [
-          { file: 'assinatura', alt: 'Aba Assinatura com o plano atual' },
-        ],
+        title: 'Para trocar o cartão ou ver faturas',
+        text: 'Abra "Perfil", depois a aba "Assinatura", e clique em "Gerenciar assinatura". Você vai para o portal de pagamento.',
+        shot: { file: 'assinatura', alt: 'Botão Gerenciar assinatura' },
+      },
+      {
+        title: 'Para cancelar',
+        text: 'No portal de pagamento, clique no seu plano, use o botão de cancelar o plano e siga as instruções na tela para confirmar.',
+        shot: { file: 'portal', alt: 'Opção de cancelar no portal de pagamento' },
       },
     ],
   },
   {
     id: 'perfil-publico',
-    title: 'Publicar o seu perfil',
+    title: 'Publicar o seu perfil para as famílias',
     profileOnly: true,
     steps: [
       {
-        title: 'Preencha o perfil',
-        text: 'Com a assinatura ativa, clique em "Perfil público". Preencha quem é você, onde atende, o que atende e como falar com você. Ao lado aparece a prévia do que as famílias vão ver. Depois publique.',
-        shots: [
-          {
-            file: 'perfil-publico',
-            alt: 'Editor do perfil público com prévia',
-          },
-        ],
+        title: 'Preencha e publique',
+        text: 'Com a assinatura ativa, abra "Perfil público" (no celular, em "Mais"). Preencha quem é você, onde atende, o que atende e como falar com você, clicando em cada item. Depois publique.',
+        shot: { file: 'perfil-publico', alt: 'Item Nome no editor do perfil' },
       },
       {
         title: 'Compartilhe',
-        text: 'Com o perfil no ar, copie o seu link, baixe o QR code ou o cartão de visita. A mesma tela mostra os cliques dos últimos 30 dias.',
-        shots: [
-          {
-            file: 'compartilhar',
-            alt: 'Link, QR code, cliques e cartão de visita',
-          },
-        ],
+        text: 'Com o perfil no ar, clique em "Copiar link" ou em "Baixar QR code".',
+        shot: { file: 'compartilhar', alt: 'Botão Copiar link' },
       },
     ],
   },
   {
     id: 'dados',
-    title: 'Sua conta e seus dados',
+    title: 'Alterar meus dados, baixar ou excluir',
     steps: [
       {
-        title: 'Altere nome e e-mail',
+        title: 'Nome e e-mail',
         text: 'Em "Perfil", use "Editar" para o nome e "Alterar" para o e-mail.',
-        shots: [{ file: 'conta', alt: 'Aba Perfil com os dados da conta' }],
+        shot: { file: 'conta', alt: 'Botão Editar nos dados da conta' },
       },
       {
-        title: 'Cuide da privacidade',
-        text: 'Na aba "Privacidade" você escolhe suas preferências, baixa os seus dados em "Baixar meus dados" ou pede a exclusão da conta.',
-        shots: [{ file: 'privacidade', alt: 'Aba Privacidade' }],
+        title: 'Baixar seus dados',
+        text: 'Na aba "Privacidade" você escolhe suas preferências e baixa os seus dados em "Baixar meus dados".',
+        shot: { file: 'privacidade', alt: 'Botão Baixar meus dados' },
+      },
+      {
+        title: 'Excluir a conta',
+        text: 'Na mesma aba "Privacidade", role até o fim e clique em "Excluir conta".',
+        shot: { file: 'excluir', alt: 'Botão Excluir conta' },
+      },
+      {
+        title: 'Confirmar a exclusão',
+        text: 'Digite a palavra pedida e clique em "Excluir conta". Não dá para desfazer, e uma assinatura ativa é cancelada na hora, sem reembolso do período já pago.',
+        shot: {
+          file: 'excluir-confirmar',
+          alt: 'Campo de confirmação da exclusão',
+        },
       },
     ],
   },
   {
     id: 'familias',
-    title: 'Para famílias: encontrar fonoaudiologia',
+    title: 'Sou mãe ou pai: como encontrar fonoaudiologia',
     profileOnly: true,
     steps: [
       {
         title: 'Busque pela sua cidade',
         text: 'Clique em "Encontrar fono", escolha o estado e a cidade e clique em "Buscar". No perfil da profissional, fale direto pelo WhatsApp. Não precisa de conta.',
-        shots: [{ file: 'buscar-fono', alt: 'Busca por estado e cidade' }],
+        shot: { file: 'buscar-fono', alt: 'Botão Buscar na busca por cidade' },
       },
     ],
   },
@@ -181,24 +175,62 @@ const SECTIONS: Section[] = [
       {
         title: 'Gire e repita',
         text: 'Escolha o fonema, clique em "Girar a roleta", leia a palavra em voz alta e peça para a criança repetir. É grátis e não precisa de conta.',
-        shots: [{ file: 'roleta', alt: 'Roleta do fonema /s/' }],
+        shot: { file: 'roleta', alt: 'Roleta do fonema /s/' },
+      },
+    ],
+  },
+  {
+    id: 'problemas',
+    title: 'Algo deu errado',
+    steps: [
+      {
+        title: 'Não recebi o e-mail de confirmação',
+        text: 'Veja a caixa de spam e confira se o endereço está certo. Se não encontrar, use "Reenviar link" ou "Reenviar código" na tela de cadastro.',
+      },
+      {
+        title: 'A atividade não baixa',
+        text: 'Se aparecer "Não foi possível baixar. Tente de novo.", atualize a página e tente outra vez. Se o botão for "Assinar para baixar", a atividade faz parte da assinatura.',
+      },
+      {
+        title: 'Há um pagamento pendente',
+        text: 'Abra "Perfil", depois a aba "Assinatura", e atualize a forma de pagamento.',
+      },
+      {
+        title: 'Continua sem funcionar',
+        text: 'Na área logada, use "Reportar problema" no menu (no celular, em "Mais"). Sem acesso à conta, use a página de contato.',
       },
     ],
   },
 ];
 
-function Screenshot({ file, alt, phone }: Shot) {
+/** A cropped computer image, or the phone one on narrow screens. */
+function Screenshot({ file, alt }: Shot) {
+  const {
+    props: { srcSet: phone },
+  } = getImageProps({
+    src: `/ajuda/${file}-m.webp`,
+    alt,
+    width: 390,
+    height: 520,
+    sizes: '100vw',
+  });
+  const { props: computer } = getImageProps({
+    src: `/ajuda/${file}.webp`,
+    alt,
+    width: 1024,
+    height: 640,
+    sizes: '(min-width: 896px) 810px, 100vw',
+  });
+
   return (
-    <Image
-      src={`/ajuda/${file}.webp`}
-      alt={alt}
-      width={phone ? 780 : 1280}
-      height={phone ? 1688 : 800}
-      sizes={phone ? '240px' : '(min-width: 896px) 848px, 100vw'}
-      className={`h-auto rounded-xl border border-violet-200 bg-white ${
-        phone ? 'mx-auto w-60' : 'w-full'
-      }`}
-    />
+    <picture>
+      <source media="(max-width: 639px)" srcSet={phone} sizes="100vw" />
+      <img
+        {...computer}
+        alt={alt}
+        className="mt-4 h-auto w-full max-w-sm rounded-xl border border-violet-200 bg-white sm:max-w-none"
+      />
+    </picture>
   );
 }
 
@@ -216,52 +248,46 @@ export default function AjudaPage() {
             {TITLE}
           </h1>
           <p className="mt-4 max-w-2xl text-neutral-600">{DESCRIPTION}</p>
+          <p className="mt-2 text-sm text-neutral-600">
+            Imagens ilustrativas. Os números e as atividades podem ser
+            diferentes.
+          </p>
 
-          <nav aria-label="Nesta página" className="mt-8">
-            <ul className="flex flex-wrap gap-3">
-              {sections.map((section) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="inline-block rounded-md border border-violet-200 bg-white px-4 py-2 text-sm font-medium hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700"
-                  >
+          <div className="mt-8 space-y-3">
+            {sections.map((section) => (
+              <details
+                key={section.id}
+                id={section.id}
+                className="group scroll-mt-28 rounded-xl border border-violet-200 bg-white"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-700 [&::-webkit-details-marker]:hidden">
+                  <h2 className="font-display text-lg font-bold">
                     {section.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                  </h2>
+                  <ChevronDown
+                    aria-hidden
+                    className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <ol className="space-y-8 border-t border-violet-200 px-5 py-6">
+                  {section.steps.map((step, index) => (
+                    <li key={step.title}>
+                      <h3 className="font-semibold">
+                        {section.id === 'problemas' ? '' : `${index + 1}. `}
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 max-w-2xl leading-relaxed text-neutral-600">
+                        {step.text}
+                      </p>
+                      {step.shot && <Screenshot {...step.shot} />}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ))}
+          </div>
 
-          {sections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              className="mt-16 scroll-mt-28"
-            >
-              <h2 className="font-display text-2xl font-bold">
-                {section.title}
-              </h2>
-              <ol className="mt-6 space-y-10">
-                {section.steps.map((step, index) => (
-                  <li key={step.title}>
-                    <h3 className="font-display text-lg font-bold">
-                      {index + 1}. {step.title}
-                    </h3>
-                    <p className="mt-2 max-w-2xl leading-relaxed text-neutral-600">
-                      {step.text}
-                    </p>
-                    <div className="mt-4 space-y-4">
-                      {step.shots.map((shot) => (
-                        <Screenshot key={shot.file} {...shot} />
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-
-          <p className="mt-16 border-t border-violet-200 pt-8 text-neutral-600">
+          <p className="mt-10 border-t border-violet-200 pt-8 text-neutral-600">
             Ainda com dúvidas? Veja as{' '}
             <Link href="/faq" className="font-semibold underline">
               perguntas frequentes

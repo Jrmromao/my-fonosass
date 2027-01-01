@@ -44,6 +44,7 @@ export async function POST() {
 
     const session = await stripe.billingPortal.sessions.create({
       customer: customerId,
+      locale: 'pt-BR',
       return_url: `${process.env.NEXT_PUBLIC_APP_URL}/painel/perfil?tab=assinatura`,
     });
 
