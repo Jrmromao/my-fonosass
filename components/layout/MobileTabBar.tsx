@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
   BarChart2,
+  BookMarked,
   BookOpen,
   Building2,
   ClipboardList,
@@ -77,6 +78,7 @@ const adminItems: NavItem[] = [
   { title: 'Administração', href: '/painel/administracao', icon: FolderCog },
   { title: 'Correções LGPD', href: '/painel/correcoes', icon: ShieldCheck },
   { title: 'Auditoria', href: '/painel/auditoria', icon: ClipboardList },
+  { title: 'Guia do admin', href: '/painel/ajuda', icon: BookMarked },
 ];
 
 function isActive(pathname: string, href: string) {

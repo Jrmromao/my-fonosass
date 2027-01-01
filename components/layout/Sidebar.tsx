@@ -5,6 +5,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { cn } from '@/lib/utils';
 import { useUser } from '@clerk/nextjs';
 import {
+  BookMarked,
   BookOpen,
   Building2,
   ChevronLeft,
@@ -105,6 +106,11 @@ export function Sidebar({ className }: SidebarProps) {
               title: 'Auditoria',
               icon: ClipboardList,
               href: '/painel/auditoria',
+            },
+            {
+              title: 'Guia do admin',
+              icon: BookMarked,
+              href: '/painel/ajuda',
             },
           ]
         : [],
