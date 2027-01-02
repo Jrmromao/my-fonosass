@@ -157,7 +157,11 @@ export default async function AdminHelpPage() {
         Passo a passo das tarefas de administração. Os nomes, e-mails e números
         das imagens são fictícios.
       </p>
-      <HelpGuide sections={sections} imageDir="/ajuda-admin" />
+      <HelpGuide
+        sections={sections}
+        imageDir="/api/admin/ajuda-images"
+        unoptimized
+      />
     </div>
   );
 }
