@@ -22,15 +22,19 @@ export interface HelpSection {
 }
 
 /** A computer image, or the phone one on narrow screens. */
-function Screenshot({ dir, file, alt }: HelpShot & { dir: string }) {
-  const {
-    props: { srcSet: phone },
-  } = getImageProps({
+function Screenshot({
+  dir,
+  file,
+  alt,
+  unoptimized,
+}: HelpShot & { dir: string; unoptimized?: boolean }) {
+  const { props: phone } = getImageProps({
     src: `${dir}/${file}-m.webp`,
     alt,
     width: 390,
     height: 520,
     sizes: '100vw',
+    unoptimized,
   });
   const { props: computer } = getImageProps({
     src: `${dir}/${file}.webp`,
@@ -38,11 +42,16 @@ function Screenshot({ dir, file, alt }: HelpShot & { dir: string }) {
     width: 1024,
     height: 640,
     sizes: '(min-width: 896px) 810px, 100vw',
+    unoptimized,
   });
 
   return (
     <picture>
-      <source media="(max-width: 639px)" srcSet={phone} sizes="100vw" />
+      <source
+        media="(max-width: 639px)"
+        srcSet={phone.srcSet ?? phone.src}
+        sizes="100vw"
+      />
       <img
         {...computer}
         alt={alt}
@@ -56,9 +65,12 @@ function Screenshot({ dir, file, alt }: HelpShot & { dir: string }) {
 export function HelpGuide({
   sections,
   imageDir,
+  unoptimized,
 }: {
   sections: HelpSection[];
   imageDir: string;
+  /** For images behind sign-in: the image optimizer sends no cookies. */
+  unoptimized?: boolean;
 }) {
   return (
     <div className="mt-8 space-y-3">
@@ -85,7 +97,13 @@ export function HelpGuide({
                 <p className="mt-2 max-w-2xl leading-relaxed text-neutral-600">
                   {step.text}
                 </p>
-                {step.shot && <Screenshot dir={imageDir} {...step.shot} />}
+                {step.shot && (
+                  <Screenshot
+                    dir={imageDir}
+                    unoptimized={unoptimized}
+                    {...step.shot}
+                  />
+                )}
               </li>
             ))}
           </ol>
